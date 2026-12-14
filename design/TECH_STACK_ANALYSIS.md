@@ -19,12 +19,14 @@
 | Lint and format | **Biome** | 2.6.11 | ESLint 10.17 + Prettier |
 | Dead code and dependency hygiene | **Knip** | 6.56.0 | none |
 | Validation | **Zod 4** | 4.6.7 | Ajv 8.20 (for raw JSON Schema checks) |
-| MCP servers and clients | **MCP TypeScript SDK v2**: `@modelcontextprotocol/server`, `@modelcontextprotocol/client` | 2.5.0 | v1 `@modelcontextprotocol/sdk` 1.32.2 (deprecated by the Agent SDK) |
+| MCP servers and clients | **MCP TypeScript SDK v2**: `@modelcontextprotocol/server`, `@modelcontextprotocol/client` (S2/S3 verified) | 2.5.0 | v1 `@modelcontextprotocol/sdk` 1.32.2 (deprecated by the Agent SDK) |
+| Command parsing (guard) | Own lexical pre-filter + **`sh-syntax`** (WASM of mvdan/sh) for risky commands (S5, TD-039) | 0.8.7 | none |
+| Hook-path validation | **`zod/mini`** (no zod classic, no pino in hook bundles; S1, TD-037) | zod 4.6.7 | hand-written checks |
 | Agent orchestration | **Claude Agent SDK (TypeScript)** `@anthropic-ai/claude-agent-sdk` | 0.3.346 (in step with Claude Code 2.1.346) | Python SDK (rejected, see §4.6) |
 | CLI framework | **commander** + **@clack/prompts** | 15.1.0 / 1.9.0 | oclif |
 | Backend HTTP | **Hono** on `@hono/node-server`, OpenAPI through `@hono/zod-openapi` | 5.0.3 / 2.1.11 / 1.6.4 | Fastify 5.12.9 |
 | ORM and migrations | **Drizzle ORM + drizzle-kit** | 0.45.4 / 0.31.11 | Kysely |
-| Database (local and personal) | **SQLite** with `better-sqlite3` | 13.2.0 | `node:sqlite` (re-evaluate in Phase 3) |
+| Database (local and personal) | **SQLite** via built-in **`node:sqlite`** + FTS5 (S4, TD-038) | Node ≥ 24 | `better-sqlite3` 13.2.0 (fallback if Drizzle or Node 24 needs it) |
 | Database (team and SaaS) | **PostgreSQL** (≥ 16) with `pg` | 8.23.1 | none |
 | Vector store | **None at launch.** SQLite FTS5 / Postgres full-text search | n/a | pgvector, opt-in later (§4.10) |
 | Backend auth | **Better Auth** (sessions, orgs, OIDC SSO) | 1.7.30 | Auth.js, Keycloak |
@@ -90,6 +92,10 @@ runtime.
   language; can't do mods or the SDK).
 
 ### 4.2 Runtime: Node.js (floor 24 LTS)
+
+> **S1 result (2026-12-15):** Node exec-form hooks meet p95 ≤ 60 ms on Windows *only* when
+> the bundle is slim (zod/mini, no pino): 56.8 ms vs 94.6 ms. See `design/spikes/S1-hook-latency.md`
+> and TD-037.
 
 - **Why:** the Agent SDK declares `engines.node >= 18.14.0` (npm metadata). Bundles targeting
   Node 24 run anywhere Claude Code users typically have Node. Node 24 is supported well past
@@ -171,6 +177,10 @@ runtime.
   Streamable HTTP. How it integrates with Hono is a Phase 0 spike item.
 
 ### 4.9 Database: SQLite (local) and PostgreSQL (team and SaaS) through Drizzle
+
+> **S4 result (2026-12-15):** built-in `node:sqlite` with FTS5 replaces `better-sqlite3`
+> (search p95 4.3 ms, safe concurrent writers via WAL, no native module). See
+> `design/spikes/S4-storage.md` and TD-038.
 
 - **Personal mode** needs no server, so the CLI, runner and optional local backend use SQLite
   files in the user's data directory. **Plugin MCP servers avoid native modules**: the memory

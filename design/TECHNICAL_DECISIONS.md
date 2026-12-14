@@ -44,6 +44,9 @@
 | TD-034 | Single-source prompt assets with drift check | Proposed |
 | TD-035 | Private repos through P3; public + npm at P4 | Accepted |
 | TD-036 | Review-round settlements (flow test detection, risky heuristic, user-only handoff, superpowers coexistence) | Proposed |
+| TD-037 | Hook bundles exclude zod classic and pino (zod/mini + tiny logger) | Accepted (S1) |
+| TD-038 | `node:sqlite` + FTS5 replaces `better-sqlite3` for local SQLite | Accepted, provisional on Node 24 CI (S4) |
+| TD-039 | Two-tier command analysis: lexical pre-filter + `sh-syntax` | Accepted (S5) |
 
 ---
 
@@ -251,6 +254,31 @@
 - **Agent rollout:** all agents ship in P1 except `pr-reviewer` (P2).
 - **PermissionDenied** fires only for auto-mode classifier denials; guard audits its own denials
   in PreToolUse.
+
+### P0 spike outcomes (2026-12-15; reports in `design/spikes/`)
+- **TD-005 (Node hooks): stands**, with TD-037. Windows p95 for a policy-shaped hook: 56.8 ms with
+  zod/mini (34 KB bundle) vs 94.6 ms with full zod and pino (918 KB). Bare Node startup is about
+  47 ms p95. The fallback ladder (mod hot path, Bun binaries) is not needed.
+- **TD-010 (MCP SDK v2): stands.** The recipe is confirmed in a client test and inside Claude
+  Code 2.1.346 (`McpServer`, `registerTool(z.object)`, `serveStdio(factory)`). The negotiated
+  protocol revision is checked in Plan 3.
+- **TD-013 (Hono): stands.** The SDK's web-standard Streamable HTTP transport mounts on Hono 5
+  with no bridging, and `localhostHostValidation()` rejects foreign Host headers. Claude Code
+  connected and called a tool over HTTP.
+- **TD-037: hook bundles must not contain zod classic or pino.** Hot-path hooks use `zod/mini`
+  plus a tiny redacting NDJSON writer; a CI gate fails any hook bundle over 100 KB (excluding
+  shipped `.wasm` assets).
+- **TD-038: `node:sqlite` (built in) + FTS5** for the memory server and all local SQLite. Search
+  p95 is 4.3 ms over 10k entries, with no lost writes across two concurrent writers. Removes the
+  only native dependency (`better-sqlite3`). Provisional until the Node 24 CI run.
+- **TD-039: two-tier command analysis.** A ~1 ms lexical pre-filter forwards risky or opaque
+  commands to `sh-syntax`, about 115 ms cold, used only for those. Every structural parser saw
+  60/60 destructive commands once "opaque program word → ask" is a policy rule. The pre-filter is
+  gated at 100% routing of the destructive corpus.
+- **Platform checks (Task 8):** `engines` and `optionalDependencies` work (TD-036's caution can be
+  dropped); uninstall deletes `${CLAUDE_PLUGIN_DATA}` unless `--keep-data` (TD-022 confirmed);
+  `defaultEnabled:false` also applies to `--plugin-dir`; `claude plugin validate` additionally
+  wants `author`, `network.hosts` and, for the directory, a README (≥ 40 words) and an icon.
 
 ### Note on status
 TD-005 to TD-020, TD-022, TD-023, TD-030 to TD-034 and TD-036 are **Proposed**. Approving this document set accepts them,
