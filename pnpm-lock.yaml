@@ -98,6 +98,18 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  spikes/s1-hook-latency:
+    dependencies:
+      '@codeneym/hook-kit':
+        specifier: workspace:*
+        version: link:../../packages/hook-kit
+      '@codeneym/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
 packages:
 
   '@biomejs/biome@2.6.11':

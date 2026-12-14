@@ -1,0 +1,11 @@
+{
+  "name": "@codeneym/spike-s1",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@codeneym/hook-kit": "workspace:*",
+    "@codeneym/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
