@@ -1,0 +1,13 @@
+{
+  "name": "@codeneym/telemetry",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@codeneym/shared": "workspace:*",
+    "pino": "10.4.0"
+  }
+}
