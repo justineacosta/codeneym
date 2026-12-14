@@ -8,7 +8,8 @@
       "!research",
       "!design",
       "!.superpowers",
-      "!**/fixtures/**/*.json"
+      "!**/fixtures/**/*.json",
+      "!spikes/*/results"
     ]
   },
   "formatter": {
