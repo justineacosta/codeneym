@@ -1,0 +1,12 @@
+codeneym
+Copyright 2026 Justine Acosta
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It adapts ideas (not verbatim text) from the following MIT-licensed projects:
+- obra/superpowers (https://github.com/obra/superpowers), Copyright (c) Jesse Vincent:
+  development lifecycle, subagent-driven development, skill testing methodology.
+- DietrichGebert/ponytail (https://github.com/DietrichGebert/ponytail), Copyright (c) Dietrich Gebert:
+  lean-change discipline, review/audit finding format, debt ledger, task-to-PR loop,
+  status band, agentic A/B benchmarking.
+See design/REFERENCE_PROJECTS_REVIEW.md for what was adopted and why.
