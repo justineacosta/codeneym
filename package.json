@@ -11,8 +11,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "build:plugins": "node scripts/build-plugins.ts"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build:plugins && node scripts/check-plugin-contract.ts dist/marketplace/codeneym-hello",
+    "build:plugins": "node scripts/build-plugins.ts",
+    "check:contract": "node scripts/check-plugin-contract.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
