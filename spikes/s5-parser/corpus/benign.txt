@@ -1,0 +1,60 @@
+ls -la
+git status --short
+git push origin feature
+git log --oneline -20
+git diff HEAD~1
+rm -f build/out.log
+rm dist/tmp.txt
+curl -o file https://example.com/x.tar.gz
+curl -s https://api.example.com/v1/items | jq .
+ls | grep foo
+cat package.json | jq '.scripts'
+npm test
+npm run build -- --watch
+pnpm install --frozen-lockfile
+node scripts/build.js
+python -m pytest -q
+go test ./...
+cargo build --release
+make -j8
+docker ps
+docker compose up -d
+kubectl get pods -n dev
+echo "hello world"
+printf '%s\n' a b c
+grep -rn "TODO" src/
+find . -name '*.ts' -not -path './node_modules/*'
+sed -n '1,20p' README.md
+awk '{print $1}' access.log
+head -n 50 log.txt
+tail -f app.log
+wc -l src/*.ts
+tar -czf out.tgz dist/
+unzip -l archive.zip
+mkdir -p build/out
+cp -r assets dist/
+mv old.txt new.txt
+touch .env.example
+chmod +x scripts/run.sh
+export NODE_ENV=production
+cd packages/core && npm test
+FOO=bar node app.js
+time npm run lint
+xargs -n1 echo < list.txt
+sort -u words.txt
+diff a.txt b.txt
+jq -r '.name' package.json
+which node
+node --version
+gh pr view 12
+gh issue list --limit 5
+git stash list
+git branch --show-current
+git fetch origin
+git rebase origin/main
+git commit -m "fix: x"
+git add -- src/a.ts
+tsc --noEmit
+vitest run
+pwd
+date

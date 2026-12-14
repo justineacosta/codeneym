@@ -7,6 +7,7 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: false
+  tree-sitter-bash: false
 minimumReleaseAgeExclude:
   - lefthook-android-arm64@2.3.3
   - lefthook-darwin-arm64@2.3.3
@@ -21,3 +22,4 @@ minimumReleaseAgeExclude:
   - lefthook-windows-x64@2.3.3
   - lefthook@2.3.3
   - hono@5.0.3
+  - web-tree-sitter@0.27.3
