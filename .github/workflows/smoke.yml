@@ -1,0 +1,18 @@
+name: smoke
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "0 3 * * *" }]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: pnpm build:plugins
+      - run: node scripts/smoke-install.ts codeneym-hello
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.CODENEYM_EVAL_API_KEY }}

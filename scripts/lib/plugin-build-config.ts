@@ -16,6 +16,7 @@ export const DEFAULT_STATIC = [
   "policies",
   "commands",
   "LICENSE",
+  "README.md",
 ] as const;
 
 export const buildConfigSchema = z.strictObject({
