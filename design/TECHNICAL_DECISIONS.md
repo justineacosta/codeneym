@@ -46,6 +46,7 @@
 | TD-036 | Review-round settlements (flow test detection, risky heuristic, user-only handoff, superpowers coexistence) | Proposed |
 | TD-037 | Hook bundles exclude zod classic and pino (zod/mini + tiny logger) | Accepted (S1) |
 | TD-038 | `node:sqlite` + FTS5 replaces `better-sqlite3` for local SQLite | Accepted, provisional on Node 24 CI (S4) |
+| TD-040 | CI runs on Linux only (Ubuntu, Node 24 + 26); Windows/macOS verified manually before releases | Accepted |
 | TD-039 | Two-tier command analysis: lexical pre-filter + `sh-syntax` | Proposed (S5; pre-filter rates and latency measured in Plan 2) |
 
 ---
@@ -279,6 +280,14 @@
   dropped); uninstall deletes `${CLAUDE_PLUGIN_DATA}` unless `--keep-data` (TD-022 confirmed);
   `defaultEnabled:false` also applies to `--plugin-dir`; `claude plugin validate` additionally
   wants `author`, `network.hosts` and, for the directory, a README (≥ 40 words) and an icon.
+
+### TD-040: Linux-only CI (decided with you, 2026-12-15)
+- `ci.yml`, `spikes.yml` and `smoke.yml` run on `ubuntu-latest` only, with Node 24 and 26. The
+  Windows spaced-path smoke job was removed.
+- **Consequence:** Windows-specific behaviour (exec-form paths with spaces, Git Bash/PowerShell
+  hook spawning, broken-PATH startup, hook latency) and macOS behaviour are verified manually on
+  a developer machine before each release, as part of the surface matrix (TESTING_STRATEGY §1).
+  S1's Windows numbers stay the latency reference; Linux numbers come from `spikes.yml`.
 
 ### Note on status
 TD-005 to TD-020, TD-022, TD-023, TD-030 to TD-034 and TD-036 are **Proposed**. Approving this document set accepts them,

@@ -16,24 +16,3 @@ jobs:
       - run: node scripts/smoke-install.ts codeneym-hello
         env:
           ANTHROPIC_API_KEY: ${{ secrets.CODENEYM_EVAL_API_KEY }}
-  smoke-windows-spaced-path:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: irm https://claude.ai/install.ps1 | iex
-        shell: pwsh
-      - run: pnpm build:plugins
-      - name: Copy marketplace to a path with spaces
-        shell: pwsh
-        run: |
-          $dest = Join-Path $env:RUNNER_TEMP "dir with spaces\marketplace"
-          New-Item -ItemType Directory -Force $dest | Out-Null
-          Copy-Item -Recurse dist/marketplace/* $dest
-          "CODENEYM_SMOKE_MARKETPLACE=$dest" | Out-File -Append $env:GITHUB_ENV
-      - run: node scripts/smoke-install.ts codeneym-hello
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.CODENEYM_EVAL_API_KEY }}

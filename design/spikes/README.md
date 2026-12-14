@@ -15,11 +15,11 @@ Model spend during P0 (signed-in local runs): **$1.25 across 9 short headless se
 | Gate item | Status |
 |---|---|
 | `pnpm check` green (lint, typecheck, 42 tests, plugin build, contract, skill size, prompt copies, context budget) | ✅ locally (Windows, Node 26) |
-| CI matrix 3 OS × Node 24/26 | ⏳ workflow committed (`ci.yml`); runs once the branch is pushed |
+| CI on Ubuntu × Node 24/26 (Linux-only by decision, TD-040) | ✅ running on PR #1 |
 | Smoke install in real Claude Code | ✅ local (isolated config + one signed-in session); `smoke.yml` for CI with the eval key |
 | S1–S5 reports with decisions | ✅ |
 | `optionalDependencies` / `engines` behaviour recorded | ✅ |
 
 **Gate verdict:** met locally. Two items stay open until a push: the CI matrix and the
-`spikes.yml` platform numbers (S1 macOS/Linux, S4 Node 24). They can't change a decision unless
+`spikes.yml` Linux numbers (S1 latency on Linux, S4 Node 24). Windows and macOS are measured manually (TD-040). They can't change a decision unless
 Node 24 lacks FTS5, in which case TD-038 falls back to NDJSON.

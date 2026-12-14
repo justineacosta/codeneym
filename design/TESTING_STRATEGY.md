@@ -9,6 +9,9 @@
 
 ## 1. Test pyramid and where each layer runs
 
+> **CI runs on Linux only** (Ubuntu, Node 24 and 26), decided 2026-12-15 (TD-040). Windows and
+> macOS behaviour is verified manually before releases, as part of the surface matrix.
+
 | Layer | Scope | Tooling | Runs on | Speed budget |
 |---|---|---|---|---|
 | Unit | Pure packages (policy, secrets, injection, audit, config, connectors) | Vitest + fast-check | every PR | < 60 s total |
@@ -24,7 +27,7 @@
 | Dashboard (P3+) | UI flows | Playwright | every PR touching dashboard | < 5 min |
 | Surface matrix | CLI, VS Code, JetBrains, Desktop local/SSH, cloud session, GitHub Action | scripted + manual checklist | before each minor release | n/a |
 | Static skill checks *(ref review)* | SKILL.md ≤ 5,000 tokens with critical rules first; no dev files in skills; prompt copies match sources; versions consistent | scripts | every PR | < 20 s |
-| Platform *(ref review)* | Windows/Git Bash hook invocation, broken-PATH startup, UTF-8 stdin, atomic config writes | Vitest + Windows CI runner | every PR | < 3 min |
+| Platform *(ref review)* | Windows/Git Bash hook invocation, broken-PATH startup, paths with spaces, UTF-8 stdin, atomic config writes | Vitest (UTF-8, atomic writes, spaced-path exec in CI on Linux); **Windows and macOS checked manually** on a developer machine (TD-040) | every PR (Linux parts) + before each release (manual) | < 3 min |
 | Trigger scenarios *(ref review)* | Explicit and multi-turn skill requests ("use systematic debugging", "skip formalities"), also on a cheaper model | headless `claude -p` | nightly (changed plugins) | budget-capped |
 | Pressure scenarios *(ref review)* | Skill TDD for discipline skills (tdd, verify, lean, build) | headless runs | weekly | budget-capped |
 | Agentic A/B benchmark *(ref review)* | Same tasks with vs without codeneym | `codeneym bench` | monthly + pre-release | budget-capped |
