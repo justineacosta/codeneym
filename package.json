@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "test": "vitest run",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build:plugins && node scripts/check-plugin-contract.ts dist/marketplace/codeneym-hello",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build:plugins && node scripts/check-plugin-contract.ts dist/marketplace/codeneym-hello && node scripts/check-skill-size.ts plugins && node scripts/check-prompt-copies.ts && node scripts/measure-context.ts",
     "build:plugins": "node scripts/build-plugins.ts",
     "check:contract": "node scripts/check-plugin-contract.ts"
   },
