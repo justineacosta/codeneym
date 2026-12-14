@@ -1,0 +1,6 @@
+{
+  "entries": {
+    "hooks/session-start": "src/hooks/session-start.ts",
+    "mcp/hello-server": "src/mcp/hello-server.ts"
+  }
+}

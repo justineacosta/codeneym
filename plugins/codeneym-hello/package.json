@@ -1,0 +1,12 @@
+{
+  "name": "@codeneym/plugin-hello",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@codeneym/hook-kit": "workspace:*",
+    "@codeneym/shared": "workspace:*",
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.7"
+  }
+}

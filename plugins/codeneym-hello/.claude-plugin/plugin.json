@@ -1,0 +1,8 @@
+{
+  "name": "codeneym-hello",
+  "version": "0.0.1",
+  "description": "Pipeline fixture for codeneym builds (not for users).",
+  "license": "Apache-2.0",
+  "defaultEnabled": false,
+  "engines": { "claude-code": ">=2.1.346" }
+}

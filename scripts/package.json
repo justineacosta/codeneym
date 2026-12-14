@@ -1,0 +1,10 @@
+{
+  "name": "@codeneym/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@codeneym/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
