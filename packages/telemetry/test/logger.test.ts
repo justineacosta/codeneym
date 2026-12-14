@@ -19,3 +19,17 @@ describe("createLogger", () => {
     expect(first.component).toBe("t");
   });
 });
+
+describe("createLogger errors under any key (final review)", () => {
+  it("redacts an Error logged under a key other than err", () => {
+    const file = join(mkdtempSync(join(tmpdir(), "cn-log-")), "log.ndjson");
+    const log = createLogger({ component: "t", plugin: "p", file, sync: true });
+    const e = Object.assign(new Error("boom sk-ant-abcdefghijklmnopqrstuvwxyz012345"), {
+      config: { headers: { Authorization: "Bearer abcdefghijklmnopqrstuvwxyz0123" } },
+    });
+    log.error({ error: e }, "request failed");
+    const text = readFileSync(file, "utf8");
+    expect(text).not.toMatch(/sk-ant-abcdef|Bearer abcdefghij/);
+    expect(text).toContain("[REDACTED:");
+  });
+});

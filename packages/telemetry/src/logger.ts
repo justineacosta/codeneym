@@ -1,4 +1,4 @@
-import { pino, stdSerializers } from "pino";
+import { pino } from "pino";
 import { redactValue } from "./redact.ts";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
@@ -17,7 +17,7 @@ export function createLogger(opts: {
     {
       level: opts.level ?? "info",
       base: { plugin: opts.plugin, component: opts.component },
-      serializers: { err: (e: Error) => redactValue(stdSerializers.err(e)) },
+      serializers: { err: (e: Error) => redactValue(e) },
       hooks: {
         logMethod(args, method) {
           method.apply(this, args.map((a) => redactValue(a)) as Parameters<typeof method>);

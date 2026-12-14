@@ -20,9 +20,8 @@ export const preToolUseInput = commonHookInput.extend({
 
 export const postToolUseInput = preToolUseInput.extend({ tool_response: z.unknown() });
 
-export const sessionStartInput = commonHookInput.extend({
-  source: z.enum(["startup", "resume", "clear", "compact"]),
-});
+// Known values: startup | resume | clear | compact | fork. Kept open: Claude Code adds sources.
+export const sessionStartInput = commonHookInput.extend({ source: z.string() });
 
 export const subagentStartInput = commonHookInput.extend({
   agent_id: z.string(),

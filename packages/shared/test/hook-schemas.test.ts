@@ -23,10 +23,8 @@ describe("hook input schemas", () => {
     ).toThrow();
   });
 
-  it("constrains SessionStart source", () => {
-    expect(() =>
-      sessionStartInput.parse({ ...base, hook_event_name: "SessionStart", source: "boot" }),
-    ).toThrow();
+  it("requires a SessionStart source string", () => {
+    expect(() => sessionStartInput.parse({ ...base, hook_event_name: "SessionStart" })).toThrow();
     expect(
       sessionStartInput.parse({ ...base, hook_event_name: "SessionStart", source: "compact" })
         .source,
@@ -37,5 +35,13 @@ describe("hook input schemas", () => {
     expect(() =>
       subagentStartInput.parse({ ...base, hook_event_name: "SubagentStart", agent_id: "a" }),
     ).toThrow();
+  });
+});
+
+describe("forward compatibility (final review)", () => {
+  it("accepts a SessionStart source value Claude Code may add later", () => {
+    expect(
+      sessionStartInput.parse({ ...base, hook_event_name: "SessionStart", source: "fork" }).source,
+    ).toBe("fork");
   });
 });

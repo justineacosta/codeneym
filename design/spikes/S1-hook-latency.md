@@ -35,7 +35,12 @@ entirely **zod 4 classic (834 KB of 860 KB input)**, adds about 30 ms of parse a
 - **Plan 2 work item:** refactor `@codeneym/hook-kit` to `zod/mini` schemas (the shared hook
   schemas get a mini variant) and a lazy minimal logger. Add a CI gate failing any hook bundle
   > 100 KB.
-- **The fallback ladder** (mod `tool.check`, then Bun binaries) is **not needed**.
+- **The fallback ladder** (mod `tool.check`, then Bun binaries) is **provisionally not needed**.
+  The margin is thin: 56.8 ms is 3.2 ms under budget, with ±10 ms run-to-run noise, from one
+  Windows machine on Node 26. Plan 2 re-measures the real guard bundle on the CI matrix before
+  this is final.
+- **Known gap:** the P0 `@codeneym/hook-kit` and the hello hook still bundle zod classic and
+  pino (918 KB), so they don't yet meet TD-037. Plan 2's first task converts hook-kit.
 
 ## Broken / empty PATH
 - **5 of 5** real headless Claude Code startups on Windows (`--plugin-dir`, signed in) ran the

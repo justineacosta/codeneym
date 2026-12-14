@@ -88,6 +88,9 @@ importers:
       '@codeneym/shared':
         specifier: workspace:*
         version: link:../packages/shared
+      '@modelcontextprotocol/client':
+        specifier: 2.5.0
+        version: 2.5.0
       ajv:
         specifier: 8.20.0
         version: 8.20.0

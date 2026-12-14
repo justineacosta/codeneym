@@ -24,17 +24,23 @@ and timed as a cold process per parse (n = 40), counting only runs that actually
   adapter returned "unparseable". The evaluator now ships the assets and counts only successful
   parses. The numbers above are the corrected ones.
 
-## Decision (TD-039): two-tier command analysis
+## Proposed decision (TD-039): two-tier command analysis (not yet accepted)
 No full parser fits S1's 60 ms p95 budget on *every* Bash call, so:
 
-1. **Tier 1: lexical pre-filter** (our own code, ~1 ms, no dependencies). It forwards a command to
-   tier 2 if it contains any risky program token (`rm`, `git`, `dd`, `mkfs`, `chmod`, `chown`,
+1. **Tier 1: lexical pre-filter** (our own code, no dependencies; its cost is **not yet
+   measured**). It splits the command on shell separators with a cheap tokenizer and forwards it to
+   tier 2 only when a **program position** holds a risky name. That avoids raw substring matching,
+   which would send `git status` or `ls | grep` to tier 2 and break S1's budget on everyday calls.
+   Risky program names (`rm`, `git`, `dd`, `mkfs`, `chmod`, `chown`,
    `find`, `truncate`, `shred`, `mv`, `crontab`, DB/cloud/container CLIs, interpreters such as
    `sh`, `bash`, `python`, `node`, `perl`, publish commands…) **or** any construct that could hide
    one: `$(`, backticks, `eval`, `base64`, `<(`, `|`, `xargs`, `-exec`, `-c`, `\`, `exec`, heredoc
    markers. Everything else is decided immediately ("no decision"). It is conservative by
    construction and **gated by a test: 100% of the destructive corpus must route to tier 2**,
-   with a benign pass-through rate tracked (target ≥ 70%).
+   with a benign pass-through rate tracked (target ≥ 70%). **Acceptance requires measuring**
+   both rates and the pre-filter's latency on the corpus (Plan 2, first guard task). `git` routes
+   to tier 2 only for risky subcommands (`push`, `reset`, `clean`, `branch -D`, `filter-branch`,
+   `checkout --`).
 2. **Tier 2: `sh-syntax`** (mvdan/sh grammar, actively maintained, 0 unparsed in the corpus) for an
    exact AST. Policy rules match on the AST. Opaque program words and parse errors → **ask**.
    Cost ~115 ms p95 on Windows, paid only for commands that are likely to end in `ask` anyway.

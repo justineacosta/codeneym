@@ -29,3 +29,12 @@ describe("redactValue", () => {
     expect(input.a[0]).toMatch(/^ghp_/);
   });
 });
+
+describe("redactValue limits (final review)", () => {
+  it("truncates subtrees past the depth limit instead of returning them raw", () => {
+    let deep: Record<string, unknown> = { token: `ghp_${"b".repeat(36)}` };
+    for (let i = 0; i < 12; i++) deep = { n: deep };
+    expect(JSON.stringify(redactValue(deep))).not.toContain("ghp_");
+    expect(JSON.stringify(redactValue(deep))).toContain("[Truncated]");
+  });
+});

@@ -94,21 +94,49 @@ export function manifestRules(dir: string): Violation[] {
 }
 
 type HookEntry = { type?: string; command?: string; args?: unknown[] };
+type HooksFile = { hooks?: Record<string, Array<{ hooks?: HookEntry[] }>> };
+
+const DIST_PREFIX = "${CLAUDE_PLUGIN_ROOT}/dist/";
+
+// hooks/hooks.json plus every hooks file or inline hooks object the manifest references.
+function hookSources(dir: string): Array<{ file: string; cfg: HooksFile | undefined }> {
+  const sources = [
+    {
+      file: "hooks/hooks.json",
+      cfg: readJson(join(dir, "hooks/hooks.json")) as HooksFile | undefined,
+    },
+  ];
+  const m = readJson(join(dir, ".claude-plugin/plugin.json")) as { hooks?: unknown } | undefined;
+  const refs = m?.hooks === undefined ? [] : Array.isArray(m.hooks) ? m.hooks : [m.hooks];
+  for (const ref of refs) {
+    if (typeof ref === "string") {
+      if (!ref.split(/[\\/]/).includes(".."))
+        sources.push({ file: ref, cfg: readJson(join(dir, ref)) as HooksFile | undefined });
+    } else if (ref && typeof ref === "object") {
+      sources.push({ file: ".claude-plugin/plugin.json#hooks", cfg: ref as HooksFile });
+    }
+  }
+  return sources;
+}
 
 export function hookRules(dir: string): Violation[] {
-  const file = "hooks/hooks.json";
-  const cfg = readJson(join(dir, file)) as
-    | { hooks?: Record<string, Array<{ hooks?: HookEntry[] }>> }
-    | undefined;
   const v: Violation[] = [];
-  for (const groups of Object.values(cfg?.hooks ?? {})) {
-    for (const group of groups) {
-      for (const h of group.hooks ?? []) {
-        if (h.type !== "command") continue;
-        if (!Array.isArray(h.args)) {
-          v.push({ rule: "exec-form-hooks", file, message: `shell-form hook: ${h.command}` });
-          if (h.command?.includes("${user_config."))
-            v.push({ rule: "no-user-config-in-shell", file, message: h.command });
+  for (const { file, cfg } of hookSources(dir)) {
+    for (const groups of Object.values(cfg?.hooks ?? {})) {
+      for (const group of groups) {
+        for (const h of group.hooks ?? []) {
+          if (h.type !== "command") continue; // http / mcp_tool / prompt / agent hooks run no shell
+          if (!Array.isArray(h.args)) {
+            v.push({ rule: "exec-form-hooks", file, message: `shell-form hook: ${h.command}` });
+            if (h.command?.includes("${user_config."))
+              v.push({ rule: "no-user-config-in-shell", file, message: h.command });
+          } else if (h.command !== "node" || !String(h.args[0] ?? "").startsWith(DIST_PREFIX)) {
+            v.push({
+              rule: "exec-form-node-dist",
+              file,
+              message: `expected node ${DIST_PREFIX}…, got ${h.command} ${String(h.args[0] ?? "")}`,
+            });
+          }
         }
       }
     }

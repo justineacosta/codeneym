@@ -14,12 +14,28 @@ type InitMessage = {
   mcp_server_errors?: unknown[];
 };
 
+// Never spawn through a shell: on Windows that would split arguments with spaces and run
+// metacharacters. A .cmd shim can't run without a shell, so Windows requires claude.exe.
+export function resolveClaude(
+  platform: NodeJS.Platform = process.platform,
+  where: (name: string) => string[] = (name) =>
+    spawnSync("where.exe", [name], { encoding: "utf8" }).stdout.split(/\r?\n/).filter(Boolean),
+): string {
+  if (platform !== "win32") return "claude";
+  const exe = where("claude").find((p) => p.toLowerCase().endsWith(".exe"));
+  if (!exe)
+    throw new Error(
+      "smoke-install on Windows needs claude.exe (native installer); found only a .cmd shim",
+    );
+  return exe;
+}
+
 function claude(args: string[], env: NodeJS.ProcessEnv): string {
-  const r = spawnSync("claude", args, {
+  const r = spawnSync(resolveClaude(), args, {
     env,
     encoding: "utf8",
     timeout: 180_000,
-    shell: process.platform === "win32",
+    shell: false,
   });
   if (r.status !== 0) throw new Error(`claude ${args.join(" ")} failed: ${r.stderr || r.stdout}`);
   return r.stdout;
@@ -57,7 +73,7 @@ export async function smokeInstall(opts: {
 if (import.meta.main) {
   const plugins = process.argv.slice(2);
   const r = await smokeInstall({
-    marketplaceDir: "dist/marketplace",
+    marketplaceDir: process.env.CODENEYM_SMOKE_MARKETPLACE ?? "dist/marketplace",
     plugins,
     configDir: mkdtempSync(join(tmpdir(), "cn-smoke-")),
   });

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   fileRules,
@@ -9,6 +9,7 @@ import {
   shellConfigRules,
   type Violation,
 } from "./lib/contract-rules.ts";
+import { listPluginMcpTools } from "./lib/mcp-probe.ts";
 
 export type { Violation };
 
@@ -25,14 +26,22 @@ export function checkPlugin(dir: string, opts: { mcpTools?: McpToolInfo[] } = {}
   ];
 }
 
-if (import.meta.main) {
-  const dirs = process.argv.slice(2);
-  let failed = false;
-  for (const dir of dirs) {
-    for (const v of checkPlugin(dir)) {
-      failed = true;
-      console.log(`${v.rule} ${join(dir, v.file)}: ${v.message}`);
-    }
+export async function checkMarketplace(
+  root: string,
+  opts: { probeMcp?: boolean } = {},
+): Promise<Array<Violation & { plugin: string }>> {
+  const out: Array<Violation & { plugin: string }> = [];
+  for (const e of readdirSync(root, { withFileTypes: true })) {
+    const dir = join(root, e.name);
+    if (!e.isDirectory() || !existsSync(join(dir, ".claude-plugin", "plugin.json"))) continue;
+    const mcpTools = opts.probeMcp === false ? [] : await listPluginMcpTools(dir);
+    for (const v of checkPlugin(dir, { mcpTools })) out.push({ ...v, plugin: e.name });
   }
-  process.exit(failed ? 1 : 0);
+  return out;
+}
+
+if (import.meta.main) {
+  const violations = await checkMarketplace(process.argv[2] ?? "dist/marketplace");
+  for (const v of violations) console.log(`${v.rule} ${join(v.plugin, v.file)}: ${v.message}`);
+  process.exit(violations.length ? 1 : 0);
 }

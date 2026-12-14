@@ -46,3 +46,23 @@ describe("buildPlugin", () => {
     );
   });
 });
+
+describe("exec-form hook invocation as Claude Code does it (final review)", () => {
+  it("runs hooks.json commands with ${CLAUDE_PLUGIN_ROOT} substituted to a path with spaces", async () => {
+    const { readFileSync } = await import("node:fs");
+    const tmp = mkdtempSync(join(tmpdir(), "cn-exec-"));
+    const { outDir } = await buildPlugin(
+      "plugins/codeneym-hello",
+      join(tmp, "Program Files (x86)", "my plugins"),
+    );
+    const cfg = JSON.parse(readFileSync(join(outDir, "hooks/hooks.json"), "utf8"));
+    const hook = cfg.hooks.SessionStart[0].hooks[0] as { command: string; args: string[] };
+    const args = hook.args.map((a) => a.replaceAll("${CLAUDE_PLUGIN_ROOT}", outDir));
+    const command = hook.command === "node" ? process.execPath : hook.command;
+    const r = spawnSync(command, args, { input: JSON.stringify(sessionStart), shell: false });
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout.toString()).hookSpecificOutput.additionalContext).toBe(
+      "codeneym-hello loaded",
+    );
+  }, 60_000);
+});

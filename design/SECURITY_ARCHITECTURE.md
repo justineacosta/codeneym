@@ -150,6 +150,10 @@ flowchart TB
 - CLI and runner secrets live in the OS keychain (`@napi-rs/keyring`); CI uses CI secret stores.
 - Audit and memory live in `~/.local/share/codeneym/` (not `${CLAUDE_PLUGIN_DATA}`, which
   Claude Code deletes on uninstall), with directory mode `0700` on Unix.
+- **Known P0 gap:** the seed redaction patterns (`@codeneym/telemetry`) cover Anthropic, AWS
+  access keys, GitHub tokens, private-key headers and Bearer tokens only. OpenAI-style `sk-proj-…`,
+  Slack `xox…`, generic `key=value` secrets and high-entropy strings come with `@codeneym/secrets`
+  in Plan 2.
 - The memory server refuses to store content containing detected secrets (rejected with
   `CN_MEMORY_SECRET_DETECTED`).
 - The default guard policy denies reading `~/.ssh/*`, `~/.aws/credentials`, `*.pem`, `*.key` and

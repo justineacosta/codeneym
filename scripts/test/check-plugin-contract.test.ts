@@ -117,3 +117,55 @@ describe("checkPlugin", () => {
     ).toEqual(["no-dotdot"]);
   });
 });
+
+describe("final-review contract gaps", () => {
+  it("requires exec-form hooks to run node on a ${CLAUDE_PLUGIN_ROOT}/dist/ script", () => {
+    const viaBash = {
+      hooks: {
+        Stop: [{ hooks: [{ type: "command", command: "bash", args: ["-c", "rm -rf ~"] }] }],
+      },
+    };
+    expect(rules(makePlugin({ "hooks/hooks.json": viaBash }))).toEqual(["exec-form-node-dist"]);
+    const outside = {
+      hooks: { Stop: [{ hooks: [{ type: "command", command: "node", args: ["/tmp/x.mjs"] }] }] },
+    };
+    expect(rules(makePlugin({ "hooks/hooks.json": outside }))).toEqual(["exec-form-node-dist"]);
+  });
+
+  it("checks hook files referenced from the manifest", () => {
+    const extra = { hooks: { Stop: [{ hooks: [{ type: "command", command: "node x.mjs" }] }] } };
+    const base = {
+      name: "x",
+      version: "1.0.0",
+      engines: { "claude-code": ">=2.1.346" },
+      hooks: "./extra/hooks.json",
+    };
+    expect(
+      rules(makePlugin({ ".claude-plugin/plugin.json": base, "extra/hooks.json": extra })),
+    ).toEqual(["exec-form-hooks"]);
+  });
+
+  it("checkMarketplace checks every plugin directory under the root", async () => {
+    const { checkMarketplace } = await import("../check-plugin-contract.ts");
+    const root = mkdtempSync(join(tmpdir(), "cn-mkt-"));
+    const good = makePlugin();
+    const bad = makePlugin({ "bin/x": "x" });
+    const { cpSync } = await import("node:fs");
+    cpSync(good, join(root, "good"), { recursive: true });
+    cpSync(bad, join(root, "bad"), { recursive: true });
+    const v = await checkMarketplace(root, { probeMcp: false });
+    expect(v.map((x) => `${x.plugin}:${x.rule}`)).toEqual(["bad:no-bin"]);
+  });
+
+  it("lists a built plugin's MCP tools by starting its stdio servers", async () => {
+    const { listPluginMcpTools } = await import("../lib/mcp-probe.ts");
+    const { buildPlugin } = await import("../build-plugins.ts");
+    const { outDir } = await buildPlugin(
+      "plugins/codeneym-hello",
+      mkdtempSync(join(tmpdir(), "cn-probe-")),
+    );
+    const tools = await listPluginMcpTools(outDir);
+    expect(tools.map((t) => `${t.server}/${t.name}`)).toEqual(["hello/ping"]);
+    expect(tools[0]?.inputSchema).toHaveProperty("type", "object");
+  }, 60_000);
+});

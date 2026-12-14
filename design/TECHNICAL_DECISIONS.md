@@ -46,7 +46,7 @@
 | TD-036 | Review-round settlements (flow test detection, risky heuristic, user-only handoff, superpowers coexistence) | Proposed |
 | TD-037 | Hook bundles exclude zod classic and pino (zod/mini + tiny logger) | Accepted (S1) |
 | TD-038 | `node:sqlite` + FTS5 replaces `better-sqlite3` for local SQLite | Accepted, provisional on Node 24 CI (S4) |
-| TD-039 | Two-tier command analysis: lexical pre-filter + `sh-syntax` | Accepted (S5) |
+| TD-039 | Two-tier command analysis: lexical pre-filter + `sh-syntax` | Proposed (S5; pre-filter rates and latency measured in Plan 2) |
 
 ---
 
@@ -256,7 +256,7 @@
   in PreToolUse.
 
 ### P0 spike outcomes (2026-12-15; reports in `design/spikes/`)
-- **TD-005 (Node hooks): stands**, with TD-037. Windows p95 for a policy-shaped hook: 56.8 ms with
+- **TD-005 (Node hooks): stands provisionally** (thin 3 ms margin, one OS), with TD-037. Windows p95 for a policy-shaped hook: 56.8 ms with
   zod/mini (34 KB bundle) vs 94.6 ms with full zod and pino (918 KB). Bare Node startup is about
   47 ms p95. The fallback ladder (mod hot path, Bun binaries) is not needed.
 - **TD-010 (MCP SDK v2): stands.** The recipe is confirmed in a client test and inside Claude
