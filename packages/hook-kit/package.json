@@ -1,0 +1,15 @@
+{
+  "name": "@codeneym/hook-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@codeneym/shared": "workspace:*",
+    "@codeneym/telemetry": "workspace:*",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  }
+}
