@@ -27,9 +27,9 @@ try {
       client.callTool({ name: "ping", arguments: { text: `t${i}` } }),
     ),
   );
-  many.forEach((r, i) =>
-    assert.deepEqual(r.structuredContent, { echo: `t${i}` }, `concurrent ${i}`),
-  );
+  for (const [i, r] of many.entries()) {
+    assert.deepEqual(r.structuredContent, { echo: `t${i}` }, `concurrent ${i}`);
+  }
   await client.close();
 
   // fetch() drops a custom Host header (forbidden header), so use node:http for this check.
