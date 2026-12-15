@@ -1,0 +1,89 @@
+// Small file-system helpers: atomic JSON writes and a lock file with stale-lock recovery
+// (HOOKS_AUTOMATION_AND_MCP_DESIGN §4.3). Synchronous on purpose: hooks are short-lived.
+
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname } from "node:path";
+
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+export function readJson<T = unknown>(path: string): T | undefined {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeFileAtomic(path: string, data: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.${Math.floor(Math.random() * 1e9)}.tmp`;
+  writeFileSync(tmp, data, "utf8");
+  // On Windows, rename over a file another process has open (a concurrent reader) fails with
+  // EPERM/EACCES/EBUSY for a moment; retry briefly.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(tmp, path);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (attempt < 20 && (code === "EPERM" || code === "EACCES" || code === "EBUSY")) {
+        sleepSync(10);
+        continue;
+      }
+      rmSync(tmp, { force: true });
+      throw err;
+    }
+  }
+}
+
+export function writeJsonAtomic(path: string, value: unknown): void {
+  writeFileAtomic(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+const STALE_LOCK_MS = 30_000;
+
+/**
+ * Run `fn` while holding `<path>.lock`. Hooks for one event run in parallel, so ledger
+ * read-modify-write cycles take this lock. A lock older than 30 s is treated as stale.
+ * Throws after `timeoutMs` without the lock.
+ */
+export function withLock<T>(path: string, fn: () => T, timeoutMs = 2000): T {
+  const lock = `${path}.lock`;
+  mkdirSync(dirname(lock), { recursive: true });
+  const start = Date.now();
+  for (;;) {
+    try {
+      const fd = openSync(lock, "wx");
+      closeSync(fd);
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) {
+          rmSync(lock, { force: true });
+          continue;
+        }
+      } catch {
+        continue; // lock vanished between open and stat
+      }
+      if (Date.now() - start > timeoutMs) throw new Error("CN_LEDGER_LOCKED");
+      sleepSync(15);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}

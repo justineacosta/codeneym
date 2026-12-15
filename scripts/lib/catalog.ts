@@ -1,0 +1,30 @@
+// The approved Stage 2 catalog (SKILL_ARCHITECTURE_AND_CATALOG §14, AGENT_ARCHITECTURE_AND_CATALOG).
+// Checks fail if the implementation adds or drops components without updating this list.
+
+export const METHODOLOGY = [
+  "orient",
+  "define",
+  "research",
+  "plan",
+  "build",
+  "test-first",
+  "debug",
+  "verify",
+  "review",
+  "respond",
+  "audit",
+  "document",
+];
+export const COMMAND_ONLY = ["release", "status", "doctor", "help", "setup"];
+/** Skills whose failure mode is skipped discipline: they carry a rationalisations table. */
+export const DISCIPLINE = ["build", "test-first", "debug", "verify", "review"];
+/** Skills that read repository, web, tool or reviewer text and must point to untrusted-content.md. */
+export const READS_UNTRUSTED = ["orient", "research", "debug", "review", "respond", "audit"];
+export const AGENTS = [
+  "implementer",
+  "reviewer",
+  "security-auditor",
+  "plan-critic",
+  "verifier",
+  "researcher",
+];

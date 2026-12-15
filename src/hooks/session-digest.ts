@@ -1,0 +1,103 @@
+// HK-1 session-digest (SessionStart). Injects a short factual digest (≤ 600 tokens) as
+// additionalContext, initialises/keeps the session ledger, writes a heartbeat, prunes old ledgers.
+
+import { existsSync, writeFileSync } from "node:fs";
+import { effectiveEnforcement } from "../lib/config.ts";
+import type { HookInput } from "../lib/hook-io.ts";
+import { evidence, pruneLedgers, updateLedger } from "../lib/ledger.ts";
+import { codeneymDir } from "../lib/paths.ts";
+import { activeWork, sessionFile } from "../lib/workspace.ts";
+import { type HookContext, quoteData } from "./common.ts";
+
+/** Hard cap on digest size: ~600 tokens at a conservative 4 chars/token. */
+export const DIGEST_MAX_CHARS = 2400;
+
+export function buildDigest(ctx: HookContext, ledgerSummary: string | null): string {
+  const cfg = ctx.config;
+  const level = effectiveEnforcement(ctx.options, cfg.config);
+  const lines: string[] = ["codeneym session facts (plugin-generated; repository values are quoted data):"];
+
+  const floor = cfg.config.enforcement.floor;
+  lines.push(
+    `- Evidence gate: ${level}` +
+      (floor !== "off" ? ` (user option ${ctx.options.enforcement}, project floor ${floor})` : "") +
+      ". Code edits are tracked; passing verification commands are recorded as evidence.",
+  );
+  const cmds = cfg.config.verify.commands;
+  lines.push(
+    cmds.length > 0
+      ? `- Project verify commands (.codeneym/config.json): ${cmds
+          .slice(0, 6)
+          .map((c) => quoteData(c, 60))
+          .join(", ")}.`
+      : "- No project verify commands configured; common test, lint and type-check runners count as evidence.",
+  );
+  lines.push(
+    "- Run verification commands directly (not piped into other commands and not chained with ; or ||), so their exit code is recorded.",
+  );
+  if (ledgerSummary) lines.push(`- This session: ${ledgerSummary}.`);
+
+  const work = activeWork(ctx.project);
+  if (work) {
+    const tasks = work.tasks.total > 0 ? `, tasks ${work.tasks.done.length}/${work.tasks.total} done` : "";
+    lines.push(
+      `- Active work item ${quoteData(work.id, 40)}: ${quoteData(work.title, 70)}, track ${work.track}, phase ${work.phase}${tasks}. Files: .codeneym/run/${work.id}/.`,
+    );
+  }
+  lines.push(
+    "- Tracks: quick (small, low-risk), standard (feature-sized), full (risky or cross-cutting). Lifecycle skills are available as /codeneym:<skill>; /codeneym:help lists them.",
+  );
+
+  const warnings: string[] = [];
+  if (cfg.exists && !cfg.ok)
+    warnings.push(`project config has ${cfg.errors.length} problem(s); defaults used for invalid parts`);
+  if (!ctx.dataDir) warnings.push("plugin data directory unavailable; evidence is not recorded");
+  if (warnings.length > 0)
+    lines.push(`- Warnings: ${warnings.join("; ")}. Run /codeneym:doctor for details.`);
+
+  let text = lines.join("\n");
+  if (text.length > DIGEST_MAX_CHARS) text = `${text.slice(0, DIGEST_MAX_CHARS - 1)}…`;
+  return text;
+}
+
+export function handleSessionStart(
+  input: HookInput | null,
+  ctx: HookContext,
+): Record<string, unknown> | undefined {
+  let summary: string | null = null;
+  if (ctx.dataDir && ctx.sessionId) {
+    const source = input?.source ?? "startup";
+    if (source === "startup") pruneLedgers(ctx.dataDir, ctx.options.ledgerRetentionDays, ctx.now.getTime());
+    summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
+      l.lastHookAt = ctx.now.toISOString();
+      l.cwd = ctx.project;
+      const ev = evidence(l);
+      switch (ev.state) {
+        case "no-changes":
+          return null;
+        case "verified":
+          return `${l.gen} change generation(s), verified at the current generation`;
+        case "waived":
+          return "verification waived for the current changes";
+        case "failed":
+          return `last verification failed (${ev.lastFail?.runner ?? "check"})`;
+        default:
+          return `${ev.editsSinceLastPass} code edit(s) since the last passing check`;
+      }
+    });
+    // CLI fallback for the session id (only when the project already uses codeneym files).
+    if (existsSync(codeneymDir(ctx.project)) && existsSync(`${codeneymDir(ctx.project)}/run`)) {
+      try {
+        writeFileSync(sessionFile(ctx.project), `${ctx.sessionId}\n`, "utf8");
+      } catch {
+        // read-only checkout: the CLI will require --session
+      }
+    }
+  }
+  return {
+    hookSpecificOutput: {
+      hookEventName: "SessionStart",
+      additionalContext: buildDigest(ctx, summary),
+    },
+  };
+}

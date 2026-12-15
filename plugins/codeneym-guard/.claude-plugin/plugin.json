@@ -1,0 +1,38 @@
+{
+  "name": "codeneym-guard",
+  "version": "0.1.0",
+  "description": "Optional safety guardrails for Claude Code: asks or blocks before destructive shell commands (recursive deletes, force pushes, remote scripts, publishes), secrets in written files and protected-file edits. It only adds friction and never auto-approves.",
+  "author": {
+    "name": "Justine Acosta",
+    "url": "https://github.com/justineacosta"
+  },
+  "homepage": "https://github.com/justineacosta/codeneym",
+  "repository": "https://github.com/justineacosta/codeneym",
+  "license": "MIT",
+  "keywords": ["security", "safety", "guardrails", "secrets"],
+  "engines": {
+    "claude-code": ">=2.1.346"
+  },
+  "userConfig": {
+    "destructive": {
+      "type": "string",
+      "title": "Destructive commands",
+      "description": "Decision for risky commands such as force-push, git reset --hard on a dirty tree, remote scripts and package publishes: ask (prompt you) or deny (block). Recursive deletes of the root, home or a parent directory are always blocked. A project config can make this stricter, never looser.",
+      "options": ["ask", "deny"],
+      "default": "ask"
+    },
+    "secrets": {
+      "type": "string",
+      "title": "Secrets in written files",
+      "description": "Decision when Claude writes content that looks like a credential (cloud keys, tokens, private keys) outside test fixtures: deny (block) or ask (prompt you). Inside test fixtures it always asks.",
+      "options": ["deny", "ask"],
+      "default": "deny"
+    },
+    "failClosed": {
+      "type": "boolean",
+      "title": "Fail closed on internal errors",
+      "description": "If the guard's own analysis fails, block the call instead of letting normal permissions decide. Off by default. If Node itself can't start, calls still proceed (see the guard README).",
+      "default": false
+    }
+  }
+}

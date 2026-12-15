@@ -1,0 +1,39 @@
+{
+  "name": "codeneym",
+  "version": "0.1.0",
+  "description": "Proportional engineering lifecycle for Claude Code: skills for defining, planning, building, test-first, debugging, verifying, reviewing and releasing, with hooks that record verification evidence and independent review agents.",
+  "author": {
+    "name": "Justine Acosta",
+    "url": "https://github.com/justineacosta"
+  },
+  "homepage": "https://github.com/justineacosta/codeneym",
+  "repository": "https://github.com/justineacosta/codeneym",
+  "license": "MIT",
+  "keywords": ["engineering", "workflow", "testing", "code-review", "tdd", "verification"],
+  "engines": {
+    "claude-code": ">=2.1.346"
+  },
+  "userConfig": {
+    "enforcement": {
+      "type": "string",
+      "title": "Evidence gate",
+      "description": "What happens when Claude finishes with code changes that no passing check covers: off (nothing), advise (a note to you), enforce (Claude is asked to verify first, at most twice per change). A project's .codeneym/config.json can raise this, never lower it.",
+      "options": ["off", "advise", "enforce"],
+      "default": "advise"
+    },
+    "debugLog": {
+      "type": "boolean",
+      "title": "Debug log",
+      "description": "Write a local, size-capped, redacted JSONL log of hook activity to the plugin data folder (never sent anywhere). Useful with /codeneym:doctor.",
+      "default": false
+    },
+    "ledgerRetentionDays": {
+      "type": "number",
+      "title": "Evidence retention (days)",
+      "description": "Session evidence ledgers older than this are deleted at the start of a new session.",
+      "default": 30,
+      "min": 1,
+      "max": 365
+    }
+  }
+}

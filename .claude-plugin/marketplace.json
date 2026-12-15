@@ -1,0 +1,24 @@
+{
+  "name": "codeneym",
+  "owner": {
+    "name": "Justine Acosta",
+    "url": "https://github.com/justineacosta"
+  },
+  "metadata": {
+    "description": "codeneym: an evidence-first software engineering lifecycle for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "codeneym",
+      "source": "./plugins/codeneym",
+      "description": "Proportional engineering lifecycle (define, plan, build, test-first, debug, verify, review, release) with recorded verification evidence and independent review agents.",
+      "category": "development"
+    },
+    {
+      "name": "codeneym-guard",
+      "source": "./plugins/codeneym-guard",
+      "description": "Optional safety guardrails: asks or blocks before destructive shell commands, secrets in written files and protected-file edits. Never auto-approves anything.",
+      "category": "security"
+    }
+  ]
+}

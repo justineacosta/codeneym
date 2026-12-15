@@ -1,0 +1,25 @@
+# Live behavioural evals (TESTING_AND_EVALUATION_STRATEGY §3). Costs model usage: nightly and manual
+# only, never on pull requests from forks. Needs the ANTHROPIC_API_KEY repository secret.
+name: evals
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eval:
+    if: github.repository_owner == 'justineacosta'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install -g @anthropic-ai/claude-code@2.1.346
+      - name: Run plugin evals (two arms, isolation per evals/README.md)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1"
+          CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"
+        run: claude plugin eval plugins/codeneym --eval-dir evals/cases
