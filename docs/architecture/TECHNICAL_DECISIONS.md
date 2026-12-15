@@ -1,0 +1,210 @@
+# codeneym: Technical Decisions (Architecture Decision Records)
+
+> Stage 2 deliverable 17 of 19 · 2026-12-15 · Status: all ADRs **Proposed**, pending user
+> approval. Format: Decision · Context · Options · Selected · Reasoning · Consequences · Risks ·
+> Revisit when.
+
+---
+
+### ADR-001: Build a native Claude Code plugin ecosystem, not an application
+- **Context:** The brief excludes standalone apps and competing agents. Stage 1 shows that
+  native components cover the needed capabilities (F-01).
+- **Options:** (a) native plugins; (b) Agent SDK host app; (c) MCP-server-centric product; (d)
+  web app around Claude Code.
+- **Selected:** (a).
+- **Reasoning:** No extra runtime, account or server; works inside the user's existing permission
+  model; installable via marketplace.
+- **Consequences:** Limited to what plugin components can observe and influence.
+- **Risks:** Platform changes can break components (R-02).
+- **Revisit when:** A required capability proves impossible with plugin components.
+
+### ADR-002: Two plugins in one marketplace repo (core + guard)
+- **Context:** Organisations may want safety guards without the methodology, and vice versa.
+  `allowManagedHooksOnly` exempts only force-enabled plugins (F-25).
+- **Options:** (a) one plugin; (b) core + guard; (c) many fine-grained plugins (per phase).
+- **Selected:** (b).
+- **Reasoning:** Separates the high-friction, high-false-positive component (guard) so admins can
+  force-enable just that; avoids the version and dependency overhead of (c).
+- **Consequences:** Two versions and changelogs; no dependency between them.
+- **Risks:** Users miss the guard (mitigated by docs and a `doctor` hint).
+- **Revisit when:** Usage data shows a need to split the core further.
+
+### ADR-003: Skills are the only command mechanism (no `commands/` directory)
+- **Context:** Skills and commands are merged in Claude Code (F-08). `disable-model-invocation`
+  removes a skill's description from context ([V-today] skills).
+- **Options:** (a) skills only; (b) commands + skills (as AS does).
+- **Selected:** (a).
+- **Reasoning:** One file per capability; no duplicated bodies; command-only skills cost no
+  listing budget.
+- **Consequences:** Every command is a skill with frontmatter conventions.
+- **Risks:** None known.
+- **Revisit when:** Claude Code changes the skills/commands model.
+
+### ADR-004: Skill-first methodology; hooks add checks but are never required
+- **Context:** Hooks can be blocked by policy or not run on some surfaces (F-25, F-31). Prose-only
+  gates are the main weakness of all three references.
+- **Options:** (a) skills only; (b) hooks-centric; (c) skills primary + hooks for mechanical
+  checks.
+- **Selected:** (c).
+- **Reasoning:** Graceful degradation plus real enforcement where facts are mechanical.
+- **Consequences:** Every skill handles "hooks unavailable" (self-reported evidence).
+- **Risks:** Two behaviours to test (with and without hooks).
+- **Revisit when:** Hooks become guaranteed on all surfaces, or skills gain native gating.
+
+### ADR-005: Hooks and CLI in Node.js, exec form, single-file zero-dependency ESM bundles
+- **Context:** Cross-platform without bash (user requirement); exec form needs a real executable
+  on Windows (F-19); avoid dependency installs (F-06).
+- **Options:** shell, dual sh+ps1, Python, compiled binaries, Node bundle (TECH_STACK §2.2).
+- **Selected:** Node ≥ 22 ESM bundles.
+- **Reasoning:** One code path; the docs' own exec-form example uses Node; small, fast bundles.
+- **Consequences:** Hooks and CLI need Node on PATH; otherwise features degrade.
+- **Risks:** Node missing (R-01); Windows spawn latency (R-03).
+- **Revisit when:** Telemetry-free surveys or issues show many users without Node → consider
+  compiled guard binaries.
+
+### ADR-006: Evidence ledger from PostToolUse / PostToolUseFailure; Stop gate; no transcript parsing
+- **Context:** Pass/fail is observable from documented hook events (F-22); the Stop hook can block
+  with a reason (F-21); transcripts are unstable (F-26).
+- **Options:** (a) parse transcripts; (b) hook-recorded ledger + Stop gate; (c) ask Claude to
+  self-report only.
+- **Selected:** (b).
+- **Reasoning:** Deterministic, documented inputs; a differentiator.
+- **Consequences:** Edits via Bash aren't tracked; the verification classifier needs config for
+  unusual stacks.
+- **Risks:** Classifier misses (R-06); untracked edits (R-08).
+- **Partial mitigation adopted:** when present, `tool_response.bashEditDiff` on Bash PostToolUse
+  (v2.1.269+, public beta, best effort) marks evidence stale. It is never treated as proof of no
+  change ([V-today] hooks).
+- **Revisit when:** `bashEditDiff` leaves beta, or Claude Code exposes authoritative
+  change-tracking for all tools.
+
+### ADR-007: Enforcement levels off/advise/enforce; default advise; project config tighten-only
+- **Context:** Individuals want low friction; teams want floors; repo content is untrusted (T-03).
+- **Options:** fixed enforcement; user-only; project-only; tighten-only merge.
+- **Selected:** User `userConfig.enforcement` (default advise) with a project floor; effective =
+  stricter.
+- **Reasoning:** Safe defaults; teams can raise the bar; attackers can't lower it.
+- **Consequences:** Users can't go below a team floor while in that repo (by design).
+- **Risks:** Teams over-enforce and annoy members (a social risk).
+- **Revisit when:** Feedback shows the floor semantics confuse users.
+
+### ADR-008: State split across plugin data, run workspace, project config and docs
+- **Context:** Plugin root is versioned (F-03); Bash lacks plugin env vars (F-03); agents read files
+  with Read/Grep; protected paths prompt (permission-modes).
+- **Options:** all in plugin data; all in repo; split.
+- **Selected:** Split (ARCHITECTURE §4).
+- **Reasoning:** Each store fits its owner and reader.
+- **Consequences:** `.codeneym/` appears in user repos (run/ ignored).
+- **Risks:** Users dislike the extra folder (mitigated: created only on use; documented).
+- **Revisit when:** Claude Code offers a first-class per-project plugin state location.
+
+### ADR-009: Least-privilege specialist agents; depth 1; no agent-spawned agents
+- **Context:** Plugin agents' only privilege control is `tools` (F-14); nesting depth and
+  concurrency limits (F-15); references show unrestricted personas (AS).
+- **Options:** general-purpose agents with prompts; restricted agent definitions.
+- **Selected:** 6 agent definitions with `tools` allowlists, no `Agent` tool.
+- **Reasoning:** Safety and predictable cost.
+- **Consequences:** Reviewers can't run commands; packages are prepared by the CLI.
+- **Risks:** Some reviews need runtime evidence (mitigated: the verifier agent and the ledger).
+- **Revisit when:** Plugin agents gain per-agent permission controls.
+
+### ADR-010: Proportional tracks (quick / standard / full)
+- **Context:** Ceremony on small tasks is a known pain (SP v7.1 "quicker small fixes").
+- **Options:** one process; user-selected modes only; automatic selection with override.
+- **Selected:** Automatic proposal with announcement and override; config minimums per path.
+- **Reasoning:** Matches effort to risk; transparent.
+- **Consequences:** Track logic lives in a shared reference used by many skills.
+- **Risks:** Misclassification (R-15).
+- **Revisit when:** Eval data shows systematic misclassification.
+
+### ADR-011: No MCP server in the core
+- **Context:** Policy can disable plugin MCP (F-25); cache effects (F-33); protocol churn (F-27).
+- **Options:** state server; GitHub server; none.
+- **Selected:** None; use the CLI and the user's existing integrations.
+- **Consequences:** No structured tool interface for state.
+- **Risks:** Some flows (PRs) depend on optional external tools.
+- **Revisit when:** A capability needs server-side state or push events (channels).
+
+### ADR-012: No mods in the core
+- **Context:** Mods are powerful but blockable by the guard/policy, with an external API (F-28).
+- **Selected:** Defer; candidate future `codeneym-ui` plugin.
+- **Revisit when:** Mod API documentation stabilises and organisations allow mods.
+
+### ADR-013: Guards never allow; they ask or deny
+- **Context:** Hook allow can't override deny/ask (F-18); auto mode ignores some hook allows
+  (F-23); safety tools that auto-approve weaken policy.
+- **Selected:** ask/deny only.
+- **Consequences:** The guard only adds friction; normal approvals still happen.
+- **Revisit when:** Never (principle).
+
+### ADR-014: Review protocol (concrete case, one severity scale, decisions list, capped rounds)
+- **Context:** Strongest review ideas across the references (PT contract, SP fix loop, AS "zero
+  findings valid"); inconsistent severity vocabularies in AS.
+- **Selected:** Blocker/Major/Minor/Nit; concrete case required; numbered findings; `Not checked`;
+  decisions list; ≤ 3 rounds per scope.
+- **Consequences:** Reviewers and templates share one vocabulary.
+- **Risks:** Over-strict reviewers miss style issues (by design, Nit is optional).
+- **Revisit when:** Eval recall/precision targets are missed.
+
+### ADR-015: Polite activation (small factual digest; no forceful language)
+- **Context:** SP/PT always-on injections monopolise routing and cost context; AS rejects a second
+  router on Claude Code.
+- **Selected:** ≤ 600-token SessionStart digest of facts; no "MUST/1%" language; explicit commands
+  for heavy flows.
+- **Consequences:** Some skills may fire less often; mitigated by description tuning and commands.
+- **Risks:** Lower auto-firing (R-04).
+- **Revisit when:** Evals show unacceptable firing rates despite tuning.
+
+### ADR-016: Claude Code-first, portable skill core
+- **Context:** Multi-host adapters are a large maintenance surface (PT ~35 hosts); portability
+  constraints stopped AS from using Claude Code features.
+- **Selected:** Agent Skills spec fields always present; Claude Code fields added where they add
+  value; no adapters now.
+- **Revisit when:** Clear demand for another host.
+
+### ADR-017: Naming: `codeneym` namespace; `release` instead of `ship`
+- **Context:** Plugin skills are namespaced (F-10); custom `ship`/`ship-local`/`steward` aren't
+  loaded where the bundled `/ship` exists ([V] skills).
+- **Selected:** `/codeneym:<verb>`; `release`.
+- **Revisit when:** The host's reserved names change.
+
+### ADR-018: Toolchain: TypeScript (erasable), esbuild, Biome, node:test, pnpm (dev only)
+- **Context:** Minimise dependencies; cross-platform.
+- **Selected:** As stated (TECH_STACK).
+- **Risks:** Node type-stripping behaviour per version [A].
+- **Revisit when:** Tool deprecation or a clear productivity gain from alternatives.
+
+### ADR-019: Evaluation with `claude plugin eval` (two arms) + headless scenarios; pinned versions
+- **Context:** Official eval tooling exists (F-32); firing varies by CLI version (AS).
+- **Selected:** Structural checks on every PR; L5 nightly and per release; release gates.
+- **Consequences:** Recurring API cost; a secrets-managed CI job.
+- **Revisit when:** Cost or flakiness exceeds the budget.
+
+### ADR-020: Versioning and distribution: semver per plugin, `<plugin>--v<ver>` tags, committed unminified `dist/`, `engines` floor
+- **Context:** Dependency resolution uses such tags (F-04); installs don't build [A]; auditability.
+- **Selected:** As stated.
+- **Consequences:** CI must enforce dist freshness.
+- **Revisit when:** Claude Code supports build-on-install or npm sources become preferable.
+
+### ADR-021: Optional parallel review via plugin workflow, with sequential fallback
+- **Context:** Workflows are plugin components with limits and permission needs (F-16).
+- **Selected:** `review-lenses.js` in the full track; fallback is always available.
+- **Revisit when:** Workflows graduate or change their API.
+
+### ADR-022: No telemetry; local opt-in logs only
+- **Context:** Trust; third-party plugin names are redacted in host OTel anyway (F-36);
+  references show telemetry-by-default problems (SP).
+- **Selected:** No network; local JSONL logs opt-in.
+- **Consequences:** Usage insight comes from issues and voluntary reports only.
+- **Revisit when:** Never without explicit opt-in design and user approval.
+
+## Trade-off summary
+
+| Trade-off | Chosen side | Cost accepted |
+|---|---|---|
+| Enforcement vs friction | Advise by default, enforce opt-in or team floor | Unverified completions possible in advise mode |
+| Portability vs host features | Claude Code features where valuable | Extra work for any future port |
+| Independence vs cost | Agents only in standard/full | Quick track has no independent review |
+| Determinism vs coverage | Ledger tracks edit tools only | Bash edits untracked |
+| Simplicity vs completeness | 17 skills, 6 agents, 2 plugins | Specialisms covered by checklists, not dedicated skills |
+| Safety vs convenience | Guard asks on risky commands | Occasional extra prompts |
