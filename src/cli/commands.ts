@@ -25,7 +25,7 @@ import { CnError } from "../lib/errors.ts";
 import { writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef } from "../lib/git.ts";
 import { evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
-import { ledgerPath, relativeInside, safeSessionId, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
+import { ledgerPath, relativeInside, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
 import { buildBrief, parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
 import {
@@ -34,66 +34,17 @@ import {
   nextSeq,
   PHASES,
   type Phase,
-  readRecordedSession,
   readWork,
   WORK_SCHEMA,
   type WorkState,
   writeWork,
 } from "../lib/workspace.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
+import { dataDir, ok, project, type Result, requireWork, sessionId, workId } from "./common.ts";
+import { checkBar, journal, run, task, verdict } from "./orchestration.ts";
 
-export interface Result {
-  exit: number;
-  text: string;
-  json: Record<string, unknown>;
-}
-
-function ok(cmd: string, text: string, data: Record<string, unknown> = {}, exit = 0): Result {
-  return { exit, text, json: { schema: `codeneym.${cmd}/1`, ok: exit === 0, ...data } };
-}
-
-/** Project root: --project, else the git root of the cwd, else the cwd. */
-export function project(p: Parsed): string {
-  const explicit = str(p, "project");
-  if (explicit) return resolve(explicit);
-  try {
-    return gitRoot(process.cwd());
-  } catch {
-    return process.cwd();
-  }
-}
-
-function workId(p: Parsed): string {
-  const id = req(p, "work");
-  if (!WORK_ID_RE.test(id)) throw new CnError("CN_WORK_INVALID_ID", JSON.stringify(id), 2);
-  return id;
-}
-
-function requireWork(root: string, id: string): WorkState {
-  const w = readWork(root, id);
-  if (!w) throw new CnError("CN_WORK_NOT_FOUND", id, 1);
-  return w;
-}
-
-/** Session id: --session unless missing or an unsubstituted placeholder; else .codeneym/run/.session. */
-export function sessionId(p: Parsed, root: string): string {
-  const given = str(p, "session");
-  const candidate = given && !given.includes("${") ? given : readRecordedSession(root);
-  const safe = candidate ? safeSessionId(candidate) : null;
-  if (!safe) throw new CnError("CN_LEDGER_SESSION_UNKNOWN", undefined, 4);
-  return safe;
-}
-
-function dataDir(p: Parsed): string {
-  const d = req(p, "data-dir");
-  if (d.includes("${"))
-    throw new CnError(
-      "CN_ARG_INVALID",
-      "--data-dir still contains a placeholder; pass the plugin data path",
-      2,
-    );
-  return resolve(d);
-}
+export type { Result };
+export { project, sessionId };
 
 function slugify(s: string): string {
   return s
@@ -574,6 +525,11 @@ export const COMMANDS: Record<string, (p: Parsed) => Result> = {
   status,
   doctor,
   config,
+  run,
+  task,
+  journal,
+  verdict,
+  "check-bar": checkBar,
 };
 
 export function helpText(): string {
@@ -594,8 +550,28 @@ Usage: node <plugin>/dist/cli.mjs <command> [options] [--json]
   doctor [--data-dir <dir>] [--session <id>]
   config validate
 
+Orchestration (Stage 3.1):
+  run init --work <id> --level 0-4 --playbook <name> [--goal <text>]
+  run show [--work <id>]
+  run checkpoint --work <id> --note <text> [--next <text>]
+  run throughput --work <id> --blocking <text> --streams <n> --shared none|resolved:<how>|<text> --worth yes|no
+  run handoff --work <id> --playbook <name> [--reason <text>]
+  run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done
+  task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--skills a,b] [--objective <text>] [--verify <cmd>]
+  task import --work <id> --plan <path>
+  task validate --work <id> [--id T<n>]
+  task dispatch --work <id> --id T<n> [--data-dir <dir>] [--session <id>]
+  task collect --work <id> --id T<n>
+  task set-status --work <id> --id T<n> --status <S> [--reason <text>] [--data-dir <dir>] [--session <id>]
+  task graph|conflicts --work <id>
+  journal add --work <id> --event <text> [--actor <who>] [--task T<n>] [--outcome <text>]
+  journal show --work <id> [--tail <n>]
+  verdict add --work <id> --kind review|interrogate|arena --result approve|changes|reject --base <ref> [--head <ref>] [--task T<n>] [--by <who>]
+  verdict check --work <id> --base <ref> [--head <ref>] [--kind <k>] [--task T<n>]
+  check-bar --base <ref> [--head <ref>]
+
 Common: --project <dir> (default: git root of the current directory), --json
-Exit codes: 0 ok · 1 not found/empty · 2 usage or environment · 3 invalid git range · 4 no ledger · 5 doctor problems · 6 invalid config`;
+Exit codes: 0 ok · 1 not found/empty · 2 usage or environment · 3 invalid git range · 4 no ledger · 5 doctor problems · 6 invalid config · 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract, result or autonomy file`;
 }
 
 export { bool };

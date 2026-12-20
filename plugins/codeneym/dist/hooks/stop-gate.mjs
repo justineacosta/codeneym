@@ -326,7 +326,7 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
-var ASSIGNMENT_RE = /\b([A-Za-z_][A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
+var ASSIGNMENT_RE = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
 var FLAG_RE = /(--?(?:token|password|passwd|secret|api-key|apikey|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 var URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 var BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;

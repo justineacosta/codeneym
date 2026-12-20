@@ -74,3 +74,34 @@ describe("ledger schema ↔ ledger code", () => {
     for (const r of l.records) assert.ok(kinds.includes(r.kind));
   });
 });
+
+describe("orchestration schemas ↔ code (Stage 3.1)", async () => {
+  const { STATUSES, TASK_SCHEMA, MAX_ATTEMPTS } = await import("../../src/lib/task.ts");
+  const { RUN_SCHEMA, VERDICT_KINDS, VERDICT_RESULTS, MAX_CHECKPOINTS } = await import(
+    "../../src/lib/run.ts"
+  );
+  const taskSchema = JSON.parse(readFileSync("plugins/codeneym/schemas/task.schema.json", "utf8"));
+  const runSchema = JSON.parse(readFileSync("plugins/codeneym/schemas/run.schema.json", "utf8"));
+  it("task schema matches the parser", () => {
+    assert.equal(taskSchema.properties.schema.const, TASK_SCHEMA);
+    assert.deepEqual(taskSchema.properties.status.enum, [...STATUSES]);
+    assert.equal(taskSchema.properties.attempt.maximum, MAX_ATTEMPTS);
+    assert.deepEqual([...taskSchema.required].sort(), [
+      "depends_on",
+      "files_owned",
+      "id",
+      "owner",
+      "permissions",
+      "schema",
+      "status",
+      "title",
+    ]);
+  });
+  it("run schema matches run.ts", () => {
+    assert.equal(runSchema.properties.schema.const, RUN_SCHEMA);
+    assert.deepEqual(runSchema.properties.tasks.additionalProperties.properties.status.enum, [...STATUSES]);
+    assert.deepEqual(runSchema.properties.verdicts.items.properties.kind.enum, [...VERDICT_KINDS]);
+    assert.deepEqual(runSchema.properties.verdicts.items.properties.result.enum, [...VERDICT_RESULTS]);
+    assert.equal(runSchema.properties.checkpoints.maxItems, MAX_CHECKPOINTS);
+  });
+});

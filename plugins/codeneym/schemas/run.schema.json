@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/justineacosta/codeneym/plugins/codeneym/schemas/run.schema.json",
+  "title": "codeneym orchestration run (codeneym.run/1)",
+  "description": ".codeneym/run/<work-id>/run.json. Written only by the CLI (`run`, `task`, `verdict` commands).",
+  "type": "object",
+  "required": ["schema", "work", "level", "playbook", "chain", "goal", "tasks", "checkpoints", "verdicts"],
+  "properties": {
+    "schema": { "const": "codeneym.run/1" },
+    "work": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "level": { "type": "integer", "minimum": 0, "maximum": 4 },
+    "playbook": { "type": "string" },
+    "chain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["playbook", "at"],
+        "properties": {
+          "playbook": { "type": "string" },
+          "reason": { "type": ["string", "null"] },
+          "at": { "type": "string" }
+        }
+      }
+    },
+    "goal": { "type": "string" },
+    "tasks": {
+      "type": "object",
+      "propertyNames": { "pattern": "^T\\d{1,3}(?:\\.\\d{1,3})?$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status", "owner", "depends_on", "files_owned", "attempt"],
+        "properties": {
+          "status": {
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "BLOCKED",
+              "FAILED",
+              "IMPLEMENTED_NOT_VERIFIED",
+              "VERIFIED",
+              "DEFERRED"
+            ]
+          },
+          "owner": { "type": "string" },
+          "depends_on": { "type": "array", "items": { "type": "string" } },
+          "files_owned": { "type": "array", "items": { "type": "string" } },
+          "isolation": { "enum": ["none", "worktree"] },
+          "attempt": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "dispatch": { "type": ["object", "null"] },
+          "verified": { "type": ["object", "null"] },
+          "scopeViolations": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "throughput": {
+      "type": ["object", "null"],
+      "properties": {
+        "blocking": { "type": "string" },
+        "streams": { "type": "integer" },
+        "shared": { "type": "string" },
+        "worth": { "type": "boolean" },
+        "allowed": { "type": "boolean" }
+      }
+    },
+    "checkpoints": { "type": "array", "maxItems": 50 },
+    "autonomy": {
+      "type": ["object", "null"],
+      "properties": {
+        "contract": {
+          "type": "object",
+          "required": ["goal", "predicate", "scope", "limits", "ceiling"],
+          "properties": {
+            "goal": { "type": "string" },
+            "predicate": {
+              "type": "object",
+              "properties": {
+                "type": { "enum": ["command", "tasks-verified"] },
+                "run": { "type": "string" },
+                "expect": { "type": "string" }
+              }
+            },
+            "scope": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "max_iterations": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "max_consecutive_failures": { "type": "integer", "minimum": 1, "maximum": 5 },
+                "deadline": { "type": ["string", "null"] }
+              }
+            },
+            "ceiling": {
+              "type": "object",
+              "properties": {
+                "commits": { "enum": ["none", "work-branch-only-with-yes"] },
+                "push": { "const": false },
+                "install": { "type": "boolean" },
+                "network": { "type": "boolean" }
+              }
+            },
+            "stop_conditions": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "armed": { "type": "boolean" },
+        "iterations": { "type": "integer" },
+        "consecutiveFailures": { "type": "integer" },
+        "stopped": { "type": ["string", "null"] }
+      }
+    },
+    "verdicts": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["kind", "result", "patchId", "base", "by", "at"],
+        "properties": {
+          "kind": { "enum": ["review", "interrogate", "arena"] },
+          "result": { "enum": ["approve", "changes", "reject"] },
+          "patchId": { "type": "string" },
+          "base": { "type": "string" },
+          "head": { "type": ["string", "null"] },
+          "task": { "type": ["string", "null"] },
+          "by": { "type": "string" },
+          "at": { "type": "string" }
+        }
+      }
+    },
+    "createdAt": { "type": "string" },
+    "updatedAt": { "type": "string" }
+  }
+}

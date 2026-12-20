@@ -1,0 +1,1009 @@
+// Orchestration CLI commands (Stage 3.1, ORCHESTRATION_TASK_CONTRACTS §7, PARALLEL_EXECUTION §3,
+// AUTONOMY §2–§4): run · task · journal · verdict · check-bar.
+// The CLI is the only deterministic surface: it refuses unsafe status changes, overlapping
+// dispatches, dependency cycles and VERIFIED without ledger evidence.
+
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { scanDiff } from "../lib/bar-check.ts";
+import { CnError } from "../lib/errors.ts";
+import { writeFileAtomic } from "../lib/fsx.ts";
+import { git, gitRoot, resolveRef } from "../lib/git.ts";
+import { appendJournal, readJournal } from "../lib/journal.ts";
+import { evidence, readLedger } from "../lib/ledger.ts";
+import { patchId } from "../lib/patch-id.ts";
+import { relativeInside, toPosix, workDir } from "../lib/paths.ts";
+import { parseTasks } from "../lib/plan.ts";
+import {
+  type Autonomy,
+  compareIds,
+  findCycle,
+  LEVELS,
+  missingDependencies,
+  newRun,
+  type RunState,
+  type RunTask,
+  readRun,
+  readyTasks,
+  statusCounts,
+  tickAutonomy,
+  topoOrder,
+  updateRun,
+  VERDICT_KINDS,
+  VERDICT_RESULTS,
+  type Verdict,
+  validateAutonomy,
+  writeRun,
+} from "../lib/run.ts";
+import {
+  defaultBody,
+  ISOLATION,
+  type Isolation,
+  MAX_ATTEMPTS,
+  ownershipOverlaps,
+  parseResult,
+  parseTask,
+  renderTask,
+  STATUSES,
+  scopeViolations,
+  TASK_ID_RE,
+  type TaskContract,
+  type TaskStatus,
+  TRANSITIONS,
+} from "../lib/task.ts";
+import { listWork } from "../lib/workspace.ts";
+import { int, type Parsed, req, str } from "./args.ts";
+import { csv, ok, optionalDataDir, project, type Result, requireWork, sessionId, workId } from "./common.ts";
+
+// ---- shared ---------------------------------------------------------------------------------
+
+function requireRun(root: string, id: string): RunState {
+  const r = readRun(root, id);
+  if (!r) throw new CnError("CN_RUN_NOT_FOUND", id, 1);
+  return r;
+}
+
+function taskId(p: Parsed): string {
+  const id = req(p, "id");
+  if (!TASK_ID_RE.test(id))
+    throw new CnError("CN_ARG_INVALID", `--id must look like T3 or T3.1, got ${JSON.stringify(id)}`, 2);
+  return id;
+}
+
+function contractPath(root: string, work: string, id: string): string {
+  return join(workDir(root, work), `task-${id}.md`);
+}
+
+function resultPath(root: string, work: string, id: string): string {
+  return join(workDir(root, work), `task-${id}-result.md`);
+}
+
+function rel(root: string, abs: string): string {
+  return relativeInside(root, abs) ?? toPosix(abs);
+}
+
+function loadContract(root: string, work: string, id: string) {
+  const path = contractPath(root, work, id);
+  if (!existsSync(path)) throw new CnError("CN_TASK_NOT_FOUND", `${id} (no ${rel(root, path)})`, 1);
+  return { path, ...parseTask(readFileSync(path, "utf8")) };
+}
+
+function runTaskFrom(t: TaskContract, prev?: RunTask): RunTask {
+  return {
+    status: prev?.status ?? t.status,
+    owner: t.owner,
+    depends_on: t.depends_on,
+    files_owned: t.files_owned,
+    isolation: t.isolation,
+    attempt: prev?.attempt ?? t.attempt,
+    dispatch: prev?.dispatch ?? null,
+    verified: prev?.verified ?? null,
+    scopeViolations: prev?.scopeViolations ?? [],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+/** Write the CLI-owned fields (status, attempt) back into the contract header. */
+function syncContract(root: string, work: string, id: string, status: TaskStatus, attempt: number): void {
+  const c = loadContract(root, work, id);
+  writeFileAtomic(c.path, renderTask({ ...c.task, status, attempt }, c.body));
+}
+
+function ledgerGen(p: Parsed, root: string): { gen: number | null; session: string | null } {
+  const dir = optionalDataDir(p);
+  if (!dir) return { gen: null, session: null };
+  try {
+    const sid = sessionId(p, root);
+    const l = readLedger(dir, sid);
+    return { gen: l ? l.gen : null, session: sid };
+  } catch {
+    return { gen: null, session: null };
+  }
+}
+
+/** Walk dependencies: is `to` reachable from `from`? */
+function reaches(tasks: Record<string, Pick<RunTask, "depends_on">>, from: string, to: string): boolean {
+  const seen = new Set<string>();
+  const stack = [from];
+  while (stack.length) {
+    const cur = stack.pop()!;
+    if (cur === to) return true;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    stack.push(...(tasks[cur]?.depends_on ?? []));
+  }
+  return false;
+}
+
+function taskLine(id: string, t: RunTask): string {
+  const deps = t.depends_on.length ? ` ← ${t.depends_on.join(", ")}` : "";
+  const att = t.attempt > 1 ? ` (attempt ${t.attempt})` : "";
+  return `  ${id}  [${t.status}] ${t.owner}${att}${deps}`;
+}
+
+function runSummary(r: RunState, journalTail: string[]): string {
+  const counts = statusCounts(r);
+  const total = Object.keys(r.tasks).length;
+  const ready = readyTasks(r);
+  const last = r.checkpoints[r.checkpoints.length - 1];
+  const lines = [
+    `Run ${r.work}: level L${r.level} · playbook ${r.chain.map((c) => c.playbook).join(" → ")}`,
+    `Goal: ${r.goal}`,
+    total
+      ? `Tasks: ${total} (${Object.entries(counts)
+          .map(([s, n]) => `${n} ${s}`)
+          .join(", ")})`
+      : "Tasks: none yet",
+    ...Object.keys(r.tasks)
+      .sort(compareIds)
+      .map((id) => taskLine(id, r.tasks[id]!)),
+    `Ready to dispatch: ${ready.length ? ready.join(", ") : "none"}`,
+    `Parallel work: ${r.throughput ? (r.throughput.allowed ? "allowed by throughput checkpoint" : "not allowed (checkpoint failed)") : "serial (no throughput checkpoint)"}`,
+  ];
+  if (last)
+    lines.push(
+      `Last checkpoint: ${last.at.slice(0, 16)} · ${last.note}${last.next ? ` · next: ${last.next}` : ""}`,
+    );
+  if (r.autonomy)
+    lines.push(
+      `Autonomy: ${r.autonomy.armed ? "ARMED" : "not armed"} · iterations ${r.autonomy.iterations}/${r.autonomy.contract.limits.max_iterations}${r.autonomy.stopped ? ` · stopped: ${r.autonomy.stopped}` : ""}`,
+    );
+  if (journalTail.length) lines.push("Recent journal:", ...journalTail.map((l) => `  ${l}`));
+  return lines.join("\n");
+}
+
+/** The most recently updated active work item that has a run, if any. */
+export function activeRun(root: string): RunState | undefined {
+  for (const w of listWork(root)) {
+    if (w.status !== "active") continue;
+    const r = readRun(root, w.id);
+    if (r) return r;
+  }
+  return undefined;
+}
+
+// ---- run ------------------------------------------------------------------------------------
+
+export function run(p: Parsed): Result {
+  const sub = p.positionals[1];
+  const root = project(p);
+  if (sub === "autonomy") return autonomy(p, root);
+  if (sub === "show" || sub === undefined) {
+    const r = str(p, "work") ? requireRun(root, workId(p)) : activeRun(root);
+    if (!r) return ok("run", "No active orchestration run.", { run: null }, 1);
+    const tail = readJournal(root, r.work, 5);
+    return ok("run", runSummary(r, tail), { run: r, ready: readyTasks(r), journal: tail });
+  }
+  const id = workId(p);
+  const w = requireWork(root, id);
+  if (sub === "init") {
+    const level = Number(req(p, "level"));
+    if (!LEVELS.includes(level as (typeof LEVELS)[number]))
+      throw new CnError("CN_ARG_INVALID", "--level must be 0, 1, 2, 3 or 4", 2);
+    const playbook = req(p, "playbook");
+    if (!/^[a-z][a-z0-9-]{0,40}$/.test(playbook))
+      throw new CnError("CN_ARG_INVALID", "--playbook must be a playbook name or custom", 2);
+    const existing = readRun(root, id);
+    if (existing) {
+      if (existing.level !== level) {
+        updateRun(root, id, (r) => {
+          r.level = level;
+        });
+        appendJournal(root, id, {
+          actor: "main",
+          event: "level changed",
+          outcome: `L${existing.level} → L${level}`,
+        });
+      }
+      const r = requireRun(root, id);
+      return ok("run", `Existing run for ${id} (L${r.level}, playbook ${r.playbook}).`, {
+        run: r,
+        created: false,
+      });
+    }
+    const r = newRun(id, level, playbook, (str(p, "goal") ?? w.title).slice(0, 300));
+    writeRun(root, r);
+    appendJournal(root, id, {
+      actor: "main",
+      event: "run started",
+      outcome: `L${level} · playbook ${playbook}`,
+    });
+    return ok("run", `Started run for ${id}: L${level}, playbook ${playbook}.`, { run: r, created: true });
+  }
+  requireRun(root, id);
+  if (sub === "checkpoint") {
+    const note = req(p, "note")
+      .replace(/[\r\n]+/g, " ")
+      .slice(0, 300);
+    const next =
+      str(p, "next")
+        ?.replace(/[\r\n]+/g, " ")
+        .slice(0, 200) ?? null;
+    const cp = updateRun(root, id, (r) => {
+      const c = {
+        at: new Date().toISOString(),
+        note,
+        next,
+        statuses: Object.fromEntries(Object.entries(r.tasks).map(([k, t]) => [k, t.status])),
+      };
+      r.checkpoints.push(c);
+      return c;
+    });
+    appendJournal(root, id, {
+      actor: "main",
+      event: "checkpoint",
+      outcome: next ? `${note} · next: ${next}` : note,
+    });
+    return ok("run", `Checkpoint recorded for ${id}.`, { checkpoint: cp });
+  }
+  if (sub === "throughput") {
+    const blocking = req(p, "blocking").slice(0, 200);
+    const streams = int(p, "streams") ?? 1;
+    const shared = req(p, "shared").slice(0, 200);
+    const worthRaw = req(p, "worth").toLowerCase();
+    if (!["yes", "no"].includes(worthRaw))
+      throw new CnError("CN_ARG_INVALID", "--worth must be yes or no", 2);
+    const worth = worthRaw === "yes";
+    const sharedOk = /^(none|resolved\b)/i.test(shared);
+    const allowed = streams >= 2 && worth && sharedOk;
+    const t = updateRun(root, id, (r) => {
+      r.throughput = { blocking, streams, shared, worth, allowed, at: new Date().toISOString() };
+      return r.throughput;
+    });
+    const why = allowed
+      ? "parallel dispatch allowed for tasks with disjoint files_owned and isolation: worktree"
+      : `stays serial (${streams < 2 ? "fewer than 2 independent streams" : !worth ? "split not worth the integration cost" : 'shared state is not "none" or "resolved: ..."'})`;
+    appendJournal(root, id, {
+      actor: "main",
+      event: "throughput checkpoint",
+      outcome: allowed ? "parallel allowed" : "serial",
+    });
+    return ok("run", `Throughput checkpoint: ${why}.`, { throughput: t });
+  }
+  if (sub === "handoff") {
+    const playbook = req(p, "playbook");
+    if (!/^[a-z][a-z0-9-]{0,40}$/.test(playbook))
+      throw new CnError("CN_ARG_INVALID", "--playbook must be a name", 2);
+    const reason = str(p, "reason")?.slice(0, 200) ?? null;
+    const r = requireRun(root, id);
+    if (r.chain.some((c) => c.playbook === playbook) && !reason)
+      throw new CnError(
+        "CN_RUN_CHAIN_REPEAT",
+        `${playbook} (chain: ${r.chain.map((c) => c.playbook).join(" → ")})`,
+        8,
+      );
+    updateRun(root, id, (x) => {
+      x.chain.push({ playbook, reason, at: new Date().toISOString() });
+      x.playbook = playbook;
+    });
+    appendJournal(root, id, {
+      actor: "main",
+      event: "playbook handoff",
+      outcome: `${r.playbook} → ${playbook}${reason ? ` (${reason})` : ""}`,
+    });
+    return ok("run", `Handed off ${id} to playbook ${playbook}.`, { playbook });
+  }
+  throw new CnError(
+    "CN_ARG_UNKNOWN_COMMAND",
+    `run ${sub} (use init | show | checkpoint | throughput | handoff | autonomy)`,
+    2,
+  );
+}
+
+function autonomy(p: Parsed, root: string): Result {
+  const sub = p.positionals[2];
+  if (sub === "validate" && !str(p, "work")) {
+    const contract = readAutonomyFile(root, req(p, "file"));
+    const errors = validateAutonomy(contract);
+    if (errors.length)
+      return ok("autonomy", `CN_AUTONOMY_INVALID:${errors.map((e) => `\n  - ${e}`).join("")}`, { errors }, 9);
+    return ok("autonomy", "Autonomy contract is valid.", { errors: [] });
+  }
+  const id = workId(p);
+  const r = requireRun(root, id);
+  if (sub === "set" || sub === "validate") {
+    const contract = readAutonomyFile(root, req(p, "file"));
+    const errors = validateAutonomy(contract);
+    if (errors.length)
+      return ok("autonomy", `CN_AUTONOMY_INVALID:${errors.map((e) => `\n  - ${e}`).join("")}`, { errors }, 9);
+    if (sub === "validate") return ok("autonomy", "Autonomy contract is valid.", { errors: [] });
+    updateRun(root, id, (x) => {
+      x.autonomy = {
+        contract: contract as Autonomy,
+        armed: false,
+        armedAt: null,
+        iterations: 0,
+        consecutiveFailures: 0,
+        stopped: null,
+      };
+    });
+    appendJournal(root, id, {
+      actor: "main",
+      event: "autonomy contract set",
+      outcome: (contract as Autonomy).goal,
+    });
+    return ok(
+      "autonomy",
+      "Autonomy contract stored (not armed). Show it to the user; arm only after a clear yes.",
+      {
+        armed: false,
+      },
+    );
+  }
+  if (!r.autonomy) throw new CnError("CN_AUTONOMY_NOT_SET", id, 1);
+  if (sub === "arm") {
+    updateRun(root, id, (x) => {
+      x.autonomy!.armed = true;
+      x.autonomy!.armedAt = new Date().toISOString();
+      x.autonomy!.stopped = null;
+      x.autonomy!.consecutiveFailures = 0;
+    });
+    appendJournal(root, id, { actor: "user", event: "autonomy armed", outcome: r.autonomy.contract.goal });
+    return ok("autonomy", `Autonomy armed for ${id}: ${r.autonomy.contract.goal}`, { armed: true });
+  }
+  if (sub === "disarm") {
+    const reason = str(p, "reason") ?? "user said stop";
+    updateRun(root, id, (x) => {
+      x.autonomy!.armed = false;
+      x.autonomy!.stopped = reason.slice(0, 200);
+    });
+    appendJournal(root, id, { actor: "main", event: "autonomy disarmed", outcome: reason });
+    return ok("autonomy", `Autonomy disarmed for ${id}: ${reason}`, { armed: false });
+  }
+  if (sub === "tick") {
+    const outcome = req(p, "outcome");
+    if (!["pass", "fail", "done"].includes(outcome))
+      throw new CnError("CN_ARG_INVALID", "--outcome must be pass, fail or done", 2);
+    const out = updateRun(root, id, (x) => {
+      const stop = tickAutonomy(x.autonomy!, outcome as "pass" | "fail" | "done");
+      return { stop, state: x.autonomy! };
+    });
+    appendJournal(root, id, {
+      actor: "main",
+      event: `autonomy iteration ${out.state.iterations}`,
+      outcome: out.stop ? `${outcome}; STOP: ${out.stop}` : outcome,
+    });
+    return ok(
+      "autonomy",
+      out.stop
+        ? `STOP: ${out.stop}. Report to the user.`
+        : `Continue (iteration ${out.state.iterations} of ${out.state.contract.limits.max_iterations}).`,
+      { stop: out.stop, autonomy: out.state },
+    );
+  }
+  if (sub === "show" || sub === undefined)
+    return ok("autonomy", JSON.stringify(r.autonomy, null, 2), { autonomy: r.autonomy });
+  throw new CnError(
+    "CN_ARG_UNKNOWN_COMMAND",
+    `run autonomy ${sub} (use validate | set | arm | disarm | tick | show)`,
+    2,
+  );
+}
+
+function readAutonomyFile(root: string, file: string): unknown {
+  const abs = resolve(root, file);
+  if (relativeInside(root, abs) === null) throw new CnError("CN_PATH_OUTSIDE", file, 2);
+  try {
+    return JSON.parse(readFileSync(abs, "utf8"));
+  } catch (err) {
+    throw new CnError(
+      "CN_AUTONOMY_INVALID",
+      `cannot read ${file}: ${(err as Error).message.split("\n")[0]}`,
+      9,
+    );
+  }
+}
+
+// ---- task -----------------------------------------------------------------------------------
+
+export function task(p: Parsed): Result {
+  const sub = p.positionals[1];
+  const root = project(p);
+  const work = workId(p);
+  requireWork(root, work);
+  const r = requireRun(root, work);
+  switch (sub) {
+    case "new":
+      return taskNew(p, root, work, r);
+    case "import":
+      return taskImport(p, root, work, r);
+    case "validate":
+      return taskValidate(p, root, work, r);
+    case "dispatch":
+      return taskDispatch(p, root, work, r);
+    case "collect":
+      return taskCollect(p, root, work, r);
+    case "set-status":
+      return taskSetStatus(p, root, work, r);
+    case "graph":
+      return taskGraph(root, work, r);
+    case "conflicts":
+      return taskConflicts(work, r);
+    default:
+      throw new CnError(
+        "CN_ARG_UNKNOWN_COMMAND",
+        `task ${sub ?? ""} (use new | import | validate | dispatch | collect | set-status | graph | conflicts)`,
+        2,
+      );
+  }
+}
+
+function buildContract(
+  r: RunState,
+  f: {
+    id: string;
+    title: string;
+    owner?: string;
+    depends?: string[];
+    files?: string[];
+    read?: string[];
+    isolation?: string;
+    skills?: string[];
+  },
+): TaskContract {
+  const isolation = (f.isolation ?? "none") as Isolation;
+  if (!ISOLATION.includes(isolation))
+    throw new CnError("CN_ARG_INVALID", "--isolation must be none or worktree", 2);
+  return {
+    id: f.id,
+    title: f.title.replace(/[\r\n]+/g, " ").slice(0, 120),
+    status: "NOT_STARTED",
+    level: r.level,
+    owner: f.owner ?? "codeneym:implementer",
+    depends_on: f.depends ?? [],
+    files_owned: f.files ?? [],
+    files_read: f.read ?? [],
+    isolation,
+    skills: f.skills ?? [],
+    permissions: { commits: false, installs: false, network: false },
+    approval_required: [],
+    timeout_turns: 60,
+    attempt: 1,
+  };
+}
+
+/** Add contracts to the run; refuses unknown dependencies and cycles before writing anything. */
+function addContracts(
+  root: string,
+  work: string,
+  items: Array<{ contract: TaskContract; body: string }>,
+): string[] {
+  const created: string[] = [];
+  updateRun(root, work, (r) => {
+    const next: Record<string, RunTask> = { ...r.tasks };
+    const fresh = items.filter(
+      (it) => !(it.contract.id in r.tasks) && !existsSync(contractPath(root, work, it.contract.id)),
+    );
+    for (const it of fresh) next[it.contract.id] = runTaskFrom(it.contract);
+    const missing = missingDependencies(next);
+    if (missing.length)
+      throw new CnError(
+        "CN_TASK_DEPENDENCIES",
+        `unknown task(s): ${missing.map(([a, b]) => `${a} → ${b}`).join(", ")}`,
+        8,
+      );
+    const cycle = findCycle(next);
+    if (cycle) throw new CnError("CN_TASK_CYCLE", cycle.join(" → "), 8);
+    for (const it of fresh) {
+      const text = renderTask(it.contract, it.body);
+      const parsed = parseTask(text);
+      if (parsed.errors.length)
+        throw new CnError("CN_TASK_INVALID", `${it.contract.id}: ${parsed.errors.join("; ")}`, 9);
+      writeFileAtomic(contractPath(root, work, it.contract.id), text);
+      created.push(it.contract.id);
+    }
+    r.tasks = next;
+  });
+  return created;
+}
+
+function taskNew(p: Parsed, root: string, work: string, r: RunState): Result {
+  const id = taskId(p);
+  const c = buildContract(r, {
+    id,
+    title: req(p, "title"),
+    owner: str(p, "owner"),
+    depends: csv(str(p, "depends")),
+    files: csv(str(p, "files")),
+    read: csv(str(p, "read")),
+    isolation: str(p, "isolation"),
+    skills: csv(str(p, "skills")),
+  });
+  const body = defaultBody(c, work, str(p, "objective"), str(p, "verify"));
+  const created = addContracts(root, work, [{ contract: c, body }]);
+  const path = rel(root, contractPath(root, work, id));
+  if (!created.length)
+    return ok("task", `Task ${id} already exists (${path}); not overwritten.`, { id, path, created: false });
+  appendJournal(root, work, { actor: "main", task: id, event: "contract written", outcome: c.title });
+  return ok("task", `Wrote ${path}. Fill in the placeholders, then run \`task validate --id ${id}\`.`, {
+    id,
+    path,
+    created: true,
+  });
+}
+
+function bullet(body: string, name: string): string | null {
+  const m = new RegExp(`^\\s*[-*]\\s*${name}\\s*:\\s*(.+)$`, "im").exec(body);
+  return m ? m[1]!.trim() : null;
+}
+
+function taskImport(p: Parsed, root: string, work: string, r: RunState): Result {
+  const planArg = req(p, "plan");
+  const abs = resolve(root, planArg);
+  if (relativeInside(root, abs) === null) throw new CnError("CN_PATH_OUTSIDE", planArg, 2);
+  if (!existsSync(abs)) throw new CnError("CN_PLAN_NOT_FOUND", planArg, 2);
+  const md = readFileSync(abs, "utf8");
+  const tasks = parseTasks(md);
+  if (!tasks.length) throw new CnError("CN_PLAN_MALFORMED", "expected headings like `### Task 1: ...`", 2);
+  const planRel = rel(root, abs);
+  const items = tasks.map((t) => {
+    const files = (bullet(t.body, "Files") ?? "")
+      .split(",")
+      .map((s) => s.replace(/`/g, "").trim())
+      .filter((s) => s && !s.startsWith("<"));
+    const depends = [...(bullet(t.body, "Depends on") ?? "").matchAll(/(?:task\s*|T)(\d+(?:\.\d+)?)/gi)].map(
+      (m) => `T${m[1]}`,
+    );
+    const owner = (bullet(t.body, "Owner") ?? "").replace(/`/g, "").trim();
+    const verify = /`([^`]+)`/.exec(bullet(t.body, "Verify") ?? "")?.[1] ?? "";
+    const done = bullet(t.body, "Done when") ?? "";
+    const c = buildContract(r, {
+      id: `T${t.n}`,
+      title: t.title || `Task ${t.n}`,
+      owner: owner ? (owner.includes(":") || owner === "main" ? owner : `codeneym:${owner}`) : undefined,
+      depends,
+      files,
+    });
+    const body = [
+      "## Objective",
+      `${t.title}.${bullet(t.body, "Produces") ? ` Produces: ${bullet(t.body, "Produces")}` : ""}`,
+      "",
+      "## Background",
+      `- Plan: \`${planRel}\`, Task ${t.n} (the plan is the source of truth; read its global sections and this task).`,
+      bullet(t.body, "Consumes") ? `- Consumes: ${bullet(t.body, "Consumes")}` : "- Consumes: see the plan.",
+      "",
+      "## Acceptance criteria",
+      done ? `1. ${done}` : "1. The plan's steps for this task are done and its verification passes.",
+      "",
+      "## Verification",
+      verify ? `- \`${verify}\` → expected: passes` : "- Run the plan's project checks → expected: pass",
+      "",
+      "## Expected artifacts",
+      "- code changes in files_owned only",
+      `- result report: .codeneym/run/${work}/task-T${t.n}-result.md (template: templates/task-result.md)`,
+      "",
+    ].join("\n");
+    return { contract: c, body };
+  });
+  const created = addContracts(root, work, items);
+  appendJournal(root, work, {
+    actor: "main",
+    event: "contracts imported",
+    outcome: `${created.length} from ${planRel}`,
+  });
+  const skipped = items.length - created.length;
+  const noFiles = items
+    .filter((i) => created.includes(i.contract.id) && i.contract.files_owned.length === 0)
+    .map((i) => i.contract.id);
+  return ok(
+    "task",
+    [
+      `Imported ${created.length} task contract(s) from ${planRel}${skipped ? ` (${skipped} already existed)` : ""}.`,
+      noFiles.length
+        ? `WARNING: no Files: line for ${noFiles.join(", ")}; set files_owned before dispatching them.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    { created, skipped, noFiles },
+  );
+}
+
+function taskValidate(p: Parsed, root: string, work: string, r: RunState): Result {
+  const ids = str(p, "id") ? [taskId(p)] : Object.keys(r.tasks).sort(compareIds);
+  const problems: Record<string, string[]> = {};
+  for (const id of ids) {
+    const c = loadContract(root, work, id);
+    const errs = [...c.errors];
+    if (c.task.id !== id) errs.push(`header id ${c.task.id} does not match file name ${id}`);
+    for (const d of c.task.depends_on) if (!(d in r.tasks)) errs.push(`depends_on ${d}: no such task`);
+    if (c.task.owner !== "main" && c.task.files_owned.length === 0 && /implementer/.test(c.task.owner))
+      errs.push("files_owned is empty: an implementer needs files it may change");
+    if (/<one or two sentences>|<command>|Given <context>/.test(c.body))
+      errs.push("placeholders not filled in");
+    if (errs.length) problems[id] = errs;
+  }
+  const bad = Object.keys(problems);
+  if (bad.length)
+    return ok(
+      "task",
+      `CN_TASK_INVALID:${bad.map((id) => `\n  ${id}:${problems[id]!.map((e) => `\n    - ${e}`).join("")}`).join("")}`,
+      { problems },
+      9,
+    );
+  return ok("task", `${ids.length} contract(s) valid.`, { problems: {} });
+}
+
+function taskDispatch(p: Parsed, root: string, work: string, r: RunState): Result {
+  const id = taskId(p);
+  const c = loadContract(root, work, id);
+  if (c.errors.length) throw new CnError("CN_TASK_INVALID", `${id}: ${c.errors.join("; ")}`, 9);
+  const t = r.tasks[id];
+  if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
+  if (t.status === "IN_PROGRESS")
+    throw new CnError(
+      "CN_TASK_TRANSITION",
+      `${id} is already IN_PROGRESS (collect its result first; dispatch is never doubled)`,
+      8,
+    );
+  if (!TRANSITIONS[t.status].includes("IN_PROGRESS"))
+    throw new CnError("CN_TASK_TRANSITION", `${id}: ${t.status} → IN_PROGRESS`, 8);
+  const unmet = c.task.depends_on.filter((d) => r.tasks[d]?.status !== "VERIFIED");
+  if (unmet.length)
+    throw new CnError(
+      "CN_TASK_DEPENDENCIES",
+      `${id} waits for ${unmet.map((d) => `${d} (${r.tasks[d]?.status ?? "missing"})`).join(", ")}`,
+      8,
+    );
+  const retry = t.dispatch !== null;
+  const attempt = retry ? t.attempt + 1 : t.attempt;
+  if (attempt > MAX_ATTEMPTS)
+    throw new CnError("CN_TASK_ATTEMPTS", `${id} used ${t.attempt} of ${MAX_ATTEMPTS}`, 8);
+  const running = Object.entries(r.tasks).filter(([k, x]) => k !== id && x.status === "IN_PROGRESS");
+  if (running.length) {
+    if (!r.throughput?.allowed)
+      throw new CnError("CN_TASK_SERIAL", `in progress: ${running.map(([k]) => k).join(", ")}`, 8);
+    const notIsolated = [
+      [id, c.task.isolation] as const,
+      ...running.map(([k, x]) => [k, x.isolation] as const),
+    ].filter(([, iso]) => iso !== "worktree");
+    if (notIsolated.length)
+      throw new CnError(
+        "CN_TASK_SERIAL",
+        `parallel writers need isolation: worktree (${notIsolated.map(([k]) => k).join(", ")} ${notIsolated.length > 1 ? "have" : "has"} none)`,
+        8,
+      );
+    for (const [k, x] of running) {
+      const o = ownershipOverlaps(c.task.files_owned, x.files_owned);
+      if (o.length)
+        throw new CnError(
+          "CN_TASK_OVERLAP",
+          `${id} and ${k}: ${o.map(([a, b]) => `${a} ~ ${b}`).join(", ")}`,
+          8,
+        );
+    }
+  }
+  const lg = ledgerGen(p, root);
+  updateRun(root, work, (x) => {
+    const prev = x.tasks[id]!;
+    x.tasks[id] = {
+      ...runTaskFrom(c.task, prev),
+      status: "IN_PROGRESS",
+      attempt,
+      dispatch: { gen: lg.gen, session: lg.session, at: new Date().toISOString() },
+      verified: null,
+      scopeViolations: [],
+    };
+  });
+  syncContract(root, work, id, "IN_PROGRESS", attempt);
+  appendJournal(root, work, {
+    actor: "main",
+    task: id,
+    event: retry ? `dispatched (attempt ${attempt})` : "dispatched",
+    outcome: `${c.task.owner}${c.task.isolation === "worktree" ? " · worktree" : ""}`,
+  });
+  const contract = rel(root, c.path);
+  const result = rel(root, resultPath(root, work, id));
+  return ok(
+    "task",
+    [
+      `Dispatched ${id} (attempt ${attempt}) to ${c.task.owner}.`,
+      `Contract: ${contract}`,
+      `Result:   ${result}`,
+      c.task.isolation === "worktree" ? 'Use isolation: "worktree" on the Agent call.' : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    { id, attempt, owner: c.task.owner, isolation: c.task.isolation, contract, result, dispatchGen: lg.gen },
+  );
+}
+
+function taskCollect(p: Parsed, root: string, work: string, r: RunState): Result {
+  const id = taskId(p);
+  const t = r.tasks[id];
+  if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
+  const path = resultPath(root, work, id);
+  if (!existsSync(path)) throw new CnError("CN_RESULT_MISSING", rel(root, path), 1);
+  const res = parseResult(readFileSync(path, "utf8"));
+  if (res.result.task && res.result.task !== id)
+    res.errors.push(`result is for ${res.result.task}, not ${id}`);
+  if (res.errors.length)
+    return ok(
+      "task",
+      `CN_RESULT_INVALID: ${rel(root, path)}${res.errors.map((e) => `\n  - ${e}`).join("")}`,
+      { errors: res.errors },
+      9,
+    );
+  if (t.status !== "IN_PROGRESS")
+    throw new CnError("CN_TASK_TRANSITION", `${id} is ${t.status}, not IN_PROGRESS; nothing to collect`, 8);
+  const violations = scopeViolations(res.result.files_changed, t.files_owned);
+  const status = res.result.status;
+  updateRun(root, work, (x) => {
+    x.tasks[id]!.status = status;
+    x.tasks[id]!.scopeViolations = violations;
+    x.tasks[id]!.updatedAt = new Date().toISOString();
+  });
+  syncContract(root, work, id, status, t.attempt);
+  appendJournal(root, work, {
+    actor: res.result.agent || t.owner,
+    task: id,
+    event: "result collected",
+    outcome: `${status}${violations.length ? `; SCOPE VIOLATION: ${violations.join(", ")}` : ""}`,
+  });
+  const lines = [
+    `Collected ${id}: worker claims ${status} (${res.result.files_changed.length} file(s) changed).`,
+  ];
+  if (violations.length)
+    lines.push(
+      `SCOPE VIOLATION: changed outside files_owned: ${violations.join(", ")}. Decide before verifying.`,
+    );
+  if (status === "IMPLEMENTED_NOT_VERIFIED")
+    lines.push(
+      "Next: verify independently, then `task set-status --status VERIFIED` (needs ledger evidence).",
+    );
+  return ok("task", lines.join("\n"), {
+    id,
+    status,
+    scopeViolations: violations,
+    files_changed: res.result.files_changed,
+  });
+}
+
+function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Result {
+  const id = taskId(p);
+  const to = req(p, "status") as TaskStatus;
+  if (!STATUSES.includes(to))
+    throw new CnError("CN_ARG_INVALID", `--status must be one of ${STATUSES.join(", ")}`, 2);
+  const t = r.tasks[id];
+  if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
+  if (to === "IN_PROGRESS") throw new CnError("CN_TASK_TRANSITION", "use `task dispatch` to start a task", 2);
+  if (!TRANSITIONS[t.status].includes(to))
+    throw new CnError("CN_TASK_TRANSITION", `${id}: ${t.status} → ${to}`, 8);
+  const reason =
+    str(p, "reason")
+      ?.replace(/[\r\n]+/g, " ")
+      .slice(0, 300) ?? null;
+  if ((to === "DEFERRED" || to === "FAILED" || to === "BLOCKED") && !reason)
+    throw new CnError("CN_ARG_MISSING", `--reason (required for ${to})`, 2);
+  let verified: RunTask["verified"] = null;
+  if (to === "VERIFIED") {
+    const dir = optionalDataDir(p);
+    if (!dir)
+      throw new CnError(
+        "CN_TASK_UNVERIFIED",
+        "pass --data-dir (and --session) so the ledger can be checked",
+        8,
+      );
+    const sid = sessionId(p, root);
+    const l = readLedger(dir, sid);
+    if (!l) throw new CnError("CN_TASK_UNVERIFIED", "no ledger for this session (hooks inactive?)", 8);
+    const ev = evidence(l);
+    if (ev.state !== "verified" && ev.state !== "waived")
+      throw new CnError("CN_TASK_UNVERIFIED", `ledger evidence is ${ev.state} at generation ${l.gen}`, 8);
+    if (t.dispatch?.session === sid && t.dispatch.gen !== null && l.gen < t.dispatch.gen)
+      throw new CnError("CN_TASK_UNVERIFIED", "ledger generation is older than the dispatch", 8);
+    if (r.level >= 3) {
+      const since = t.dispatch?.at ?? "";
+      const approved = r.verdicts.some((v) => v.task === id && v.result === "approve" && v.at >= since);
+      if (!approved)
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${r.level}: record one with \`verdict add --task ${id} --kind review --result approve --base <ref>\``,
+          8,
+        );
+    }
+    verified = { gen: l.gen, session: sid, state: ev.state, at: new Date().toISOString() };
+  }
+  const reset = to === "NOT_STARTED";
+  updateRun(root, work, (x) => {
+    const cur = x.tasks[id]!;
+    cur.status = to;
+    if (verified) cur.verified = verified;
+    if (reset) {
+      cur.dispatch = null;
+      cur.attempt = 1;
+    }
+    cur.updatedAt = new Date().toISOString();
+  });
+  syncContract(root, work, id, to, reset ? 1 : t.attempt);
+  appendJournal(root, work, {
+    actor: "main",
+    task: id,
+    event: `status ${to}`,
+    outcome: verified ? `ledger ${verified.state} at gen ${verified.gen}` : (reason ?? `from ${t.status}`),
+  });
+  const next = to === "VERIFIED" ? readyTasks(requireRun(root, work)) : [];
+  return ok("task", `${id}: ${t.status} → ${to}.${next.length ? ` Now ready: ${next.join(", ")}.` : ""}`, {
+    id,
+    from: t.status,
+    to,
+    verified,
+    ready: next,
+  });
+}
+
+function taskGraph(root: string, work: string, r: RunState): Result {
+  const cycle = findCycle(r.tasks);
+  if (cycle) throw new CnError("CN_TASK_CYCLE", cycle.join(" → "), 8);
+  const missing = missingDependencies(r.tasks);
+  const order = topoOrder(r.tasks);
+  const ready = readyTasks(r);
+  const lines = [
+    `Task graph for ${work} (dependencies first):`,
+    ...order.map((id) => taskLine(id, r.tasks[id]!)),
+    `Ready: ${ready.length ? ready.join(", ") : "none"}`,
+  ];
+  if (missing.length)
+    lines.push(`Missing dependencies: ${missing.map(([a, b]) => `${a} → ${b}`).join(", ")}`);
+  void root;
+  return ok("task", lines.join("\n"), { order, ready, missing, cycle: null });
+}
+
+function taskConflicts(work: string, r: RunState): Result {
+  const ids = Object.keys(r.tasks).sort(compareIds);
+  const conflicts: Array<{ a: string; b: string; overlaps: Array<[string, string]>; concurrent: boolean }> =
+    [];
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = ids[i]!;
+      const b = ids[j]!;
+      const o = ownershipOverlaps(r.tasks[a]!.files_owned, r.tasks[b]!.files_owned);
+      if (!o.length) continue;
+      const concurrent = !reaches(r.tasks, a, b) && !reaches(r.tasks, b, a);
+      conflicts.push({ a, b, overlaps: o, concurrent });
+    }
+  const risky = conflicts.filter((c) => c.concurrent);
+  const text = conflicts.length
+    ? [
+        `File ownership overlaps in ${work}:`,
+        ...conflicts.map(
+          (c) =>
+            `  ${c.a} ~ ${c.b}: ${c.overlaps.map(([x, y]) => (x === y ? x : `${x} ~ ${y}`)).join(", ")}${c.concurrent ? "  (no dependency between them: must run serially)" : "  (ordered by dependency)"}`,
+        ),
+      ].join("\n")
+    : `No file ownership overlaps in ${work}.`;
+  return ok("task", text, { conflicts, concurrentConflicts: risky.length });
+}
+
+// ---- journal --------------------------------------------------------------------------------
+
+export function journal(p: Parsed): Result {
+  const sub = p.positionals[1];
+  const root = project(p);
+  const work = workId(p);
+  requireWork(root, work);
+  if (sub === "add") {
+    const line = appendJournal(root, work, {
+      actor: str(p, "actor") ?? "main",
+      task: str(p, "task") ?? null,
+      event: req(p, "event"),
+      outcome: str(p, "outcome") ?? null,
+    });
+    return ok("journal", `Journal: ${line}`, { line });
+  }
+  if (sub === "show" || sub === undefined) {
+    const lines = readJournal(root, work, int(p, "tail"));
+    return ok("journal", lines.length ? lines.join("\n") : "Journal is empty.", { lines });
+  }
+  throw new CnError("CN_ARG_UNKNOWN_COMMAND", `journal ${sub} (use add | show)`, 2);
+}
+
+// ---- verdict --------------------------------------------------------------------------------
+
+export function verdict(p: Parsed): Result {
+  const sub = p.positionals[1];
+  const root = project(p);
+  const work = workId(p);
+  requireWork(root, work);
+  const r = requireRun(root, work);
+  gitRoot(root);
+  const baseRef = req(p, "base");
+  const base = resolveRef(root, baseRef);
+  const headRef = str(p, "head");
+  const head = headRef ? resolveRef(root, headRef) : null;
+  const pid = patchId(root, base, head);
+  if (!pid) throw new CnError("CN_GIT_EMPTY_DIFF", `${baseRef}..${headRef ?? "working tree"}`, 1);
+  const taskArg = str(p, "task") ?? null;
+  if (taskArg && !(taskArg in r.tasks)) throw new CnError("CN_TASK_NOT_FOUND", taskArg, 1);
+  if (sub === "add") {
+    const kind = req(p, "kind") as Verdict["kind"];
+    if (!VERDICT_KINDS.includes(kind))
+      throw new CnError("CN_ARG_INVALID", `--kind must be ${VERDICT_KINDS.join(", ")}`, 2);
+    const result = req(p, "result") as Verdict["result"];
+    if (!VERDICT_RESULTS.includes(result))
+      throw new CnError("CN_ARG_INVALID", `--result must be ${VERDICT_RESULTS.join(", ")}`, 2);
+    const v: Verdict = {
+      kind,
+      result,
+      patchId: pid,
+      base,
+      head,
+      task: taskArg,
+      by: (str(p, "by") ?? "main").slice(0, 60),
+      at: new Date().toISOString(),
+    };
+    updateRun(root, work, (x) => {
+      x.verdicts.push(v);
+      if (x.verdicts.length > 100) x.verdicts = x.verdicts.slice(-100);
+    });
+    appendJournal(root, work, {
+      actor: v.by,
+      task: taskArg,
+      event: `${kind} verdict`,
+      outcome: `${result} · patch ${pid.slice(0, 12)}`,
+    });
+    return ok("verdict", `Recorded ${kind} verdict ${result} for patch ${pid.slice(0, 12)}.`, { verdict: v });
+  }
+  if (sub === "check") {
+    const kind = str(p, "kind");
+    const matching = r.verdicts.filter(
+      (v) => v.patchId === pid && (!kind || v.kind === kind) && (!taskArg || v.task === taskArg),
+    );
+    const latest = matching[matching.length - 1];
+    const current = latest?.result === "approve";
+    const others = r.verdicts.filter((v) => (!kind || v.kind === kind) && (!taskArg || v.task === taskArg));
+    const text = current
+      ? `Current: ${latest!.kind} verdict approve by ${latest!.by} at ${latest!.at.slice(0, 16)} matches patch ${pid.slice(0, 12)}.`
+      : latest
+        ? `CN_VERDICT_STALE: the latest verdict for this diff is ${latest.result}, not approve.`
+        : `CN_VERDICT_STALE: no verdict matches patch ${pid.slice(0, 12)}${others.length ? ` (${others.length} verdict(s) exist for other diffs; the code changed since)` : ""}.`;
+    return ok("verdict", text, { patchId: pid, current, verdict: latest ?? null }, current ? 0 : 7);
+  }
+  throw new CnError("CN_ARG_UNKNOWN_COMMAND", `verdict ${sub ?? ""} (use add | check)`, 2);
+}
+
+// ---- check-bar ------------------------------------------------------------------------------
+
+export function checkBar(p: Parsed): Result {
+  const root = project(p);
+  gitRoot(root);
+  const baseRef = req(p, "base");
+  const base = resolveRef(root, baseRef);
+  const headRef = str(p, "head");
+  const head = headRef ? resolveRef(root, headRef) : null;
+  const diff = git(root, ["diff", "--no-color", "--no-ext-diff", "-U0", base, ...(head ? [head] : [])]);
+  const findings = scanDiff(diff);
+  if (!findings.length)
+    return ok(
+      "check-bar",
+      `Bar not lowered: no new skips, suppressions or deleted tests in ${baseRef}..${headRef ?? "working tree"}.`,
+      {
+        findings,
+      },
+    );
+  const text = [
+    `CN_BAR_LOWERED: ${findings.length} finding(s) in ${baseRef}..${headRef ?? "working tree"}. Justify each in the evidence table or undo it:`,
+    ...findings.map((f) => `  ${f.kind.padEnd(18)} ${f.file}${f.line ? `:${f.line}` : ""}  ${f.text}`),
+  ].join("\n");
+  return ok("check-bar", text, { findings }, 7);
+}

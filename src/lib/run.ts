@@ -1,0 +1,321 @@
+// Orchestration run state: .codeneym/run/<work-id>/run.json (schema codeneym.run/1).
+// Holds the level, playbook chain, task index (statuses mirrored from contracts), the
+// throughput checkpoint, checkpoints, autonomy contract and patch-id-bound verdicts.
+// ORCHESTRATION_SYSTEM_ARCHITECTURE §5, ORCHESTRATION_TASK_CONTRACTS §2, AUTONOMY §2.
+
+import { join } from "node:path";
+import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
+import { workDir } from "./paths.ts";
+import type { TaskStatus } from "./task.ts";
+
+export const RUN_SCHEMA = "codeneym.run/1";
+export const LEVELS = [0, 1, 2, 3, 4] as const;
+export const VERDICT_KINDS = ["review", "interrogate", "arena"] as const;
+export const VERDICT_RESULTS = ["approve", "changes", "reject"] as const;
+export const MAX_CHECKPOINTS = 50;
+
+export interface RunTask {
+  status: TaskStatus;
+  owner: string;
+  depends_on: string[];
+  files_owned: string[];
+  isolation: "none" | "worktree";
+  attempt: number;
+  dispatch: { gen: number | null; session: string | null; at: string } | null;
+  verified: { gen: number; session: string; state: "verified" | "waived"; at: string } | null;
+  scopeViolations: string[];
+  updatedAt: string;
+}
+
+export interface Throughput {
+  blocking: string;
+  streams: number;
+  shared: string;
+  worth: boolean;
+  allowed: boolean;
+  at: string;
+}
+
+export interface Checkpoint {
+  at: string;
+  note: string;
+  next: string | null;
+  statuses: Record<string, TaskStatus>;
+}
+
+export interface Predicate {
+  type: "command" | "tasks-verified";
+  run?: string;
+  expect?: string;
+}
+
+export interface Autonomy {
+  goal: string;
+  predicate: Predicate;
+  scope: string[];
+  limits: { max_iterations: number; max_consecutive_failures: number; deadline: string | null };
+  ceiling: { commits: "none" | "work-branch-only-with-yes"; push: false; install: boolean; network: boolean };
+  stop_conditions: string[];
+}
+
+export interface AutonomyState {
+  contract: Autonomy;
+  armed: boolean;
+  armedAt: string | null;
+  iterations: number;
+  consecutiveFailures: number;
+  stopped: string | null;
+}
+
+export interface Verdict {
+  kind: (typeof VERDICT_KINDS)[number];
+  result: (typeof VERDICT_RESULTS)[number];
+  patchId: string;
+  base: string;
+  head: string | null;
+  task: string | null;
+  by: string;
+  at: string;
+}
+
+export interface RunState {
+  schema: typeof RUN_SCHEMA;
+  work: string;
+  level: number;
+  playbook: string;
+  chain: Array<{ playbook: string; reason: string | null; at: string }>;
+  goal: string;
+  tasks: Record<string, RunTask>;
+  throughput: Throughput | null;
+  checkpoints: Checkpoint[];
+  autonomy: AutonomyState | null;
+  verdicts: Verdict[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function runPath(projectDir: string, workId: string): string {
+  return join(workDir(projectDir, workId), "run.json");
+}
+
+function isRun(v: unknown): v is RunState {
+  return typeof v === "object" && v !== null && (v as RunState).schema === RUN_SCHEMA;
+}
+
+export function readRun(projectDir: string, workId: string): RunState | undefined {
+  const v = readJson(runPath(projectDir, workId));
+  return isRun(v) ? v : undefined;
+}
+
+export function newRun(
+  workId: string,
+  level: number,
+  playbook: string,
+  goal: string,
+  now = new Date(),
+): RunState {
+  const at = now.toISOString();
+  return {
+    schema: RUN_SCHEMA,
+    work: workId,
+    level,
+    playbook,
+    chain: [{ playbook, reason: null, at }],
+    goal,
+    tasks: {},
+    throughput: null,
+    checkpoints: [],
+    autonomy: null,
+    verdicts: [],
+    createdAt: at,
+    updatedAt: at,
+  };
+}
+
+/** Read-modify-write run.json under a lock (parallel workers' results may be collected together). */
+export function updateRun<T>(projectDir: string, workId: string, fn: (r: RunState) => T): T {
+  const path = runPath(projectDir, workId);
+  return withLock(path, () => {
+    const r = readRun(projectDir, workId);
+    if (!r) throw new Error("CN_RUN_NOT_FOUND");
+    const out = fn(r);
+    r.updatedAt = new Date().toISOString();
+    if (r.checkpoints.length > MAX_CHECKPOINTS) r.checkpoints = r.checkpoints.slice(-MAX_CHECKPOINTS);
+    writeJsonAtomic(path, r);
+    return out;
+  });
+}
+
+export function writeRun(projectDir: string, r: RunState): void {
+  writeJsonAtomic(runPath(projectDir, r.work), r);
+}
+
+// ---- task graph ------------------------------------------------------------------------------
+
+/** A dependency cycle as a list of ids (first = last), or null. Missing dependencies are ignored here. */
+export function findCycle(tasks: Record<string, Pick<RunTask, "depends_on">>): string[] | null {
+  const state = new Map<string, 1 | 2>(); // 1 visiting, 2 done
+  const stack: string[] = [];
+  const visit = (id: string): string[] | null => {
+    const s = state.get(id);
+    if (s === 2) return null;
+    if (s === 1) return [...stack.slice(stack.indexOf(id)), id];
+    state.set(id, 1);
+    stack.push(id);
+    for (const dep of tasks[id]?.depends_on ?? []) {
+      if (!(dep in tasks)) continue;
+      const c = visit(dep);
+      if (c) return c;
+    }
+    stack.pop();
+    state.set(id, 2);
+    return null;
+  };
+  for (const id of Object.keys(tasks).sort()) {
+    const c = visit(id);
+    if (c) return c;
+  }
+  return null;
+}
+
+/** Dependencies that name no task in the run. */
+export function missingDependencies(
+  tasks: Record<string, Pick<RunTask, "depends_on">>,
+): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const [id, t] of Object.entries(tasks))
+    for (const d of t.depends_on) if (!(d in tasks)) out.push([id, d]);
+  return out;
+}
+
+function idKey(id: string): number[] {
+  return id
+    .slice(1)
+    .split(".")
+    .map((n) => Number(n));
+}
+
+export function compareIds(a: string, b: string): number {
+  const x = idKey(a);
+  const y = idKey(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? -1) - (y[i] ?? -1);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** Topological order (dependencies first, ties by id). Throws on a cycle. */
+export function topoOrder(tasks: Record<string, Pick<RunTask, "depends_on">>): string[] {
+  const cycle = findCycle(tasks);
+  if (cycle) throw new Error(`cycle: ${cycle.join(" → ")}`);
+  const done = new Set<string>();
+  const order: string[] = [];
+  const ids = Object.keys(tasks).sort(compareIds);
+  while (order.length < ids.length) {
+    const next = ids.find(
+      (id) => !done.has(id) && (tasks[id]!.depends_on ?? []).every((d) => done.has(d) || !(d in tasks)),
+    );
+    if (!next) break; // unreachable without a cycle
+    done.add(next);
+    order.push(next);
+  }
+  return order;
+}
+
+/** Tasks that can be dispatched now: NOT_STARTED/BLOCKED/FAILED with every dependency VERIFIED. */
+export function readyTasks(r: Pick<RunState, "tasks">): string[] {
+  return Object.entries(r.tasks)
+    .filter(
+      ([, t]) =>
+        (t.status === "NOT_STARTED" || t.status === "FAILED") &&
+        t.depends_on.every((d) => r.tasks[d]?.status === "VERIFIED"),
+    )
+    .map(([id]) => id)
+    .sort(compareIds);
+}
+
+export function statusCounts(r: Pick<RunState, "tasks">): Partial<Record<TaskStatus, number>> {
+  const out: Partial<Record<TaskStatus, number>> = {};
+  for (const t of Object.values(r.tasks)) out[t.status] = (out[t.status] ?? 0) + 1;
+  return out;
+}
+
+// ---- autonomy contract -----------------------------------------------------------------------
+
+/** Validate an autonomy contract (AUTONOMY §2). Returns problems; empty means valid. */
+export function validateAutonomy(v: unknown): string[] {
+  const e: string[] = [];
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return ["contract must be a JSON object"];
+  const a = v as Record<string, unknown>;
+  const known = ["goal", "predicate", "scope", "limits", "ceiling", "stop_conditions"];
+  for (const k of Object.keys(a)) if (!known.includes(k)) e.push(`unknown key ${k}`);
+  if (typeof a.goal !== "string" || a.goal.trim().length < 5) e.push("goal must be a sentence");
+  const p = a.predicate as Record<string, unknown> | undefined;
+  if (!p || typeof p !== "object") e.push("predicate is required: a checkable completion condition");
+  else if (p.type === "command") {
+    if (typeof p.run !== "string" || !p.run.trim()) e.push("predicate.run must be the command to run");
+    if (p.expect !== undefined && typeof p.expect !== "string") e.push("predicate.expect must be text");
+  } else if (p.type !== "tasks-verified") e.push('predicate.type must be "command" or "tasks-verified"');
+  if (!Array.isArray(a.scope) || a.scope.length === 0 || !a.scope.every((s) => typeof s === "string" && s))
+    e.push("scope must list at least one path glob");
+  else if (a.scope.some((s) => s === "**" || s === "**/*" || s.startsWith("/") || s.includes("..")))
+    e.push("scope must name project paths, not everything or paths outside the project");
+  const l = a.limits as Record<string, unknown> | undefined;
+  if (!l || typeof l !== "object") e.push("limits are required");
+  else {
+    const mi = l.max_iterations;
+    if (!Number.isInteger(mi) || (mi as number) < 1 || (mi as number) > 100)
+      e.push("limits.max_iterations must be 1–100");
+    const mf = l.max_consecutive_failures;
+    if (!Number.isInteger(mf) || (mf as number) < 1 || (mf as number) > 5)
+      e.push("limits.max_consecutive_failures must be 1–5");
+    if (l.deadline !== null && l.deadline !== undefined && Number.isNaN(Date.parse(String(l.deadline))))
+      e.push("limits.deadline must be null or an ISO date-time");
+  }
+  const c = a.ceiling as Record<string, unknown> | undefined;
+  if (!c || typeof c !== "object") e.push("ceiling is required");
+  else {
+    if (c.push !== false) e.push("ceiling.push must be false: pushing always needs the user");
+    if (!["none", "work-branch-only-with-yes"].includes(String(c.commits)))
+      e.push('ceiling.commits must be "none" or "work-branch-only-with-yes"');
+    if (typeof c.install !== "boolean") e.push("ceiling.install must be true or false");
+    if (typeof c.network !== "boolean") e.push("ceiling.network must be true or false");
+  }
+  if (!Array.isArray(a.stop_conditions) || !a.stop_conditions.every((s) => typeof s === "string"))
+    e.push("stop_conditions must be a list of text");
+  return e;
+}
+
+export function defaultStopConditions(): string[] {
+  return [
+    "always-human action needed",
+    "scope exceeded",
+    "consecutive failure limit reached",
+    "predicate unverifiable",
+    "user says stop",
+  ];
+}
+
+/** Apply one iteration outcome; returns the stop reason, or null to continue. */
+export function tickAutonomy(
+  s: AutonomyState,
+  outcome: "pass" | "fail" | "done",
+  now = new Date(),
+): string | null {
+  if (!s.armed) return "not armed";
+  if (s.stopped) return s.stopped;
+  s.iterations += 1;
+  if (outcome === "done") s.stopped = "goal reached (predicate passed)";
+  else if (outcome === "fail") {
+    s.consecutiveFailures += 1;
+    if (s.consecutiveFailures >= s.contract.limits.max_consecutive_failures)
+      s.stopped = `${s.consecutiveFailures} consecutive failed iterations`;
+  } else s.consecutiveFailures = 0;
+  if (!s.stopped && s.iterations >= s.contract.limits.max_iterations)
+    s.stopped = `iteration limit ${s.contract.limits.max_iterations} reached`;
+  if (!s.stopped && s.contract.limits.deadline && now.getTime() > Date.parse(s.contract.limits.deadline))
+    s.stopped = "deadline passed";
+  if (s.stopped) s.armed = false;
+  return s.stopped;
+}
