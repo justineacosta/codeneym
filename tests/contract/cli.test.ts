@@ -133,6 +133,18 @@ describe("brief", () => {
     assert.match(text, /Step 2\.1/);
     assert.doesNotMatch(text, /Add greet function/);
   });
+  it("warns when the plan changed after it was recorded", () => {
+    assert.equal(
+      cli(["brief", "--plan", "plan.md", "--task", "1", "--work", "add-greeting", "--json"]).json()
+        .planChanged,
+      false,
+    );
+    writeFileSync(join(repo, "plan.md"), `${PLAN}\n### Task 3: Sneaky extra task\n- Files: src/x.ts\n`);
+    const r = cli(["brief", "--plan", "plan.md", "--task", "1", "--work", "add-greeting"]);
+    assert.equal(r.code, 0);
+    assert.match(r.out, /WARNING: the plan changed/);
+    writeFileSync(join(repo, "plan.md"), PLAN);
+  });
   it("missing task → exit 1; malformed plan → exit 2; path outside → exit 2", () => {
     assert.equal(cli(["brief", "--plan", "plan.md", "--task", "9", "--work", "add-greeting"]).code, 1);
     writeFileSync(join(repo, "notes.md"), "# Notes\nno tasks here\n");

@@ -17,7 +17,7 @@ export interface WorkState {
   track: Track;
   phase: Phase;
   status: "active" | "done" | "abandoned";
-  artifacts: { spec?: string; plan?: string };
+  artifacts: { spec?: string; plan?: string; planHash?: string };
   tasks: { total: number; done: number[] };
   createdAt: string;
   updatedAt: string;

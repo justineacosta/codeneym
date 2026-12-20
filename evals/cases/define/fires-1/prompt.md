@@ -1,0 +1,9 @@
+---
+description: "define: fires-1"
+tags: [fires, define]
+runs: 3
+max_turns: 4
+allowed_tools: [Read, Glob, Grep, Skill]
+---
+
+Build me a feature that lets users export their data.

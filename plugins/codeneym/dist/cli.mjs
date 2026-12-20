@@ -90,6 +90,7 @@ function int(p, name) {
 
 // src/cli/commands.ts
 import { execFileSync as execFileSync2 } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   accessSync,
   appendFileSync,
@@ -763,6 +764,8 @@ function workspace(p) {
         const rel = relativeInside(root, v);
         if (rel === null) throw new CnError("CN_PATH_OUTSIDE", v, 2);
         w.artifacts[k] = rel;
+        if (k === "plan" && existsSync3(resolve2(root, rel)))
+          w.artifacts.planHash = planHash(readFileSync4(resolve2(root, rel), "utf8"));
       }
     }
     const total = int(p, "tasks");
@@ -785,10 +788,13 @@ function workspace(p) {
   }
   throw new CnError("CN_ARG_UNKNOWN_COMMAND", `workspace ${sub ?? ""} (use init | update | list)`, 2);
 }
+function planHash(md) {
+  return createHash("sha256").update(md.replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
+}
 function brief(p) {
   const root = project(p);
   const id = workId(p);
-  requireWork(root, id);
+  const work = requireWork(root, id);
   const planArg = req(p, "plan");
   const n = int(p, "task");
   if (n === void 0) throw new CnError("CN_ARG_MISSING", "--task", 2);
@@ -806,10 +812,13 @@ function brief(p) {
   const out2 = join4(workDir(root, id), `task-${n}-brief.md`);
   writeFileAtomic(out2, text);
   const rel = relativeInside(root, out2);
-  return ok("brief", `Wrote ${rel} (${text.length} chars) for task ${n} of ${tasks.length}`, {
+  const planChanged = work.artifacts.plan === relPlan && work.artifacts.planHash !== void 0 && work.artifacts.planHash !== planHash(md);
+  const warning = planChanged ? "\nWARNING: the plan changed since it was recorded with `workspace update --plan`; confirm the change was approved, then re-record it." : "";
+  return ok("brief", `Wrote ${rel} (${text.length} chars) for task ${n} of ${tasks.length}${warning}`, {
     path: rel,
     task: n,
-    tasks: tasks.length
+    tasks: tasks.length,
+    planChanged
   });
 }
 var MAX_DIFF = 4e5;

@@ -6,7 +6,7 @@
       "scripts/**",
       "tests/**",
       "plugins/**/*.json",
-      "plugins/**/workflows/*.js",
+
       ".claude-plugin/**",
       "*.json",
       "!plugins/*/dist",

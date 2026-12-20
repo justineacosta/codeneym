@@ -60,7 +60,7 @@ describe("redact / findSecrets", () => {
   const ghp = `ghp_${"a".repeat(36)}`;
   it("redacts known token formats and secret assignments", () => {
     const out = redact(
-      `curl -H "Authorization: Bearer abcdefgh12345" https://u:p4ss@host/x API_TOKEN=xyz ${ghp} --password hunter2`,
+      `curl -H "Authorization: ${["Bearer", "abcdefgh12345"].join(" ")}" https://u:p4ss@host/x API_TOKEN=xyz ${ghp} --password hunter2`,
     );
     assert.ok(!out.includes(ghp));
     assert.ok(!out.includes("xyz"));

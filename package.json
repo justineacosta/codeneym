@@ -22,11 +22,13 @@
     "check:context": "node scripts/check-context.ts",
     "check:links": "node scripts/check-links.ts",
     "check:dist": "node scripts/check-dist-fresh.ts",
-    "check:static": "pnpm check:contract && pnpm check:skills && pnpm check:agents && pnpm check:context && pnpm check:links",
+    "check:static": "pnpm check:contract && pnpm check:skills && pnpm check:agents && pnpm check:context && pnpm check:links && node scripts/gen-command-reference.ts --check",
     "check": "pnpm lint && pnpm typecheck && pnpm check:static && pnpm check:dist && pnpm test",
     "gen:commands": "node scripts/gen-command-reference.ts",
     "smoke": "node scripts/smoke-install.ts",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "gen:evals": "node scripts/gen-evals.ts",
+    "evals": "node scripts/run-evals.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

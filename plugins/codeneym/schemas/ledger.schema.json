@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/justineacosta/codeneym/plugins/codeneym/schemas/ledger.schema.json",
+  "title": "codeneym session evidence ledger (codeneym.ledger/1)",
+  "type": "object",
+  "required": ["schema", "sessionId", "cwd", "gen", "records", "stopGate"],
+  "properties": {
+    "schema": { "const": "codeneym.ledger/1" },
+    "sessionId": { "type": "string" },
+    "cwd": { "type": "string" },
+    "gen": { "type": "integer", "minimum": 0, "description": "Change generation: in-scope edits so far." },
+    "editsSinceLastPass": { "type": "integer", "minimum": 0 },
+    "lastEdit": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["gen", "path", "at"],
+          "properties": {
+            "gen": { "type": "integer" },
+            "path": { "type": "string" },
+            "agentType": { "type": ["string", "null"] },
+            "at": { "type": "string", "format": "date-time" }
+          }
+        }
+      ]
+    },
+    "records": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "gen", "cmd", "outcome", "at"],
+            "properties": {
+              "kind": { "const": "verify" },
+              "gen": { "type": "integer" },
+              "cmd": { "type": "string", "description": "Redacted command text, at most 300 characters." },
+              "runner": { "type": "string" },
+              "outcome": { "enum": ["pass", "fail"] },
+              "exit": { "type": ["integer", "null"] },
+              "agentType": { "type": ["string", "null"] },
+              "at": { "type": "string", "format": "date-time" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "gen", "reason", "at"],
+            "properties": {
+              "kind": { "const": "waiver" },
+              "gen": { "type": "integer" },
+              "reason": { "type": "string", "minLength": 15 },
+              "shown": { "type": "boolean" },
+              "at": { "type": "string", "format": "date-time" }
+            }
+          }
+        ]
+      }
+    },
+    "stopGate": {
+      "type": "object",
+      "properties": {
+        "gen": { "type": "integer" },
+        "blocks": { "type": "integer" },
+        "advisedGen": { "type": "integer" }
+      }
+    },
+    "lastHookAt": { "type": ["string", "null"] },
+    "createdAt": { "type": "string" }
+  }
+}

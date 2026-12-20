@@ -1,3 +1,43 @@
 # codeneym-guard
 
-> Status: under active development (Stage 3). This README is completed at the end of Stage 3.
+Optional safety guardrails for Claude Code. Before a risky shell command or file write, it asks
+you (or blocks), with a plain-language reason. It never auto-approves anything, so it can't widen
+what Claude Code would otherwise allow. It works with or without the core `codeneym` plugin.
+
+## Checks
+
+- **Always blocked:** recursive deletes of the filesystem root, your home directory, a parent
+  directory, the whole project or a path outside it.
+- **Asked (or blocked if you choose `deny`):** force-pushes; history rewrites; `git reset --hard`
+  on a dirty tree; `git clean -fdx`; remote scripts piped into a shell; `chmod -R 777`; writes to
+  credential stores (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
+- **Writes:** blocks content that looks like a real secret (cloud keys, tokens, private keys),
+  asking instead inside test fixtures; asks before editing `.env`, key and certificate files.
+
+## Requirements and install
+
+Claude Code 2.1.346 or newer and Node.js 22+ on PATH.
+
+```text
+/plugin marketplace add justineacosta/codeneym
+/plugin install codeneym-guard@codeneym
+```
+
+## Options
+
+| Option | Values | Default |
+|---|---|---|
+| Destructive commands | `ask`, `deny` | `ask` |
+| Secrets in written files | `deny`, `ask` | `deny` |
+| Fail closed on internal errors | on/off | off |
+
+A project's `.codeneym/config.json` can tighten these (`guard.destructive`, extra
+`protectedBranches` and `protectedPaths`) but never loosen them.
+
+## Limits
+
+The guard fails open by default and reads command text only; it's a safety net, not a sandbox.
+If Node can't start, calls proceed. See the
+[guard documentation](https://github.com/justineacosta/codeneym/blob/main/docs/user/guard.md).
+
+No telemetry, no network access. License: MIT.

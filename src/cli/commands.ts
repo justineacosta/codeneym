@@ -2,6 +2,7 @@
 // Each returns a Result; main.ts prints text or JSON and sets the exit code.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   accessSync,
   appendFileSync,
@@ -166,6 +167,9 @@ export function workspace(p: Parsed): Result {
         const rel = relativeInside(root, v);
         if (rel === null) throw new CnError("CN_PATH_OUTSIDE", v, 2);
         w.artifacts[k] = rel;
+        // Fingerprint the approved plan so `brief` can warn when it changes later (Phase 3).
+        if (k === "plan" && existsSync(resolve(root, rel)))
+          w.artifacts.planHash = planHash(readFileSync(resolve(root, rel), "utf8"));
       }
     }
     const total = int(p, "tasks");
@@ -191,12 +195,17 @@ export function workspace(p: Parsed): Result {
   throw new CnError("CN_ARG_UNKNOWN_COMMAND", `workspace ${sub ?? ""} (use init | update | list)`, 2);
 }
 
+/** Stable fingerprint of a plan (line endings normalised). */
+export function planHash(md: string): string {
+  return createHash("sha256").update(md.replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
+}
+
 // ---- brief ------------------------------------------------------------------------------------
 
 export function brief(p: Parsed): Result {
   const root = project(p);
   const id = workId(p);
-  requireWork(root, id);
+  const work = requireWork(root, id);
   const planArg = req(p, "plan");
   const n = int(p, "task");
   if (n === undefined) throw new CnError("CN_ARG_MISSING", "--task", 2);
@@ -214,10 +223,18 @@ export function brief(p: Parsed): Result {
   const out = join(workDir(root, id), `task-${n}-brief.md`);
   writeFileAtomic(out, text);
   const rel = relativeInside(root, out)!;
-  return ok("brief", `Wrote ${rel} (${text.length} chars) for task ${n} of ${tasks.length}`, {
+  const planChanged =
+    work.artifacts.plan === relPlan &&
+    work.artifacts.planHash !== undefined &&
+    work.artifacts.planHash !== planHash(md);
+  const warning = planChanged
+    ? "\nWARNING: the plan changed since it was recorded with `workspace update --plan`; confirm the change was approved, then re-record it."
+    : "";
+  return ok("brief", `Wrote ${rel} (${text.length} chars) for task ${n} of ${tasks.length}${warning}`, {
     path: rel,
     task: n,
     tasks: tasks.length,
+    planChanged,
   });
 }
 

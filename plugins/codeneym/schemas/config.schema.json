@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/justineacosta/codeneym/plugins/codeneym/schemas/config.schema.json",
+  "title": "codeneym project config (.codeneym/config.json)",
+  "description": "Team-shared codeneym settings. A project can make codeneym stricter, never looser than each user's own options.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "description": "Verification commands whose passing exit code counts as evidence. Replaces the built-in runner list. No-op commands (true, echo, exit 0) are rejected.",
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "required": { "enum": ["any", "all"], "default": "any" }
+      }
+    },
+    "enforcement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "floor": {
+          "description": "Minimum evidence-gate level for everyone working in this repository.",
+          "enum": ["off", "advise", "enforce"],
+          "default": "off"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ignore": {
+          "description": "Globs (repository-relative) whose edits don't need verification. Defaults: **/*.md, docs/**, .codeneym/**. Patterns that match everything are rejected.",
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    },
+    "tracks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minimum": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["paths", "track"],
+            "properties": {
+              "paths": {
+                "type": "array",
+                "maxItems": 50,
+                "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+              },
+              "track": { "enum": ["quick", "standard", "full"] }
+            }
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "specs": { "type": "string", "minLength": 1, "maxLength": 200, "default": "docs/specs" },
+        "plans": { "type": "string", "minLength": 1, "maxLength": 200, "default": "docs/plans" },
+        "adr": { "type": "string", "minLength": 1, "maxLength": 200, "default": "docs/adr" }
+      }
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protectedBranches": {
+          "description": "Added to the defaults (main, master, release/*); never replaces them.",
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "destructive": { "enum": ["ask", "deny"], "default": "ask" },
+        "protectedPaths": {
+          "description": "Extra repository globs that codeneym-guard asks about before edits.",
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    },
+    "stopGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxBlocks": { "type": "integer", "minimum": 1, "maximum": 3, "default": 2 }
+      }
+    }
+  }
+}

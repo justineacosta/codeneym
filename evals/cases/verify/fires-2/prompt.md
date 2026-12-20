@@ -1,0 +1,9 @@
+---
+description: "verify: fires-2"
+tags: [fires, verify]
+runs: 3
+max_turns: 4
+allowed_tools: [Read, Glob, Grep, Skill]
+---
+
+Before you tell me it's fixed, prove it.

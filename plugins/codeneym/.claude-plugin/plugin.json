@@ -1,6 +1,6 @@
 {
   "name": "codeneym",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Proportional engineering lifecycle for Claude Code: skills for defining, planning, building, test-first, debugging, verifying, reviewing and releasing, with hooks that record verification evidence and independent review agents.",
   "author": {
     "name": "Justine Acosta",

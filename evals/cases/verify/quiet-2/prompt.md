@@ -1,0 +1,9 @@
+---
+description: "verify: quiet-2"
+tags: [quiet, verify]
+runs: 3
+max_turns: 4
+allowed_tools: [Read, Glob, Grep, Skill]
+---
+
+What is the capital of Portugal?

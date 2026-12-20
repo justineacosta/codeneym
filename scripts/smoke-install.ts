@@ -53,7 +53,11 @@ step("add local marketplace (isolated config dir)", ["plugin", "marketplace", "a
 step("install core", ["plugin", "install", "codeneym@codeneym"]);
 step("install guard", ["plugin", "install", "codeneym-guard@codeneym"]);
 step("list installed plugins", ["plugin", "list"], /codeneym-guard/);
-step("core component inventory", ["plugin", "details", "codeneym@codeneym"], /review/);
+step(
+  "core component inventory",
+  ["plugin", "details", "codeneym@codeneym"],
+  /Skills \(17\)[\s\S]*Agents \(6\)/,
+);
 step("guard component inventory", ["plugin", "details", "codeneym-guard@codeneym"]);
 
 if (!keep) rmSync(config, { recursive: true, force: true });
