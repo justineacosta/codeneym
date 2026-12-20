@@ -64,7 +64,10 @@ Don't use when:
 ### Delegated mode (full track)
 
 Use when the track is full and `--delegate` was given, the plan has 3+ tasks, or the conversation
-is already long. One implementer at a time; never two writers on one working tree.
+is already long. One implementer at a time; never two writers on one working tree. When an
+orchestrated run exists (`node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" run show`), use task contracts
+from `${CLAUDE_PLUGIN_ROOT}/orchestration/delegate.md` instead of the steps below; parallel writers
+only through `${CLAUDE_PLUGIN_ROOT}/orchestration/parallel.md`.
 
 For task *n*:
 1. `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" brief --plan <plan path> --task <n> --work <id>`

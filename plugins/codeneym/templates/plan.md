@@ -24,6 +24,8 @@ DECISION: <choice> over <alternative> because <reason>.
 
 ### Task 1: <title>
 - Files: `<path>`, `<path>`
+- Depends on: <Task n, or none> (orchestrated runs)
+- Owner: <implementer | verifier | researcher | main> (orchestrated runs)
 - Consumes: <interface from earlier tasks, or none>
 - Produces: <interface later tasks rely on>
 - Steps:

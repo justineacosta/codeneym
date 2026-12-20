@@ -90,6 +90,8 @@ export interface RunState {
   checkpoints: Checkpoint[];
   autonomy: AutonomyState | null;
   verdicts: Verdict[];
+  /** Actions the user declined in this run; copied into every later contract (SECURITY §4.2). */
+  declined?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -127,6 +129,7 @@ export function newRun(
     checkpoints: [],
     autonomy: null,
     verdicts: [],
+    declined: [],
     createdAt: at,
     updatedAt: at,
   };

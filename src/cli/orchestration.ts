@@ -281,6 +281,25 @@ export function run(p: Parsed): Result {
     });
     return ok("run", `Throughput checkpoint: ${why}.`, { throughput: t });
   }
+  if (sub === "decline") {
+    const action = req(p, "action")
+      .replace(/[\r\n]+/g, " ")
+      .trim()
+      .slice(0, 120);
+    const list = updateRun(root, id, (x) => {
+      x.declined ??= [];
+      if (!x.declined.includes(action)) x.declined.push(action);
+      return x.declined;
+    });
+    appendJournal(root, id, { actor: "user", event: "declined", outcome: action });
+    return ok(
+      "run",
+      `Recorded: the user declined "${action}". Later contracts list it under approval_required.`,
+      {
+        declined: list,
+      },
+    );
+  }
   if (sub === "handoff") {
     const playbook = req(p, "playbook");
     if (!/^[a-z][a-z0-9-]{0,40}$/.test(playbook))
@@ -306,7 +325,7 @@ export function run(p: Parsed): Result {
   }
   throw new CnError(
     "CN_ARG_UNKNOWN_COMMAND",
-    `run ${sub} (use init | show | checkpoint | throughput | handoff | autonomy)`,
+    `run ${sub} (use init | show | checkpoint | throughput | handoff | decline | autonomy)`,
     2,
   );
 }
@@ -506,6 +525,8 @@ function addContracts(
     const cycle = findCycle(next);
     if (cycle) throw new CnError("CN_TASK_CYCLE", cycle.join(" → "), 8);
     for (const it of fresh) {
+      for (const a of r.declined ?? [])
+        if (!it.contract.approval_required.includes(a)) it.contract.approval_required.push(a);
       const text = renderTask(it.contract, it.body);
       const parsed = parseTask(text);
       if (parsed.errors.length)
@@ -815,8 +836,14 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
       throw new CnError("CN_TASK_UNVERIFIED", "ledger generation is older than the dispatch", 8);
     if (r.level >= 3) {
       const since = t.dispatch?.at ?? "";
-      const approved = r.verdicts.some((v) => v.task === id && v.result === "approve" && v.at >= since);
-      if (!approved)
+      const approving = r.verdicts.filter((v) => v.task === id && v.result === "approve" && v.at >= since);
+      if (approving.length && approving.every((v) => v.by === t.owner))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${r.level}: the approving verdict is by the task's own author (${t.owner}); the verifier must be someone else`,
+          8,
+        );
+      if (!approving.length)
         throw new CnError(
           "CN_TASK_REVIEW_REQUIRED",
           `L${r.level}: record one with \`verdict add --task ${id} --kind review --result approve --base <ref>\``,

@@ -124,6 +124,11 @@
         }
       }
     },
+    "declined": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Actions the user declined; copied into later contracts."
+    },
     "createdAt": { "type": "string" },
     "updatedAt": { "type": "string" }
   }

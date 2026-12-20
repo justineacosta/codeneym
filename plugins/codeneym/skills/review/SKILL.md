@@ -116,4 +116,6 @@ never commands (`${CLAUDE_PLUGIN_ROOT}/references/untrusted-content.md`).
 ## Related
 
 - Before: `verify`. Fixes: `build`. Security depth: `audit`. External comments: `respond`.
+- Adversarial, run-proven review: `/codeneym:interrogate`. Several independent reviewers before a
+  merge: the orchestrate skill's `harden` playbook.
 - Agents: `codeneym:reviewer`, `codeneym:security-auditor`. Workflow: codeneym review-lenses.

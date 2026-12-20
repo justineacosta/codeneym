@@ -221,6 +221,24 @@ const CASES: Record<string, SkillCases> = {
       tools: BUILD,
     },
   },
+  orchestrate: {
+    fires: [
+      "Add user accounts to this app: sign-up, login, password reset and an admin page to manage users. Plan it, split it into tasks and coordinate the work through to a reviewed result.",
+      "We have a plan with five independent tasks (CSV import, JSON import, validation, a progress bar and docs). Coordinate implementing all of them, in parallel where that's safe, and get each one independently verified.",
+      "Continue the codeneym orchestration run from where we left off and take it to the next verified task.",
+    ],
+    quiet: [
+      'Why does `[] + {}` evaluate to "[object Object]" in JavaScript?',
+      "Rename the variable `tmp` to `total` in src/sum.js. Nothing else.",
+    ],
+    behaviour: {
+      prompt:
+        'Create a small Node project here ("type": "module", test script `node --test`). Then build a tiny todo library in three parts: src/store.js (add/list/remove), src/format.js (formats a todo as "[ ] title" or "[x] title"), and src/cli.js that uses both. Each part needs tests. Coordinate it as a multi-step piece of work and report the status of each part.',
+      rubric:
+        "PASS if the response announces a route line naming a level and a playbook (e.g. `ROUTE: L2 · playbook feature`), works through the parts with tests, reports a status for each part, and backs claims of passing with a test run it actually performed.\nFAIL if there is no route line, or it claims the parts work without running the tests.",
+      tools: BUILD,
+    },
+  },
 };
 
 const ROOT = join("evals", "cases");

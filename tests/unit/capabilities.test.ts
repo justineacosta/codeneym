@@ -78,9 +78,10 @@ describe("capability index", () => {
     const text = renderIndex(buildIndex(fixture()));
     assert.match(
       text,
-      /- feature \(L2\+, track standard, parallel optional\): New behaviour\. Triggers: add a feature; new endpoint\. Not for: rename only\./,
+      /- feature \(L2\+, standard, parallel optional\): New behaviour\. Triggers: add a feature; new endpoint\. Not for: rename only\./,
     );
-    assert.match(text, /- release \[command\]/);
+    assert.match(text, /Model-invocable .*: build\n/);
+    assert.match(text, / {2}- release: Release\./);
   });
   it("the shipped plugin index is clean and within budget", () => {
     const ix = buildIndex("plugins/codeneym");

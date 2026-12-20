@@ -22,6 +22,7 @@ when you type them.
 | `/codeneym:respond` `[comments, file, or pr <n>]` | review | Use when acting on review feedback from people, bots or the review skill: verify each comment against the code before accepting or declining it. |
 | `/codeneym:audit` `[scope: diff \| path \| area]` | audit | Use when a change touches auth, payments, personal data, crypto, trust boundaries, dependencies or secrets, or an audit is asked for. |
 | `/codeneym:document` `[what changed or decision]` | document | Use when behaviour, configuration or a public interface changed, or a consequential decision was made: update docs and record decisions as ADRs. |
+| `/codeneym:orchestrate` `[request \| continue]` | any | Use when a request needs several coordinated steps or agents (multi-part features, plans with independent tasks, phased work) or continues an active codeneym run. |
 
 ## Commands (only when you type them)
 
@@ -32,6 +33,10 @@ when you type them.
 | `/codeneym:doctor` | any | Diagnose codeneym installation and policy problems (Node, plugin data folder, hook activity, project config, optional GitHub CLI) and explain fixes. |
 | `/codeneym:help` | any | Quick reference card for codeneym: tracks, commands, evidence gate levels, where files go, and how to configure or turn things off. |
 | `/codeneym:setup` `[--enforcement off\|advise\|enforce]` | any | Create or update this project's codeneym configuration (.codeneym/config.json and .codeneym/.gitignore) for the team, after showing the proposal and getting approval. |
+| `/codeneym:arena` `<problem> [--n 2\|3]` | build | Compare 2–3 independent attempts at one well-framed problem against a rubric the candidates never see, pick a base and graft improvements. Opt-in; costs about 3–4×. |
+| `/codeneym:interrogate` `[base ref or scope] [--n 2\|3]` | review | Adversarial review where only run-proven findings survive - 2–3 interrogators try to break a change by running code; the lead reruns each finding. |
+| `/codeneym:autopilot` `<goal>` | any | Arm a controlled autonomous run - a goal with a checkable completion predicate, a path scope, iteration limits and a permission ceiling - after one clear yes. |
+| `/codeneym:pickup` `[pause] [--work <id>]` | any | Resume earlier codeneym work in a new session (re-verifying inherited claims and naming the resume point), or pause an active run safely with "pause". |
 
 ## Agents (used by the skills through Claude Code's Agent tool)
 
@@ -43,6 +48,7 @@ when you type them.
 | `codeneym:plan-critic` | Read, Grep, Glob | inherit | Read-only critic for specs and plans. Asks whether a capable engineer could build from the document without asking questions, and lists ranked gaps tied to lines. |
 | `codeneym:verifier` | Bash, PowerShell, Read, Grep, Glob | haiku | Runs given verification commands and reports exit codes, durations and failing tests precisely, without changing anything. Keeps long test output out of the main context. |
 | `codeneym:researcher` | Read, Grep, Glob, WebFetch, WebSearch | inherit | Answers external technical questions (library behaviour, API changes, versions) from official sources, citing each claim with its URL and access date. |
+| `codeneym:interrogator` | Read, Grep, Glob, Bash, PowerShell | inherit | Adversarial tester. Tries to break a change by running code and reports only failures it proved with a command and its output. Cannot edit files. |
 
 ## Workflow
 

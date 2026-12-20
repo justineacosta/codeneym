@@ -54,7 +54,9 @@ Don't use when:
    endpoints, file formats).
 5. **Write tasks**: each about half a day or less; files; steps (test-first for behaviour);
    `Verify: <command> → expected: <result>`; `Done when: <observable>`. Put high-risk or uncertain
-   tasks first so problems surface early.
+   tasks first so problems surface early. In an orchestrated run (L3+), also write
+   `Depends on: Task <n>` and `Owner: <agent>` per task and follow
+   `${CLAUDE_PLUGIN_ROOT}/orchestration/decompose.md`.
 6. **Global constraints**: conventions, compatibility, dependencies allowed, performance limits.
    **Review focus**: where reviewers should look hardest.
 7. **Full track only:**

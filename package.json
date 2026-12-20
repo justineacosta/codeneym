@@ -24,7 +24,7 @@
     "check:playbooks": "node scripts/check-playbooks.ts",
     "check:capabilities": "node scripts/check-capabilities.ts",
     "check:dist": "node scripts/check-dist-fresh.ts",
-    "check:static": "pnpm check:contract && pnpm check:skills && pnpm check:agents && pnpm check:context && pnpm check:capabilities && pnpm check:links && node scripts/gen-command-reference.ts --check",
+    "check:static": "pnpm check:contract && pnpm check:skills && pnpm check:agents && pnpm check:context && pnpm check:playbooks && pnpm check:capabilities && pnpm check:links && node scripts/gen-command-reference.ts --check",
     "check": "pnpm lint && pnpm typecheck && pnpm check:static && pnpm check:dist && pnpm test",
     "gen:commands": "node scripts/gen-command-reference.ts",
     "smoke": "node scripts/smoke-install.ts",

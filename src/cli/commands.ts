@@ -557,6 +557,7 @@ Orchestration (Stage 3.1):
   run checkpoint --work <id> --note <text> [--next <text>]
   run throughput --work <id> --blocking <text> --streams <n> --shared none|resolved:<how>|<text> --worth yes|no
   run handoff --work <id> --playbook <name> [--reason <text>]
+  run decline --work <id> --action <text>
   run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done
   task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--skills a,b] [--objective <text>] [--verify <cmd>]
   task import --work <id> --plan <path>

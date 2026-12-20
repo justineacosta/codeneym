@@ -34,8 +34,17 @@ Lifecycle skills (Claude uses them when relevant; you can call them too)
   /codeneym:orient  /codeneym:define  /codeneym:research  /codeneym:plan
   /codeneym:build   /codeneym:test-first  /codeneym:debug  /codeneym:verify
   /codeneym:review  /codeneym:respond  /codeneym:audit  /codeneym:document
+  /codeneym:orchestrate   multi-step work: picks a level and playbook (ROUTE: …); "continue" resumes
 Commands (only when you type them)
   /codeneym:status  /codeneym:doctor  /codeneym:help  /codeneym:setup  /codeneym:release
+  /codeneym:arena       2–3 competing attempts judged by a hidden rubric (opt-in, ~3–4× cost)
+  /codeneym:interrogate adversarial review: only failures proven by a run count
+  /codeneym:autopilot   arm an autonomous run with a checkable goal and limits
+  /codeneym:pickup      resume earlier work (re-verifies it) or "pause" safely
+
+Orchestration levels (announced as ROUTE: L<n> · playbook …)
+  L0 direct · L1 one skill/agent · L2 several skills in sequence
+  L3 task contracts + agents (serial unless proven independent) · L4 multi-phase / sessions / autopilot
 
 Evidence gate (plugin option "enforcement", /plugin → codeneym → configure)
   off      nothing

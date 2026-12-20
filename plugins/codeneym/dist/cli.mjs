@@ -1035,22 +1035,25 @@ function renderIndex(ix) {
   ];
   for (const p of ix.playbooks)
     lines.push(
-      `- ${p.name} (L${p.minLevel}+, track ${p.defaultTrack || "standard"}, parallel ${p.parallel}): ${p.summary} Triggers: ${p.triggers.join("; ")}.${p.antiTriggers.length ? ` Not for: ${p.antiTriggers.join("; ")}.` : ""}`
+      `- ${p.name} (L${p.minLevel}+, ${p.defaultTrack || "standard"}, parallel ${p.parallel}): ${p.summary} Triggers: ${p.triggers.join("; ")}.${p.antiTriggers.length ? ` Not for: ${p.antiTriggers.join("; ")}.` : ""}`
     );
+  const model = ix.skills.filter((k) => k.modelInvocable);
+  const command = ix.skills.filter((k) => !k.modelInvocable);
   lines.push(
     "",
-    "## Skills (model = Skill tool; command = read the file or ask the user to run /codeneym:<name>)"
+    "## Skills",
+    `- Model-invocable (Skill tool; descriptions are in your skill listing): ${model.map((k) => k.name).join(", ")}`,
+    "- Command-only (read skills/<name>/SKILL.md and follow it, or ask the user to run /codeneym:<name>):"
   );
-  for (const k of ix.skills)
-    lines.push(
-      `- ${k.name} [${k.modelInvocable ? "model" : "command"}${k.phase ? `, ${k.phase}` : ""}]: ${trimTo(k.description, 140)}`
-    );
+  for (const k of command) lines.push(`  - ${k.name}: ${trimTo(k.description, 72)}`);
   lines.push("", "## Agents (subagent_type codeneym:<name>)");
   for (const a of ix.agents)
-    lines.push(`- ${a.name} [${a.tools || "all tools"}]: ${trimTo(a.description, 130)}`);
-  lines.push("", "## Modules (read ${CLAUDE_PLUGIN_ROOT}/orchestration/<name>.md at the phase given)");
+    lines.push(
+      `- ${a.name} [${a.tools ? a.tools.replace(/\s+/g, "") : "all"}]: ${trimTo(a.description, 64)}`
+    );
+  lines.push("", "## Modules (read orchestration/<name>.md at the phase given)");
   for (const m of ix.modules)
-    lines.push(`- ${m.name} (${m.readAt || "as needed"}): ${trimTo(m.purpose, 120)}`);
+    lines.push(`- ${m.name} (${m.readAt || "as needed"}): ${trimTo(m.purpose, 56)}`);
   return lines.join("\n");
 }
 function indexTokens(ix) {
@@ -1159,6 +1162,7 @@ function newRun(workId2, level, playbook, goal, now = /* @__PURE__ */ new Date()
     checkpoints: [],
     autonomy: null,
     verdicts: [],
+    declined: [],
     createdAt: at,
     updatedAt: at
   };
@@ -1760,6 +1764,22 @@ function run(p) {
     });
     return ok("run", `Throughput checkpoint: ${why}.`, { throughput: t });
   }
+  if (sub === "decline") {
+    const action = req(p, "action").replace(/[\r\n]+/g, " ").trim().slice(0, 120);
+    const list2 = updateRun(root, id, (x) => {
+      x.declined ??= [];
+      if (!x.declined.includes(action)) x.declined.push(action);
+      return x.declined;
+    });
+    appendJournal(root, id, { actor: "user", event: "declined", outcome: action });
+    return ok(
+      "run",
+      `Recorded: the user declined "${action}". Later contracts list it under approval_required.`,
+      {
+        declined: list2
+      }
+    );
+  }
   if (sub === "handoff") {
     const playbook = req(p, "playbook");
     if (!/^[a-z][a-z0-9-]{0,40}$/.test(playbook))
@@ -1785,7 +1805,7 @@ function run(p) {
   }
   throw new CnError(
     "CN_ARG_UNKNOWN_COMMAND",
-    `run ${sub} (use init | show | checkpoint | throughput | handoff | autonomy)`,
+    `run ${sub} (use init | show | checkpoint | throughput | handoff | decline | autonomy)`,
     2
   );
 }
@@ -1961,6 +1981,8 @@ function addContracts(root, work, items) {
     const cycle = findCycle(next);
     if (cycle) throw new CnError("CN_TASK_CYCLE", cycle.join(" → "), 8);
     for (const it of fresh) {
+      for (const a of r.declined ?? [])
+        if (!it.contract.approval_required.includes(a)) it.contract.approval_required.push(a);
       const text = renderTask(it.contract, it.body);
       const parsed = parseTask(text);
       if (parsed.errors.length)
@@ -2252,8 +2274,14 @@ function taskSetStatus(p, root, work, r) {
       throw new CnError("CN_TASK_UNVERIFIED", "ledger generation is older than the dispatch", 8);
     if (r.level >= 3) {
       const since = t.dispatch?.at ?? "";
-      const approved = r.verdicts.some((v) => v.task === id && v.result === "approve" && v.at >= since);
-      if (!approved)
+      const approving = r.verdicts.filter((v) => v.task === id && v.result === "approve" && v.at >= since);
+      if (approving.length && approving.every((v) => v.by === t.owner))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${r.level}: the approving verdict is by the task's own author (${t.owner}); the verifier must be someone else`,
+          8
+        );
+      if (!approving.length)
         throw new CnError(
           "CN_TASK_REVIEW_REQUIRED",
           `L${r.level}: record one with \`verdict add --task ${id} --kind review --result approve --base <ref>\``,
@@ -2896,6 +2924,7 @@ Orchestration (Stage 3.1):
   run checkpoint --work <id> --note <text> [--next <text>]
   run throughput --work <id> --blocking <text> --streams <n> --shared none|resolved:<how>|<text> --worth yes|no
   run handoff --work <id> --playbook <name> [--reason <text>]
+  run decline --work <id> --action <text>
   run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done
   task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--skills a,b] [--objective <text>] [--verify <cmd>]
   task import --work <id> --plan <path>

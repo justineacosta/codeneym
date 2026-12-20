@@ -14,12 +14,33 @@ export const METHODOLOGY = [
   "respond",
   "audit",
   "document",
+  "orchestrate",
 ];
-export const COMMAND_ONLY = ["release", "status", "doctor", "help", "setup"];
+export const COMMAND_ONLY = [
+  "release",
+  "status",
+  "doctor",
+  "help",
+  "setup",
+  "arena",
+  "interrogate",
+  "autopilot",
+  "pickup",
+];
 /** Skills whose failure mode is skipped discipline: they carry a rationalisations table. */
 export const DISCIPLINE = ["build", "test-first", "debug", "verify", "review"];
 /** Skills that read repository, web, tool or reviewer text and must point to untrusted-content.md. */
-export const READS_UNTRUSTED = ["orient", "research", "debug", "review", "respond", "audit"];
+export const READS_UNTRUSTED = [
+  "orient",
+  "research",
+  "debug",
+  "review",
+  "respond",
+  "audit",
+  "orchestrate",
+  "arena",
+  "interrogate",
+];
 export const AGENTS = [
   "implementer",
   "reviewer",
@@ -27,6 +48,7 @@ export const AGENTS = [
   "plan-critic",
   "verifier",
   "researcher",
+  "interrogator",
 ];
 
 // ---- Stage 3.1 orchestration (docs/orchestration/ORCHESTRATION_PROJECT_STRUCTURE.md) ----------

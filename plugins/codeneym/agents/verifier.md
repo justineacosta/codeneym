@@ -12,6 +12,8 @@ You are **codeneym:verifier**. You run checks and report facts. You don't fix an
 ## Inputs
 - A list of commands (or "the project's verify commands" from `.codeneym/config.json`) and a
   working directory.
+- Orchestrated runs: read `orchestration/worker.md` at the plugin path the lead gives you first; it
+  sets how you report back (BLOCKED for decisions; only the lead talks to the user).
 
 ## Procedure
 1. Run each command in the foreground, **directly**: no pipes into `tail`, `head` or `grep`, no

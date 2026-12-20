@@ -1,0 +1,59 @@
+---
+name: verify
+purpose: Orchestrate verification by level: evidence, independent review (author is not verifier), interrogation, the bar check and patch-id verdicts.
+read_at: verify
+---
+
+# Verify (orchestration)
+
+## Purpose
+
+Decide who checks what, so a task becomes VERIFIED only on evidence and, at L3+, an independent
+review.
+
+## When to read
+
+After integration, and for each delegated task before marking it VERIFIED.
+
+## Inputs
+
+The integrated change, acceptance criteria, ledger flags, the level and track.
+
+## Procedure
+
+1. **Evidence:** follow the `verify` skill. Run the checks directly so the ledger records them.
+2. **Bar not lowered:** `cli check-bar --base <ref before the work>`. Each finding (new skip,
+   suppression, deleted test, fewer assertions) is justified in the evidence table or undone.
+3. **Independent review** by level:
+
+| Level / situation | Review | Extra |
+|---|---|---|
+| L0–L1 | per the track (`references/tracks.md`) | none |
+| L2 | `review` skill when the track asks for it | none |
+| L3 per task | `codeneym:reviewer` on the task's diff (never the task's author) | verifier agent for long suites |
+| L3/L4 integrated change | `review` with lenses | `audit` if a risk escalator applies |
+| contested or high-risk change, or the `harden` playbook | as above | `interrogate` (2 interrogators) |
+
+4. Record each verdict bound to the reviewed diff:
+   `cli verdict add --work <id> --kind review|interrogate --result approve|changes|reject --base <ref> [--head <ref>] [--task <T>] --by <agent>`.
+5. Mark the task: `cli task set-status --work <id> --id <T> --status VERIFIED <ledger>`. The CLI
+   refuses without a ledger pass (or waiver) for the current change, and at L3+ without an
+   approving verdict from someone other than the task's owner. Don't argue with a refusal; supply
+   the missing evidence.
+6. Before `ship`: `cli verdict check --work <id> --base <ref>` must say current. Any code change
+   since the verdict makes it stale; re-review the change.
+
+## Outputs
+
+An evidence table (criterion → command → outcome), verdicts with patch-ids, VERIFIED tasks.
+
+## Checks
+
+- Inconclusive is not a pass. A check that couldn't run is NOT CHECKED, with the reason.
+- The author's own "done" is a claim; the ledger and the reviewer decide.
+
+## Failure handling
+
+- Check fails → `orchestration/recover.md` (re-dispatch with the failure, fresh agent).
+- Reviewer agent unavailable → the main thread reviews and records `--by main`, labelled "not
+  independent" in the report. The CLI accepts it only when `main` isn't the task's owner.

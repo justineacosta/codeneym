@@ -395,3 +395,62 @@ describe("autonomy and journal", () => {
     assert.equal(r.json().checkpoint.statuses.T1, "VERIFIED");
   });
 });
+
+describe("approvals and independence", () => {
+  it("declined actions are copied into later contracts", () => {
+    assert.equal(cli(["run", "decline", ...W, "--action", "add dependencies"]).code, 0);
+    assert.equal(cli(["task", "new", ...W, "--id", "T7", "--title", "Later", "--files", "src/q.ts"]).code, 0);
+    assert.match(
+      readFileSync(join(repo, ".codeneym", "run", "feat", "task-T7.md"), "utf8"),
+      /approval_required: \[add dependencies\]/,
+    );
+  });
+  it("at L3 the author's own approval does not count", () => {
+    assert.equal(cli(["task", "dispatch", "--work", "imp", "--id", "T2"]).code, 0);
+    writeFileSync(
+      join(repo, ".codeneym", "run", "imp", "task-T2-result.md"),
+      "---\nschema: codeneym.result/1\ntask: T2\nstatus: IMPLEMENTED_NOT_VERIFIED\nagent: codeneym:implementer\nfiles_changed: [src/use.ts]\n---\n\n## Summary\nx\n\n## Evidence\n- green\n",
+    );
+    assert.equal(cli(["task", "collect", "--work", "imp", "--id", "T2"]).code, 0);
+    pass();
+    writeFileSync(join(repo, "src", "use.ts"), "export const u = 1;\n");
+    assert.equal(
+      cli([
+        "verdict",
+        "add",
+        "--work",
+        "imp",
+        "--task",
+        "T2",
+        "--kind",
+        "review",
+        "--result",
+        "approve",
+        "--base",
+        "HEAD",
+        "--by",
+        "codeneym:implementer",
+      ]).code,
+      0,
+    );
+    const r = cli(["task", "set-status", "--work", "imp", "--id", "T2", "--status", "VERIFIED", ...LEDGER]);
+    assert.equal(r.code, 8);
+    assert.match(r.err, /own author/);
+  });
+});
+
+describe("capabilities", () => {
+  it("builds the routing index from the shipped plugin", () => {
+    const r = cli(["capabilities", "--json"]);
+    assert.equal(r.code, 0, r.err);
+    const j = r.json();
+    assert.deepEqual(j.index.problems, []);
+    assert.equal(j.index.playbooks.length, 13);
+    assert.ok(j.tokens <= j.budget);
+    assert.ok(
+      j.index.skills.some(
+        (s: { name: string; modelInvocable: boolean }) => s.name === "orchestrate" && s.modelInvocable,
+      ),
+    );
+  });
+});

@@ -156,7 +156,12 @@ for (const f of checkDir("principles", PRINCIPLES)) {
   for (const k of Object.keys(fm.data))
     if (!PRINCIPLE_KEYS.has(k)) err(`${where}: frontmatter key ${k} not allowed`);
   if (fm.data.name !== f.replace(/\.md$/, "")) err(`${where}: name must equal the file name`);
-  const rules = fm.body.split("\n").filter((l) => /^- \*\*/.test(l));
+  // A rule is a "- **…**" bullet plus its indented continuation lines.
+  const rules: string[] = [];
+  for (const line of fm.body.split("\n")) {
+    if (/^- \*\*/.test(line)) rules.push(line);
+    else if (/^\s+\S/.test(line) && rules.length) rules[rules.length - 1] += ` ${line.trim()}`;
+  }
   if (rules.length === 0) err(`${where}: principles are "- **Rule.** text — Enforced by: …" bullets`);
   for (const r of rules)
     if (!/Enforced by:/i.test(r)) err(`${where}: rule without "Enforced by:": ${r.slice(0, 60)}`);

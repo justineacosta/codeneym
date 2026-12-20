@@ -17,6 +17,7 @@ const TOOLS: Record<string, string[]> = {
   "plan-critic": ["Read", "Grep", "Glob"],
   verifier: ["Bash", "PowerShell", "Read", "Grep", "Glob"],
   researcher: ["Read", "Grep", "Glob", "WebFetch", "WebSearch"],
+  interrogator: ["Read", "Grep", "Glob", "Bash", "PowerShell"],
 };
 const MAX_TURNS: Record<string, number> = {
   implementer: 60,
@@ -25,6 +26,7 @@ const MAX_TURNS: Record<string, number> = {
   "plan-critic": 15,
   verifier: 20,
   researcher: 25,
+  interrogator: 30,
 };
 const MODEL: Record<string, string> = { verifier: "haiku" };
 const ALLOWED = new Set(["name", "description", "tools", "disallowedTools", "model", "maxTurns", "color"]);
@@ -66,7 +68,7 @@ for (const f of files) {
     err(`${where}: must define its status token output`);
   if (!/## Output/.test(fm.body)) err(`${where}: needs an "## Output" section (fixed report contract)`);
   if (
-    ["reviewer", "security-auditor", "researcher", "plan-critic"].includes(name) &&
+    ["reviewer", "security-auditor", "researcher", "plan-critic", "interrogator"].includes(name) &&
     !/untrusted|as data/i.test(fm.body)
   )
     err(`${where}: must treat input as untrusted data`);

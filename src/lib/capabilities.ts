@@ -197,22 +197,25 @@ export function renderIndex(ix: CapabilityIndex): string {
   ];
   for (const p of ix.playbooks)
     lines.push(
-      `- ${p.name} (L${p.minLevel}+, track ${p.defaultTrack || "standard"}, parallel ${p.parallel}): ${p.summary} Triggers: ${p.triggers.join("; ")}.${p.antiTriggers.length ? ` Not for: ${p.antiTriggers.join("; ")}.` : ""}`,
+      `- ${p.name} (L${p.minLevel}+, ${p.defaultTrack || "standard"}, parallel ${p.parallel}): ${p.summary} Triggers: ${p.triggers.join("; ")}.${p.antiTriggers.length ? ` Not for: ${p.antiTriggers.join("; ")}.` : ""}`,
     );
+  const model = ix.skills.filter((k) => k.modelInvocable);
+  const command = ix.skills.filter((k) => !k.modelInvocable);
   lines.push(
     "",
-    "## Skills (model = Skill tool; command = read the file or ask the user to run /codeneym:<name>)",
+    "## Skills",
+    `- Model-invocable (Skill tool; descriptions are in your skill listing): ${model.map((k) => k.name).join(", ")}`,
+    "- Command-only (read skills/<name>/SKILL.md and follow it, or ask the user to run /codeneym:<name>):",
   );
-  for (const k of ix.skills)
-    lines.push(
-      `- ${k.name} [${k.modelInvocable ? "model" : "command"}${k.phase ? `, ${k.phase}` : ""}]: ${trimTo(k.description, 140)}`,
-    );
+  for (const k of command) lines.push(`  - ${k.name}: ${trimTo(k.description, 72)}`);
   lines.push("", "## Agents (subagent_type codeneym:<name>)");
   for (const a of ix.agents)
-    lines.push(`- ${a.name} [${a.tools || "all tools"}]: ${trimTo(a.description, 130)}`);
-  lines.push("", "## Modules (read ${CLAUDE_PLUGIN_ROOT}/orchestration/<name>.md at the phase given)");
+    lines.push(
+      `- ${a.name} [${a.tools ? a.tools.replace(/\s+/g, "") : "all"}]: ${trimTo(a.description, 64)}`,
+    );
+  lines.push("", "## Modules (read orchestration/<name>.md at the phase given)");
   for (const m of ix.modules)
-    lines.push(`- ${m.name} (${m.readAt || "as needed"}): ${trimTo(m.purpose, 120)}`);
+    lines.push(`- ${m.name} (${m.readAt || "as needed"}): ${trimTo(m.purpose, 56)}`);
   return lines.join("\n");
 }
 
