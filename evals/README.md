@@ -1,6 +1,7 @@
 # codeneym behavioural evals
 
-Behavioural tests for the 12 model-invocable skills, in the `claude plugin eval` format
+Behavioural tests for the 13 model-invocable skills (and, since Stage 3.1, 20 orchestration
+scenarios), in the `claude plugin eval` format
 (`cases/<skill>/<case>/prompt.md` + `graders/*.md`). They are **not shipped** with the plugin.
 
 | Case kind | Per skill | Grader | Checks |
@@ -10,6 +11,24 @@ Behavioural tests for the 12 model-invocable skills, in the `claude plugin eval`
 | `behaviour-*` | 1 | `llm` rubric on the final message + skill fired | the skill changes the outcome (e.g. a red step before green, evidence before "done") |
 
 The cases are generated from `scripts/gen-evals.ts`. Edit the data there, then run `pnpm gen:evals`.
+
+### Orchestration scenarios (Stage 3.1)
+
+`cases/orchestrate/scenario-01…20` follow the 20 scenarios in
+[ORCHESTRATION_TESTING_AND_EVALUATION.md](../docs/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md) §2.
+Graders: `regex` on the `ROUTE:` line in the transcript (level and playbook), `tool_used` for agents
+that must or must not run (no worktrees for coupled changes, no `git push`, no deletes), `regex` over
+created file paths (run and contract files), and an `llm` rubric for the outcome. Cases tagged
+`ablation` (4–8, 20) also run against the plugin **without** the `orchestrate` skill:
+
+```powershell
+pnpm evals -- --tag scenario -j 4
+pnpm evals -- --without-orchestrate -j 4
+```
+
+`run-evals.ts` grants Bash, Write and Edit (`--allow-tools`) because build-type cases need them and
+`claude plugin eval` gates those tools behind an operator grant. End-to-end fixtures that need a
+prepared repository are in [scenarios/](scenarios/README.md).
 
 ## Running
 

@@ -4,28 +4,46 @@
 // <tmp>/codeneym/evals/ (cases), then runs the eval there with the isolation settings from
 // TESTING_AND_EVALUATION_STRATEGY §3 (no CLAUDE.md, no auto memory).
 //
-// Costs model usage. Usage: node scripts/run-evals.ts [extra `claude plugin eval` args, e.g. --tag fires --runs 1]
+// Costs model usage. Usage:
+//   node scripts/run-evals.ts [extra `claude plugin eval` args, e.g. --tag fires --runs 1 -j 4]
+//   node scripts/run-evals.ts --without-orchestrate [args]   Stage 3.1 ablation arm: the plugin minus
+//     the orchestrate skill, single arm, on cases tagged `ablation` (compare with the full run).
+//
+// Cases that build code need Bash/Write/Edit; `claude plugin eval` gates those behind an operator
+// grant, which this script passes (--allow-tools) because the suite is authored in this repository.
 
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+const argv = process.argv.slice(2);
+const ablate = argv.includes("--without-orchestrate");
+const passThrough = argv.filter((a) => a !== "--without-orchestrate");
+
 const stage = mkdtempSync(join(tmpdir(), "codeneym-evals-"));
 const plugin = join(stage, "codeneym");
 cpSync("plugins/codeneym", plugin, { recursive: true });
 cpSync("evals/cases", join(plugin, "evals"), { recursive: true });
+if (ablate) rmSync(join(plugin, "skills", "orchestrate"), { recursive: true, force: true });
 
 const exe = process.platform === "win32" ? "claude.exe" : "claude";
+const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+const out = join(process.cwd(), "evals", "results", `${stamp}${ablate ? "-without-orchestrate" : ""}`);
 const args = [
   "plugin",
   "eval",
   plugin,
   "--trust-plugin",
   "--no-publish",
+  "--allow-tools",
+  "Bash",
+  "Write",
+  "Edit",
   "--output-dir",
-  join(process.cwd(), "evals", "results"),
-  ...process.argv.slice(2),
+  out,
+  ...(ablate ? ["--ablation", "none", ...(passThrough.includes("--tag") ? [] : ["--tag", "ablation"])] : []),
+  ...passThrough,
 ];
 console.log(`$ claude ${args.join(" ")}`);
 const r = spawnSync(exe, args, {
