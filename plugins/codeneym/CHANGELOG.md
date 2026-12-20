@@ -1,5 +1,27 @@
 # Changelog: codeneym
 
+## 0.4.0 (unreleased, pre-Stage 4 validation)
+
+Orchestration system (Stage 3.1):
+
+- `orchestrate` skill (model-invocable coordinator): execution levels L0–L4 announced as a
+  `ROUTE:` line, playbook selection from a capability index generated from the plugin's own files,
+  `continue` for the next unit of a run.
+- 13 playbooks (investigate, feature, bug-fix, refactor, performance, prototype, multi-phase,
+  harden, decision, ship, autonomous-run, pickup, skill-dev), 11 coordinator modules and 5
+  principle files, read on demand (no always-loaded cost).
+- Commands `/codeneym:arena`, `/codeneym:interrogate`, `/codeneym:autopilot`, `/codeneym:pickup`;
+  agent `codeneym:interrogator` (runs code, can't edit).
+- CLI: `run`, `task`, `journal`, `verdict`, `check-bar`, `capabilities`. Task contracts with a
+  status model; VERIFIED only with ledger evidence (and, at L3+, an approving verdict by someone
+  other than the task's owner); dispatch refuses duplicates, unmet dependencies, overlapping files
+  and parallel work without a throughput checkpoint; verdicts bound to `git patch-id`; append-only
+  redacted journal; autonomy contracts with limits.
+- Session digest shows an active run. Project config `orchestration` section (`maxParallel`,
+  `arena`, `autonomy`; tighten-only).
+- Small changes to `plan`, `build`, `review`, `status`, `help` and the delegated agents.
+- Fix: secret redaction now covers bare names such as `TOKEN=` and `API_KEY=`.
+
 ## 0.3.0 (unreleased, pre-Stage 4 validation)
 
 First implementation (Stage 3). Covers roadmap Phases 0–3 of the core plugin:

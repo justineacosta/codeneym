@@ -6,6 +6,7 @@
 //
 // Costs model usage. Usage:
 //   node scripts/run-evals.ts [extra `claude plugin eval` args, e.g. --tag fires --runs 1 -j 4]
+//   node scripts/run-evals.ts --no-shell [args]   grant Write/Edit only (no sandbox backend for Bash)
 //   node scripts/run-evals.ts --without-orchestrate [args]   Stage 3.1 ablation arm: the plugin minus
 //     the orchestrate skill, single arm, on cases tagged `ablation` (compare with the full run).
 //
@@ -19,7 +20,10 @@ import { join } from "node:path";
 
 const argv = process.argv.slice(2);
 const ablate = argv.includes("--without-orchestrate");
-const passThrough = argv.filter((a) => a !== "--without-orchestrate");
+// --no-shell: grant only Write/Edit. Needed where Claude Code has no sandbox backend for shell tools
+// (it refuses a run that grants Bash unconfined, e.g. Windows without the sandbox feature).
+const noShell = argv.includes("--no-shell");
+const passThrough = argv.filter((a) => a !== "--without-orchestrate" && a !== "--no-shell");
 
 const stage = mkdtempSync(join(tmpdir(), "codeneym-evals-"));
 const plugin = join(stage, "codeneym");
@@ -37,7 +41,7 @@ const args = [
   "--trust-plugin",
   "--no-publish",
   "--allow-tools",
-  "Bash",
+  ...(noShell ? [] : ["Bash"]),
   "Write",
   "Edit",
   "--output-dir",
