@@ -26,13 +26,11 @@
     "check": "pnpm lint && pnpm typecheck && pnpm check:static && pnpm check:dist && pnpm test",
     "gen:commands": "node scripts/gen-command-reference.ts",
     "smoke": "node scripts/smoke-install.ts",
-    "changeset": "changeset",
     "gen:evals": "node scripts/gen-evals.ts",
     "evals": "node scripts/run-evals.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@changesets/cli": "3.2.0",
     "@types/node": "22.20.8",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"

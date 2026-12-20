@@ -42,7 +42,7 @@ claude --plugin-dir plugins/codeneym --plugin-dir plugins/codeneym-guard
 - **No runtime dependencies** in shipped bundles, and no `package.json` inside `plugins/`.
 - **No network calls, no telemetry, no secrets** in hooks or the CLI.
 - **Every bug fix gets a test.**
-- Add a changeset (`pnpm changeset`) for user-visible changes.
+- Add an entry to the plugin's `CHANGELOG.md` for user-visible changes.
 
 ## Releases
 

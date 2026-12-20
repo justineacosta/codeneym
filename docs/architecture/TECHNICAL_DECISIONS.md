@@ -208,3 +208,18 @@
 | Determinism vs coverage | Ledger tracks edit tools only | Bash edits untracked |
 | Simplicity vs completeness | 17 skills, 6 agents, 2 plugins | Specialisms covered by checklists, not dedicated skills |
 | Safety vs convenience | Guard asks on risky commands | Occasional extra prompts |
+
+---
+
+## Stage 3 implementation corrections (2026-12-20)
+
+Corrections made during implementation, each traceable to evidence. Details and impact are in
+[../stage3/STAGE_3_IMPLEMENTATION_REPORT.md](../stage3/STAGE_3_IMPLEMENTATION_REPORT.md) §4.
+
+| ID | Affects | Correction | Evidence |
+|---|---|---|---|
+| D-04 | ADR on the review-lenses workflow (WF-1) | Lens agents get the reviewer contract by path; they can't be pinned to `codeneym:reviewer`, so they aren't tool-restricted. Sequential lenses with the real agents remain the strict option and the fallback | workflows docs: documented `agent()` options are label, schema, stallMs, model |
+| D-05 | Eval layout (TESTING §3) | `claude plugin eval` reads cases from a folder below the plugin; `scripts/run-evals.ts` stages a temporary plugin copy so evals stay unshipped | `claude plugin eval --help` (`--eval-dir`: directory below the plugin) |
+| D-06 | Dev tooling (TECH_STACK §2.5, §2.8) | No Ajv, `yaml` or markdownlint: frontmatter parsed by a small dev-only parser; schema/validator agreement tested structurally | approved dependency list for Stage 3 |
+| D-07 | `engines` (CAP-02) | `engines` is advisory for local-folder installs (warning, still loads); remote enforcement untested | spike (g), DELTAS.md |
+| D-14 | Release management (TECH_STACK §2.14, CAP-50) | Changesets dropped: it versions npm packages and codeneym plugins have no `package.json` by design. Manual per-plugin versions and changelogs | design rule PROJECT_STRUCTURE §3 |
