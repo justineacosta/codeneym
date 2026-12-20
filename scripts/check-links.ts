@@ -11,6 +11,8 @@ const ROOTS = [
   "docs/user",
   "docs/contributing",
   "docs/architecture",
+  "docs/orchestration",
+  "docs/stage3",
   "plugins",
   "evals/README.md",
 ];
