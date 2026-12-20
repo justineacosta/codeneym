@@ -4,8 +4,9 @@
 // dispatches, dependency cycles and VERIFIED without ledger evidence.
 
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { scanDiff } from "../lib/bar-check.ts";
+import { buildIndex, INDEX_TOKEN_BUDGET, indexTokens, renderIndex } from "../lib/capabilities.ts";
 import { CnError } from "../lib/errors.ts";
 import { writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef } from "../lib/git.ts";
@@ -1006,4 +1007,30 @@ export function checkBar(p: Parsed): Result {
     ...findings.map((f) => `  ${f.kind.padEnd(18)} ${f.file}${f.line ? `:${f.line}` : ""}  ${f.text}`),
   ].join("\n");
   return ok("check-bar", text, { findings }, 7);
+}
+
+// ---- capabilities ---------------------------------------------------------------------------
+
+/** Plugin root: --plugin-root, else two levels above the running dist/cli.mjs. */
+export function pluginRoot(p: Parsed): string {
+  const given = str(p, "plugin-root");
+  if (given && !given.includes("${")) return resolve(given);
+  const script = process.argv[1] ?? "";
+  return resolve(dirname(script), "..");
+}
+
+export function capabilities(p: Parsed): Result {
+  const root = pluginRoot(p);
+  if (!existsSync(join(root, "skills")))
+    throw new CnError("CN_ARG_INVALID", `no skills/ under ${toPosix(root)}; pass --plugin-root`, 2);
+  const ix = buildIndex(root);
+  const tokens = indexTokens(ix);
+  const text = renderIndex(ix);
+  const notes = [
+    ix.problems.length
+      ? `\nPROBLEMS (${ix.problems.length}):\n${ix.problems.map((x) => `  - ${x}`).join("\n")}`
+      : "",
+    tokens > INDEX_TOKEN_BUDGET ? `\nOVER BUDGET: ~${tokens} tokens > ${INDEX_TOKEN_BUDGET}` : "",
+  ].join("");
+  return ok("capabilities", `${text}${notes}`, { index: ix, tokens, budget: INDEX_TOKEN_BUDGET });
 }

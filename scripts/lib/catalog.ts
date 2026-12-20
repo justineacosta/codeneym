@@ -28,3 +28,34 @@ export const AGENTS = [
   "verifier",
   "researcher",
 ];
+
+// ---- Stage 3.1 orchestration (docs/orchestration/ORCHESTRATION_PROJECT_STRUCTURE.md) ----------
+export const PLAYBOOKS = [
+  "investigate",
+  "feature",
+  "bug-fix",
+  "refactor",
+  "performance",
+  "prototype",
+  "multi-phase",
+  "harden",
+  "decision",
+  "ship",
+  "autonomous-run",
+  "pickup",
+  "skill-dev",
+];
+export const MODULES = [
+  "levels",
+  "routing",
+  "decompose",
+  "delegate",
+  "worker",
+  "parallel",
+  "integrate",
+  "verify",
+  "recover",
+  "approvals",
+  "report",
+];
+export const PRINCIPLES = ["change", "design", "verification", "delegation", "meta"];

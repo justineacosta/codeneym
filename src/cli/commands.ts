@@ -41,7 +41,7 @@ import {
 } from "../lib/workspace.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
 import { dataDir, ok, project, type Result, requireWork, sessionId, workId } from "./common.ts";
-import { checkBar, journal, run, task, verdict } from "./orchestration.ts";
+import { capabilities, checkBar, journal, run, task, verdict } from "./orchestration.ts";
 
 export type { Result };
 export { project, sessionId };
@@ -530,6 +530,7 @@ export const COMMANDS: Record<string, (p: Parsed) => Result> = {
   journal,
   verdict,
   "check-bar": checkBar,
+  capabilities,
 };
 
 export function helpText(): string {
@@ -569,6 +570,7 @@ Orchestration (Stage 3.1):
   verdict add --work <id> --kind review|interrogate|arena --result approve|changes|reject --base <ref> [--head <ref>] [--task T<n>] [--by <who>]
   verdict check --work <id> --base <ref> [--head <ref>] [--kind <k>] [--task T<n>]
   check-bar --base <ref> [--head <ref>]
+  capabilities [--plugin-root <dir>]   (routing index built from skill, agent, playbook and module frontmatter)
 
 Common: --project <dir> (default: git root of the current directory), --json
 Exit codes: 0 ok · 1 not found/empty · 2 usage or environment · 3 invalid git range · 4 no ledger · 5 doctor problems · 6 invalid config · 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract, result or autonomy file`;
