@@ -41,6 +41,7 @@ var ERROR_CODES = {
   CN_AUTONOMY_INVALID: "The autonomy contract is invalid.",
   CN_AUTONOMY_NOT_SET: "No autonomy contract is set for this run.",
   CN_VERDICT_STALE: "No approving verdict matches the current diff.",
+  CN_POLICY_DISABLED: "The project config (.codeneym/config.json orchestration section) switches this off.",
   CN_BAR_LOWERED: "The diff adds skips or suppressions, or deletes tests.",
   CN_INTERNAL: "Unexpected internal error."
 };
@@ -126,6 +127,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 var ENFORCEMENT_LEVELS = ["off", "advise", "enforce"];
 var TRACKS = ["quick", "standard", "full"];
+var MAX_PARALLEL = 4;
 var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
@@ -136,7 +138,8 @@ function defaultConfig() {
     tracks: { minimum: [] },
     paths: { specs: "docs/specs", plans: "docs/plans", adr: "docs/adr" },
     guard: { protectedBranches: ["main", "master", "release/*"], destructive: "ask", protectedPaths: [] },
-    stopGate: { maxBlocks: 2 }
+    stopGate: { maxBlocks: 2 },
+    orchestration: { maxParallel: MAX_PARALLEL, arena: "ask", autonomy: "ask" }
   };
 }
 var TOP_KEYS = /* @__PURE__ */ new Set([
@@ -148,7 +151,8 @@ var TOP_KEYS = /* @__PURE__ */ new Set([
   "tracks",
   "paths",
   "guard",
-  "stopGate"
+  "stopGate",
+  "orchestration"
 ]);
 var NOOP_COMMAND_RE = /^(true|:|echo(\s.*)?|exit(\s+0)?|cd(\s.*)?|rem(\s.*)?|Write-(Host|Output)(\s.*)?|\$true)$/i;
 var BROAD_GLOB_RE = /^(\*|\*\*|\*\*\/\*|\*\*\/\*\*|\*\*\/\*\.\*|\*\.\*|\/|\.\/?)$/;
@@ -278,6 +282,24 @@ function validateConfig(raw) {
         if (Number.isInteger(mb) && mb >= 1 && mb <= 3)
           cfg.stopGate.maxBlocks = mb;
         else errors.push("stopGate.maxBlocks must be an integer from 1 to 3");
+      }
+    }
+  }
+  if (raw.orchestration !== void 0) {
+    if (!isObj(raw.orchestration)) errors.push(`"orchestration" must be an object`);
+    else {
+      const o = raw.orchestration;
+      checkKeys(o, ["maxParallel", "arena", "autonomy"], "orchestration", errors);
+      if (o.maxParallel !== void 0) {
+        if (Number.isInteger(o.maxParallel) && o.maxParallel >= 1 && o.maxParallel <= MAX_PARALLEL)
+          cfg.orchestration.maxParallel = o.maxParallel;
+        else errors.push(`orchestration.maxParallel must be an integer from 1 to ${MAX_PARALLEL}`);
+      }
+      for (const k of ["arena", "autonomy"]) {
+        const v = o[k];
+        if (v === void 0) continue;
+        if (v === "ask" || v === "off") cfg.orchestration[k] = v;
+        else errors.push(`orchestration.${k} must be "ask" or "off"`);
       }
     }
   }
@@ -1853,6 +1875,8 @@ function autonomy(p, root) {
   }
   if (!r.autonomy) throw new CnError("CN_AUTONOMY_NOT_SET", id, 1);
   if (sub === "arm") {
+    if (loadProjectConfig(root).config.orchestration.autonomy === "off")
+      throw new CnError("CN_POLICY_DISABLED", "orchestration.autonomy is off", 8);
     updateRun(root, id, (x) => {
       x.autonomy.armed = true;
       x.autonomy.armedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -2136,6 +2160,13 @@ function taskDispatch(p, root, work, r) {
   if (attempt > MAX_ATTEMPTS)
     throw new CnError("CN_TASK_ATTEMPTS", `${id} used ${t.attempt} of ${MAX_ATTEMPTS}`, 8);
   const running = Object.entries(r.tasks).filter(([k, x]) => k !== id && x.status === "IN_PROGRESS");
+  const maxParallel = loadProjectConfig(root).config.orchestration.maxParallel;
+  if (running.length >= maxParallel)
+    throw new CnError(
+      "CN_TASK_SERIAL",
+      `project limit orchestration.maxParallel = ${maxParallel}; in progress: ${running.map(([k]) => k).join(", ")}`,
+      8
+    );
   if (running.length) {
     if (!r.throughput?.allowed)
       throw new CnError("CN_TASK_SERIAL", `in progress: ${running.map(([k]) => k).join(", ")}`, 8);
@@ -2393,6 +2424,8 @@ function verdict(p) {
     const kind = req(p, "kind");
     if (!VERDICT_KINDS.includes(kind))
       throw new CnError("CN_ARG_INVALID", `--kind must be ${VERDICT_KINDS.join(", ")}`, 2);
+    if (kind === "arena" && loadProjectConfig(root).config.orchestration.arena === "off")
+      throw new CnError("CN_POLICY_DISABLED", "orchestration.arena is off", 8);
     const result = req(p, "result");
     if (!VERDICT_RESULTS.includes(result))
       throw new CnError("CN_ARG_INVALID", `--result must be ${VERDICT_RESULTS.join(", ")}`, 2);

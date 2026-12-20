@@ -31,7 +31,8 @@ Schema is `plugins/codeneym/schemas/config.schema.json` in this repository.
   "tracks": { "minimum": [{ "paths": ["src/billing/**"], "track": "full" }] },
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "adr": "docs/adr" },
   "guard": { "protectedBranches": ["production"], "destructive": "deny", "protectedPaths": ["infra/prod/**"] },
-  "stopGate": { "maxBlocks": 2 }
+  "stopGate": { "maxBlocks": 2 },
+  "orchestration": { "maxParallel": 2, "arena": "ask", "autonomy": "ask" }
 }
 ```
 
@@ -46,6 +47,9 @@ Schema is `plugins/codeneym/schemas/config.schema.json` in this repository.
 | `guard.destructive` | `ask` or `deny` for risky commands | stricter of this and the user's option |
 | `guard.protectedPaths` | Extra globs codeneym-guard asks about before edits | |
 | `stopGate.maxBlocks` | In enforce mode, blocks per change before falling back to a note | 1–3 |
+| `orchestration.maxParallel` | Most orchestration tasks in progress at once ([orchestration guide](orchestration.md)) | 1–4 (default 4) |
+| `orchestration.arena` | `off` makes `/codeneym:arena` refuse | `ask` (default) or `off` |
+| `orchestration.autonomy` | `off` makes `/codeneym:autopilot` unable to arm a run | `ask` (default) or `off` |
 
 An invalid file isn't fatal: invalid parts fall back to defaults, and the session digest and
 `doctor` warn you.

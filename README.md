@@ -5,7 +5,7 @@ with two plugins:
 
 | Plugin | What it adds |
 |---|---|
-| [`codeneym`](plugins/codeneym/README.md) | 17 skills (12 lifecycle skills Claude uses when relevant, 5 commands), 6 agents, 4 hooks that record whether code changes were verified, a review-lenses workflow and a helper CLI |
+| [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses when relevant, including the `orchestrate` coordinator, and 9 commands), 7 agents, 13 orchestration playbooks, 4 hooks that record whether code changes were verified, a review-lenses workflow and a helper CLI |
 | [`codeneym-guard`](plugins/codeneym-guard/README.md) (optional) | Hooks that ask or block before destructive shell commands, secrets in written files and protected-file edits |
 
 **Why:** Claude Code is fast; codeneym makes "done" mean *verified*. It scales process to risk
@@ -33,7 +33,8 @@ it and gets it reviewed.
 ## Documentation
 
 - [Getting started](docs/user/getting-started.md) · [Tracks](docs/user/tracks.md) ·
-  [Workflow guide](docs/user/workflows.md) · [Command, skill and agent reference](docs/user/commands.md)
+  [Workflow guide](docs/user/workflows.md) · [Orchestration](docs/user/orchestration.md) ·
+  [Command, skill and agent reference](docs/user/commands.md)
 - [Hooks and automation](docs/user/hooks.md) · [Guard](docs/user/guard.md) ·
   [Configuration](docs/user/configuration.md) · [CLI](docs/user/cli.md) ·
   [Integrations (MCP, GitHub)](docs/user/integrations.md) · [Troubleshooting](docs/user/troubleshooting.md)

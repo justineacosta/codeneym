@@ -83,6 +83,7 @@ import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join2 } from "node:path";
 var ENFORCEMENT_LEVELS = ["off", "advise", "enforce"];
 var TRACKS = ["quick", "standard", "full"];
+var MAX_PARALLEL = 4;
 var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
@@ -93,7 +94,8 @@ function defaultConfig() {
     tracks: { minimum: [] },
     paths: { specs: "docs/specs", plans: "docs/plans", adr: "docs/adr" },
     guard: { protectedBranches: ["main", "master", "release/*"], destructive: "ask", protectedPaths: [] },
-    stopGate: { maxBlocks: 2 }
+    stopGate: { maxBlocks: 2 },
+    orchestration: { maxParallel: MAX_PARALLEL, arena: "ask", autonomy: "ask" }
   };
 }
 var TOP_KEYS = /* @__PURE__ */ new Set([
@@ -105,7 +107,8 @@ var TOP_KEYS = /* @__PURE__ */ new Set([
   "tracks",
   "paths",
   "guard",
-  "stopGate"
+  "stopGate",
+  "orchestration"
 ]);
 var NOOP_COMMAND_RE = /^(true|:|echo(\s.*)?|exit(\s+0)?|cd(\s.*)?|rem(\s.*)?|Write-(Host|Output)(\s.*)?|\$true)$/i;
 var BROAD_GLOB_RE = /^(\*|\*\*|\*\*\/\*|\*\*\/\*\*|\*\*\/\*\.\*|\*\.\*|\/|\.\/?)$/;
@@ -235,6 +238,24 @@ function validateConfig(raw) {
         if (Number.isInteger(mb) && mb >= 1 && mb <= 3)
           cfg.stopGate.maxBlocks = mb;
         else errors.push("stopGate.maxBlocks must be an integer from 1 to 3");
+      }
+    }
+  }
+  if (raw.orchestration !== void 0) {
+    if (!isObj(raw.orchestration)) errors.push(`"orchestration" must be an object`);
+    else {
+      const o = raw.orchestration;
+      checkKeys(o, ["maxParallel", "arena", "autonomy"], "orchestration", errors);
+      if (o.maxParallel !== void 0) {
+        if (Number.isInteger(o.maxParallel) && o.maxParallel >= 1 && o.maxParallel <= MAX_PARALLEL)
+          cfg.orchestration.maxParallel = o.maxParallel;
+        else errors.push(`orchestration.maxParallel must be an integer from 1 to ${MAX_PARALLEL}`);
+      }
+      for (const k of ["arena", "autonomy"]) {
+        const v = o[k];
+        if (v === void 0) continue;
+        if (v === "ask" || v === "off") cfg.orchestration[k] = v;
+        else errors.push(`orchestration.${k} must be "ask" or "off"`);
       }
     }
   }

@@ -65,6 +65,18 @@
 | CAP-49 | Cross-platform builds and tests | esbuild + CI matrix | DEV | BLD, CI | F-19 | — |
 | CAP-50 | Release automation | Changesets + release script + GitHub Releases | DEV | CI | F-04 | Manual release |
 | CAP-51 | Telemetry to a backend | — | Not offered (non-goal) | — | F-36 | Local opt-in logs |
+| CAP-52 | Task routing (level, playbook) — Stage 3.1 | `orchestrate` skill + generated capability index (`cli capabilities`) | NP + SCR | SK-orchestrate, CLI | orchestration design | Single skills chosen by Claude's own matching |
+| CAP-53 | Playbooks — Stage 3.1 | `playbooks/*.md` read on demand | NP (content) | PB-* | orchestration design | Skills used one at a time |
+| CAP-54 | Task contracts and status — Stage 3.1 | `cli task` + templates + `task.schema.json` | SCR | CLI | orchestration design | Stage 3 briefs (`cli brief`) |
+| CAP-55 | Parallel work with conflict prevention — Stage 3.1 | `parallel.md` + CLI ownership check + host worktree isolation | NP + SCR + HC | CLI, host worktrees | worktree base: host setting `worktree.baseRef` | Serial dispatch |
+| CAP-56 | Arena — Stage 3.1 | `arena` command skill | NP | SK-arena | orchestration design | Prototype playbook |
+| CAP-57 | Interrogation — Stage 3.1 | `interrogate` command skill + `codeneym:interrogator` | NP | SK-interrogate, AG-interrogator | orchestration design | Reviewer agent |
+| CAP-58 | Evidence-bound VERIFIED + patch-id verdicts — Stage 3.1 | CLI `task set-status`, `verdict` | SCR | CLI, ledger | `git patch-id --stable` | Ledger evidence only |
+| CAP-59 | Controlled autonomy — Stage 3.1 | `autopilot` + run autonomy contract + host `/loop` | NP + SCR + HC | SK-autopilot, CLI | `/loop` runs model-invocable skills only | Manual `orchestrate continue` |
+| CAP-60 | Session pickup / safe pause — Stage 3.1 | `pickup` + run/journal + digest active-run line | NP + SCR | SK-pickup, CLI, HK-1 | orchestration design | `status` + manual resume |
+| CAP-61 | Orchestration journal (audit) — Stage 3.1 | CLI `journal` (append-only, redacted) | SCR | CLI | orchestration design | — |
+| CAP-62 | Shared principles library — Stage 3.1 | `principles/*.md` | NP (content) | PR-* | orchestration design | — |
+| CAP-63 | Bar-not-lowered check — Stage 3.1 | CLI `check-bar` | SCR | CLI | orchestration design | Review |
 
 ## 2. Counts by class
 

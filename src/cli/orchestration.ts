@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { scanDiff } from "../lib/bar-check.ts";
 import { buildIndex, INDEX_TOKEN_BUDGET, indexTokens, renderIndex } from "../lib/capabilities.ts";
+import { loadProjectConfig } from "../lib/config.ts";
 import { CnError } from "../lib/errors.ts";
 import { writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef } from "../lib/git.ts";
@@ -372,6 +373,8 @@ function autonomy(p: Parsed, root: string): Result {
   }
   if (!r.autonomy) throw new CnError("CN_AUTONOMY_NOT_SET", id, 1);
   if (sub === "arm") {
+    if (loadProjectConfig(root).config.orchestration.autonomy === "off")
+      throw new CnError("CN_POLICY_DISABLED", "orchestration.autonomy is off", 8);
     updateRun(root, id, (x) => {
       x.autonomy!.armed = true;
       x.autonomy!.armedAt = new Date().toISOString();
@@ -692,6 +695,13 @@ function taskDispatch(p: Parsed, root: string, work: string, r: RunState): Resul
   if (attempt > MAX_ATTEMPTS)
     throw new CnError("CN_TASK_ATTEMPTS", `${id} used ${t.attempt} of ${MAX_ATTEMPTS}`, 8);
   const running = Object.entries(r.tasks).filter(([k, x]) => k !== id && x.status === "IN_PROGRESS");
+  const maxParallel = loadProjectConfig(root).config.orchestration.maxParallel;
+  if (running.length >= maxParallel)
+    throw new CnError(
+      "CN_TASK_SERIAL",
+      `project limit orchestration.maxParallel = ${maxParallel}; in progress: ${running.map(([k]) => k).join(", ")}`,
+      8,
+    );
   if (running.length) {
     if (!r.throughput?.allowed)
       throw new CnError("CN_TASK_SERIAL", `in progress: ${running.map(([k]) => k).join(", ")}`, 8);
@@ -967,6 +977,8 @@ export function verdict(p: Parsed): Result {
     const kind = req(p, "kind") as Verdict["kind"];
     if (!VERDICT_KINDS.includes(kind))
       throw new CnError("CN_ARG_INVALID", `--kind must be ${VERDICT_KINDS.join(", ")}`, 2);
+    if (kind === "arena" && loadProjectConfig(root).config.orchestration.arena === "off")
+      throw new CnError("CN_POLICY_DISABLED", "orchestration.arena is off", 8);
     const result = req(p, "result") as Verdict["result"];
     if (!VERDICT_RESULTS.includes(result))
       throw new CnError("CN_ARG_INVALID", `--result must be ${VERDICT_RESULTS.join(", ")}`, 2);

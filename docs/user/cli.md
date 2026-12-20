@@ -28,6 +28,36 @@ same way. If `--session` is missing, or still reads `${CLAUDE_SESSION_ID}`, the 
 | `doctor [--data-dir <dir>] [--session <id>]` | Health checks | 0 healthy · 5 problems |
 | `config validate` | Validate `.codeneym/config.json` | 0 · 6 invalid |
 
+## Orchestration commands (0.4.0)
+
+Used by the `orchestrate` skill and its playbooks ([orchestration guide](orchestration.md)). Exit
+codes: 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract,
+result or autonomy file.
+
+| Command | Purpose | Exit codes |
+|---|---|---|
+| `run init --work <id> --level 0-4 --playbook <name> [--goal <text>]` | Start (or reuse) the run for a work item | 0 · 1 no work item · 2 bad level |
+| `run show [--work <id>]` | Level, playbook chain, task statuses, ready tasks, last checkpoint, autonomy | 0 · 1 no active run |
+| `run checkpoint --work <id> --note <text> [--next <text>]` | Record a checkpoint with all statuses | 0 |
+| `run throughput --work <id> --blocking <t> --streams <n> --shared <none\|resolved: …> --worth yes\|no` | Record the throughput checkpoint; parallel dispatch is allowed only when it passes | 0 |
+| `run handoff --work <id> --playbook <name> [--reason <text>]` | Hand off to the next playbook; a repeat needs a reason | 0 · 8 repeat without reason |
+| `run decline --work <id> --action <text>` | Record an action you declined; later contracts list it | 0 |
+| `run autonomy validate\|set --file <json> [--work <id>]` | Validate or store an autonomy contract (stored unarmed) | 0 · 9 invalid |
+| `run autonomy arm\|disarm\|show --work <id>` | Arm after your yes, disarm, show | 0 · 1 no contract · 8 switched off by config |
+| `run autonomy tick --work <id> --outcome pass\|fail\|done` | Count an iteration; prints STOP at a limit | 0 |
+| `task new --work <id> --id T<n> --title <t> [--owner] [--depends] [--files] [--isolation] [--skills] [--objective] [--verify]` | Write a task contract | 0 · 8 unknown dependency or cycle |
+| `task import --work <id> --plan <path>` | Contracts from a plan's `### Task <n>` sections (`Files:`, `Depends on:`, `Owner:`, `Verify:`) | 0 · 2 plan missing or malformed |
+| `task validate --work <id> [--id T<n>]` | Check contracts (fields, sections, placeholders, dependencies) | 0 · 9 invalid |
+| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | Mark IN_PROGRESS; refuses duplicates, unmet dependencies, overlapping files, parallel work without a checkpoint or worktree, the project's `maxParallel`, a fourth attempt | 0 · 8 refused |
+| `task collect --work <id> --id T<n>` | Read the result file; reports files changed outside `files_owned` | 0 · 1 no result · 9 invalid result |
+| `task set-status --work <id> --id T<n> --status <S> [--reason] [--data-dir] [--session]` | Change status; VERIFIED needs ledger evidence (and at L3+ an approving verdict by someone other than the owner) | 0 · 8 refused |
+| `task graph\|conflicts --work <id>` | Dependency order and ready tasks; file ownership overlaps | 0 · 8 cycle |
+| `journal add\|show --work <id> …` | Append to or read `journal.md` | 0 |
+| `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | Record a verdict bound to the diff's `git patch-id` | 0 · 1 empty diff · 8 arena switched off |
+| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | Is there an approving verdict for exactly this diff? | 0 current · 7 stale |
+| `check-bar --base <ref> [--head <ref>]` | Flag new skipped tests, suppressions, deleted tests, fewer assertions | 0 clean · 7 findings |
+| `capabilities [--plugin-root <dir>]` | The routing index built from skill, agent, playbook and module files | 0 |
+
 Common flags: `--project <dir>` (default: the git root of the current directory) and `--json`
 (machine-readable output with a `schema` field such as `codeneym.status/1`).
 

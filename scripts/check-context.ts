@@ -58,6 +58,34 @@ writeFileSync(
     updatedAt: "z",
   }),
 );
+// Worst-case orchestration run: every status present, long playbook name, autonomy armed.
+writeFileSync(
+  join(project, ".codeneym", "run", "w", "run.json"),
+  JSON.stringify({
+    schema: "codeneym.run/1",
+    work: "w",
+    level: 4,
+    playbook: "p".repeat(60),
+    chain: [],
+    goal: "g",
+    tasks: Object.fromEntries(
+      [
+        "NOT_STARTED",
+        "IN_PROGRESS",
+        "BLOCKED",
+        "FAILED",
+        "IMPLEMENTED_NOT_VERIFIED",
+        "VERIFIED",
+        "DEFERRED",
+      ].flatMap((s, i) =>
+        [0, 1].map((j) => [`T${i * 10 + j + 100}`, { status: s, depends_on: [], files_owned: [] }]),
+      ),
+    ),
+    checkpoints: [],
+    autonomy: { armed: true },
+    verdicts: [],
+  }),
+);
 const digest = buildDigest(
   makeContext({ cwd: project, session_id: "x" }, "check", { CLAUDE_PROJECT_DIR: project }),
   "3 code edit(s) since the last passing check",

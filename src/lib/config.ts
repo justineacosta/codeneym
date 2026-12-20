@@ -22,7 +22,11 @@ export interface ProjectConfig {
   paths: { specs: string; plans: string; adr: string };
   guard: { protectedBranches: string[]; destructive: GuardDecision; protectedPaths: string[] };
   stopGate: { maxBlocks: number };
+  orchestration: { maxParallel: number; arena: "ask" | "off"; autonomy: "ask" | "off" };
 }
+
+/** Upper bound for parallel writers; a project can only lower it (tighten-only). */
+export const MAX_PARALLEL = 4;
 
 export const DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 
@@ -36,6 +40,7 @@ export function defaultConfig(): ProjectConfig {
     paths: { specs: "docs/specs", plans: "docs/plans", adr: "docs/adr" },
     guard: { protectedBranches: ["main", "master", "release/*"], destructive: "ask", protectedPaths: [] },
     stopGate: { maxBlocks: 2 },
+    orchestration: { maxParallel: MAX_PARALLEL, arena: "ask", autonomy: "ask" },
   };
 }
 
@@ -49,6 +54,7 @@ const TOP_KEYS = new Set([
   "paths",
   "guard",
   "stopGate",
+  "orchestration",
 ]);
 const NOOP_COMMAND_RE =
   /^(true|:|echo(\s.*)?|exit(\s+0)?|cd(\s.*)?|rem(\s.*)?|Write-(Host|Output)(\s.*)?|\$true)$/i;
@@ -204,6 +210,28 @@ export function validateConfig(raw: unknown): ValidationResult {
         if (Number.isInteger(mb) && (mb as number) >= 1 && (mb as number) <= 3)
           cfg.stopGate.maxBlocks = mb as number;
         else errors.push("stopGate.maxBlocks must be an integer from 1 to 3");
+      }
+    }
+  }
+  if (raw.orchestration !== undefined) {
+    if (!isObj(raw.orchestration)) errors.push(`"orchestration" must be an object`);
+    else {
+      const o = raw.orchestration;
+      checkKeys(o, ["maxParallel", "arena", "autonomy"], "orchestration", errors);
+      if (o.maxParallel !== undefined) {
+        if (
+          Number.isInteger(o.maxParallel) &&
+          (o.maxParallel as number) >= 1 &&
+          (o.maxParallel as number) <= MAX_PARALLEL
+        )
+          cfg.orchestration.maxParallel = o.maxParallel as number;
+        else errors.push(`orchestration.maxParallel must be an integer from 1 to ${MAX_PARALLEL}`);
+      }
+      for (const k of ["arena", "autonomy"] as const) {
+        const v = o[k];
+        if (v === undefined) continue;
+        if (v === "ask" || v === "off") cfg.orchestration[k] = v;
+        else errors.push(`orchestration.${k} must be "ask" or "off"`);
       }
     }
   }

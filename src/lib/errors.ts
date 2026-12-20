@@ -38,6 +38,7 @@ export const ERROR_CODES = {
   CN_AUTONOMY_INVALID: "The autonomy contract is invalid.",
   CN_AUTONOMY_NOT_SET: "No autonomy contract is set for this run.",
   CN_VERDICT_STALE: "No approving verdict matches the current diff.",
+  CN_POLICY_DISABLED: "The project config (.codeneym/config.json orchestration section) switches this off.",
   CN_BAR_LOWERED: "The diff adds skips or suppressions, or deletes tests.",
   CN_INTERNAL: "Unexpected internal error.",
 } as const;

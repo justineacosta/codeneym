@@ -223,3 +223,20 @@ Corrections made during implementation, each traceable to evidence. Details and 
 | D-06 | Dev tooling (TECH_STACK §2.5, §2.8) | No Ajv, `yaml` or markdownlint: frontmatter parsed by a small dev-only parser; schema/validator agreement tested structurally | approved dependency list for Stage 3 |
 | D-07 | `engines` (CAP-02) | `engines` is advisory for local-folder installs (warning, still loads); remote enforcement untested | spike (g), DELTAS.md |
 | D-14 | Release management (TECH_STACK §2.14, CAP-50) | Changesets dropped: it versions npm packages and codeneym plugins have no `package.json` by design. Manual per-plugin versions and changelogs | design rule PROJECT_STRUCTURE §3 |
+
+## Stage 3.1 implementation deviations (2026-12-20)
+
+Deviations from the approved orchestration design ([../orchestration/](../orchestration/README.md)),
+each with its reason. Details: [../orchestration/STAGE_3_1_COMPLETION_REPORT.md](../orchestration/STAGE_3_1_COMPLETION_REPORT.md).
+
+| ID | Affects | Deviation | Reason |
+|---|---|---|---|
+| O-D1 | D-06, PROJECT_STRUCTURE | The frontmatter parser moved from `scripts/lib` to `src/lib` (re-exported for scripts) and now ships inside `dist/cli.mjs` | the CLI parses task contracts and playbook frontmatter at runtime |
+| O-D2 | Roadmap O3/O4 | O3 (content) and O4 (skills) share one commit | playbooks name the new command skills, so neither half passes `pnpm check` alone |
+| O-D3 | INTEGRATION_MATRIX (config) | Config `orchestration` adds `autonomy: ask\|off` next to `maxParallel` and `arena` | lets a team switch autopilot off; tighten-only like the rest |
+| O-D4 | ROUTING §2 | Capability index budget set to 2,000 tokens (design estimate ~1,500); model-invocable skills appear by name only because their descriptions are already in Claude's skill listing | measured size with 13 playbooks and full trigger lists |
+| O-D5 | `src/lib/redact.ts` (Stage 3) | Bare secret-looking names (`TOKEN=`, `API_KEY=`, `PASSWORD=`) are now redacted; before, a prefix was required | found by a journal redaction test |
+| O-D6 | ENGINEERING_PRINCIPLES §2 | "Author is not verifier" is checked on the approving verdict's `by` field against the task's `owner` | verdict records are the CLI's only record of who reviewed |
+| O-D7 | TASK_CONTRACTS §6, PARALLEL §5 | `run conflicts` is `task conflicts`; `run verdict add/check` is top-level `verdict add/check` | groups commands by the object they act on |
+| O-D8 | Roadmap O6 | The orchestrate fires/quiet/behaviour eval cases were generated in O4 | `check-skills` requires them for every model-invocable skill |
+| O-D9 | SECURITY §4.2 | Declines are recorded with `run decline` and copied into later contracts' `approval_required` | the design named the `declined` list but no command |

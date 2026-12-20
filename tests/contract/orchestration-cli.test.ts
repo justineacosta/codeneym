@@ -454,3 +454,51 @@ describe("capabilities", () => {
     );
   });
 });
+
+describe("project policy (config orchestration section)", () => {
+  it("maxParallel, arena and autonomy limits are enforced by the CLI", () => {
+    writeFileSync(
+      join(repo, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, orchestration: { maxParallel: 2, arena: "off", autonomy: "off" } }),
+    );
+    // feat has T3 and T6 in progress already: a third parallel task hits the limit.
+    assert.equal(
+      cli([
+        "task",
+        "new",
+        ...W,
+        "--id",
+        "T8",
+        "--title",
+        "T8",
+        "--files",
+        "src/v/**",
+        "--isolation",
+        "worktree",
+      ]).code,
+      0,
+    );
+    fill("T8");
+    const limit = cli(["task", "dispatch", ...W, "--id", "T8"]);
+    assert.equal(limit.code, 8);
+    assert.match(limit.err, /orchestration\.maxParallel = 2/);
+    const arm = cli(["run", "autonomy", "arm", ...W]);
+    assert.equal(arm.code, 8);
+    assert.match(arm.err, /^CN_POLICY_DISABLED/);
+    writeFileSync(join(repo, "src", "use.ts"), "export const u = 3;\n");
+    const arena = cli([
+      "verdict",
+      "add",
+      "--work",
+      "imp",
+      "--kind",
+      "arena",
+      "--result",
+      "approve",
+      "--base",
+      "HEAD",
+    ]);
+    assert.equal(arena.code, 8);
+    assert.match(arena.err, /orchestration\.arena is off/);
+  });
+});

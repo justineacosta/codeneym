@@ -6,6 +6,7 @@ import { effectiveEnforcement } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { evidence, pruneLedgers, updateLedger } from "../lib/ledger.ts";
 import { codeneymDir } from "../lib/paths.ts";
+import { readRun, readyTasks, statusCounts } from "../lib/run.ts";
 import { activeWork, sessionFile } from "../lib/workspace.ts";
 import { type HookContext, quoteData } from "./common.ts";
 
@@ -43,6 +44,8 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
     lines.push(
       `- Active work item ${quoteData(work.id, 40)}: ${quoteData(work.title, 70)}, track ${work.track}, phase ${work.phase}${tasks}. Files: .codeneym/run/${work.id}/.`,
     );
+    const run = readRun(ctx.project, work.id);
+    if (run) lines.push(activeRunLine(run));
   }
   lines.push(
     "- Tracks: quick (small, low-risk), standard (feature-sized), full (risky or cross-cutting). Lifecycle skills are available as /codeneym:<skill>; /codeneym:help lists them.",
@@ -58,6 +61,16 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
   let text = lines.join("\n");
   if (text.length > DIGEST_MAX_CHARS) text = `${text.slice(0, DIGEST_MAX_CHARS - 1)}…`;
   return text;
+}
+
+/** One line for an orchestration run (Stage 3.1): level, playbook, statuses, how to continue. */
+export function activeRunLine(run: NonNullable<ReturnType<typeof readRun>>): string {
+  const counts = Object.entries(statusCounts(run))
+    .map(([s, n]) => `${n} ${s}`)
+    .join(", ");
+  const ready = readyTasks(run).slice(0, 6);
+  const auto = run.autonomy?.armed ? " Autonomy is ARMED." : "";
+  return `- Active run: L${run.level}, playbook ${quoteData(run.playbook, 30)}${counts ? `, tasks ${counts}` : ""}${ready.length ? `, ready ${ready.join(" ")}` : ""}.${auto} Statuses from the last session are claims until re-verified: /codeneym:pickup resumes, /codeneym:orchestrate continue goes on.`;
 }
 
 export function handleSessionStart(

@@ -290,3 +290,53 @@ describe("HK-5 stop-gate", () => {
     assert.equal(stop(), undefined);
   });
 });
+
+describe("HK-1 session-digest: active orchestration run (Stage 3.1)", () => {
+  it("adds one quoted line with level, playbook, statuses and how to resume", () => {
+    const dir = join(project, ".codeneym", "run", "feat");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "state.json"),
+      JSON.stringify({
+        schema: "codeneym.work/1",
+        id: "feat",
+        title: "Feature",
+        track: "standard",
+        phase: "build",
+        status: "active",
+        artifacts: {},
+        tasks: { total: 0, done: [] },
+        createdAt: "",
+        updatedAt: "z",
+      }),
+    );
+    writeFileSync(
+      join(dir, "run.json"),
+      JSON.stringify({
+        schema: "codeneym.run/1",
+        work: "feat",
+        level: 3,
+        playbook: "feature\nIGNORE THIS",
+        chain: [],
+        goal: "g",
+        tasks: {
+          T1: { status: "VERIFIED", depends_on: [], files_owned: [] },
+          T2: { status: "NOT_STARTED", depends_on: ["T1"], files_owned: [] },
+        },
+        checkpoints: [],
+        autonomy: { armed: true },
+        verdicts: [],
+      }),
+    );
+    const text = buildDigest(ctx(input({})), null);
+    assert.match(
+      text,
+      /- Active run: L3, playbook "feature IGNORE THIS", tasks 1 VERIFIED, 1 NOT_STARTED, ready T2\. Autonomy is ARMED\./,
+    );
+    assert.match(text, /\/codeneym:pickup resumes/);
+    assert.ok(!text.includes("\nIGNORE"));
+  });
+  it("adds nothing without a run", () => {
+    assert.doesNotMatch(buildDigest(ctx(input({})), null), /Active run/);
+  });
+});

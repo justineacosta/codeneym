@@ -83,6 +83,7 @@ import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join2 } from "node:path";
 var ENFORCEMENT_LEVELS = ["off", "advise", "enforce"];
 var TRACKS = ["quick", "standard", "full"];
+var MAX_PARALLEL = 4;
 var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
@@ -93,7 +94,8 @@ function defaultConfig() {
     tracks: { minimum: [] },
     paths: { specs: "docs/specs", plans: "docs/plans", adr: "docs/adr" },
     guard: { protectedBranches: ["main", "master", "release/*"], destructive: "ask", protectedPaths: [] },
-    stopGate: { maxBlocks: 2 }
+    stopGate: { maxBlocks: 2 },
+    orchestration: { maxParallel: MAX_PARALLEL, arena: "ask", autonomy: "ask" }
   };
 }
 var TOP_KEYS = /* @__PURE__ */ new Set([
@@ -105,7 +107,8 @@ var TOP_KEYS = /* @__PURE__ */ new Set([
   "tracks",
   "paths",
   "guard",
-  "stopGate"
+  "stopGate",
+  "orchestration"
 ]);
 var NOOP_COMMAND_RE = /^(true|:|echo(\s.*)?|exit(\s+0)?|cd(\s.*)?|rem(\s.*)?|Write-(Host|Output)(\s.*)?|\$true)$/i;
 var BROAD_GLOB_RE = /^(\*|\*\*|\*\*\/\*|\*\*\/\*\*|\*\*\/\*\.\*|\*\.\*|\/|\.\/?)$/;
@@ -235,6 +238,24 @@ function validateConfig(raw) {
         if (Number.isInteger(mb) && mb >= 1 && mb <= 3)
           cfg.stopGate.maxBlocks = mb;
         else errors.push("stopGate.maxBlocks must be an integer from 1 to 3");
+      }
+    }
+  }
+  if (raw.orchestration !== void 0) {
+    if (!isObj(raw.orchestration)) errors.push(`"orchestration" must be an object`);
+    else {
+      const o = raw.orchestration;
+      checkKeys(o, ["maxParallel", "arena", "autonomy"], "orchestration", errors);
+      if (o.maxParallel !== void 0) {
+        if (Number.isInteger(o.maxParallel) && o.maxParallel >= 1 && o.maxParallel <= MAX_PARALLEL)
+          cfg.orchestration.maxParallel = o.maxParallel;
+        else errors.push(`orchestration.maxParallel must be an integer from 1 to ${MAX_PARALLEL}`);
+      }
+      for (const k of ["arena", "autonomy"]) {
+        const v = o[k];
+        if (v === void 0) continue;
+        if (v === "ask" || v === "off") cfg.orchestration[k] = v;
+        else errors.push(`orchestration.${k} must be "ask" or "off"`);
       }
     }
   }
@@ -553,15 +574,51 @@ function pruneLedgers(dataDir, days, now = Date.now()) {
   return removed;
 }
 
+// src/lib/run.ts
+import { join as join6 } from "node:path";
+var RUN_SCHEMA = "codeneym.run/1";
+function runPath(projectDir2, workId) {
+  return join6(workDir(projectDir2, workId), "run.json");
+}
+function isRun(v) {
+  return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
+}
+function readRun(projectDir2, workId) {
+  const v = readJson(runPath(projectDir2, workId));
+  return isRun(v) ? v : void 0;
+}
+function idKey(id) {
+  return id.slice(1).split(".").map((n) => Number(n));
+}
+function compareIds(a, b) {
+  const x = idKey(a);
+  const y = idKey(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? -1) - (y[i] ?? -1);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+function readyTasks(r) {
+  return Object.entries(r.tasks).filter(
+    ([, t]) => (t.status === "NOT_STARTED" || t.status === "FAILED") && t.depends_on.every((d) => r.tasks[d]?.status === "VERIFIED")
+  ).map(([id]) => id).sort(compareIds);
+}
+function statusCounts(r) {
+  const out = {};
+  for (const t of Object.values(r.tasks)) out[t.status] = (out[t.status] ?? 0) + 1;
+  return out;
+}
+
 // src/lib/workspace.ts
 import { existsSync as existsSync3, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join6 } from "node:path";
+import { join as join7 } from "node:path";
 var WORK_SCHEMA = "codeneym.work/1";
 function isWorkState(v) {
   return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
 }
 function readWork(projectDir2, id) {
-  const v = readJson(join6(workDir(projectDir2, id), "state.json"));
+  const v = readJson(join7(workDir(projectDir2, id), "state.json"));
   return isWorkState(v) ? v : void 0;
 }
 function listWork(projectDir2) {
@@ -577,7 +634,7 @@ function activeWork(projectDir2) {
   return listWork(projectDir2).find((w) => w.status === "active");
 }
 function sessionFile(projectDir2) {
-  return join6(runDir(projectDir2), ".session");
+  return join7(runDir(projectDir2), ".session");
 }
 
 // src/hooks/session-digest.ts
@@ -604,6 +661,8 @@ function buildDigest(ctx, ledgerSummary) {
     lines.push(
       `- Active work item ${quoteData(work.id, 40)}: ${quoteData(work.title, 70)}, track ${work.track}, phase ${work.phase}${tasks}. Files: .codeneym/run/${work.id}/.`
     );
+    const run = readRun(ctx.project, work.id);
+    if (run) lines.push(activeRunLine(run));
   }
   lines.push(
     "- Tracks: quick (small, low-risk), standard (feature-sized), full (risky or cross-cutting). Lifecycle skills are available as /codeneym:<skill>; /codeneym:help lists them."
@@ -617,6 +676,12 @@ function buildDigest(ctx, ledgerSummary) {
   let text = lines.join("\n");
   if (text.length > DIGEST_MAX_CHARS) text = `${text.slice(0, DIGEST_MAX_CHARS - 1)}…`;
   return text;
+}
+function activeRunLine(run) {
+  const counts = Object.entries(statusCounts(run)).map(([s, n]) => `${n} ${s}`).join(", ");
+  const ready = readyTasks(run).slice(0, 6);
+  const auto = run.autonomy?.armed ? " Autonomy is ARMED." : "";
+  return `- Active run: L${run.level}, playbook ${quoteData(run.playbook, 30)}${counts ? `, tasks ${counts}` : ""}${ready.length ? `, ready ${ready.join(" ")}` : ""}.${auto} Statuses from the last session are claims until re-verified: /codeneym:pickup resumes, /codeneym:orchestrate continue goes on.`;
 }
 function handleSessionStart(input, ctx) {
   let summary = null;

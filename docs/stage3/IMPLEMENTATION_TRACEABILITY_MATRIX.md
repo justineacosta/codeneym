@@ -73,6 +73,26 @@ requirement IDs PR-01..PR-13 from [STAGE_2_COMPLETION_REPORT.md](../architecture
 | CAP-50 | Release automation | manual checklist (`docs/contributing/releasing.md`), local tags | dev | — | — | IMPLEMENTED — NOT VERIFIED | Changesets dropped (D-14); no GitHub Release script |
 | CAP-51 | Telemetry | non-goal | — | S (no network code) | — | DEFERRED — APPROVED (non-goal) | — |
 
+## Stage 3.1 orchestration (CAP-52..CAP-63)
+
+Design: [../orchestration/](../orchestration/README.md). Statuses as of the O5 commit; the Stage 3.1
+completion report has the final ones after smoke and eval runs.
+
+| CAP | Capability | Mechanism (actual location) | Tests | Evidence | Status | Outstanding |
+|---|---|---|---|---|---|---|
+| CAP-52 | Task routing | `skills/orchestrate`, `orchestration/levels.md`, `routing.md`, `src/lib/capabilities.ts`, CLI `capabilities` | U (index fixtures), C, S (`check-capabilities`), E | index clean, ~1,979/2,000 tokens | IMPLEMENTED — NOT VERIFIED | routing evals |
+| CAP-53 | Playbooks | `playbooks/*.md` (13) | S (`check-playbooks`), E | anatomy, links and skill references checked | IMPLEMENTED — NOT VERIFIED | scenario evals |
+| CAP-54 | Task contracts and status | `src/lib/task.ts`, `run.ts`, CLI `task`, `run`; `schemas/task|run.schema.json`; templates | U, C, schema agreement | transitions, duplicate dispatch, cycles, attempts, collect scope check | VERIFIED | — |
+| CAP-55 | Parallel work with conflict prevention | CLI dispatch (throughput checkpoint, overlap, worktree, `maxParallel`), `orchestration/parallel.md` | U (overlap), C | refusals tested | VERIFIED (CLI rules) · IMPLEMENTED — NOT VERIFIED (live parallel agents) | live worktree run |
+| CAP-56 | Arena | `skills/arena`, `templates/arena-note.md`, CLI `verdict --kind arena` | S, C (policy off) | — | IMPLEMENTED — NOT VERIFIED | live run |
+| CAP-57 | Interrogation | `skills/interrogate`, `agents/interrogator.md` | S (`check-agents`) | — | IMPLEMENTED — NOT VERIFIED | live run |
+| CAP-58 | Evidence-bound VERIFIED, patch-id verdicts | CLI `task set-status`, `verdict`, `src/lib/patch-id.ts` | U (rebase-stable patch-id), C | VERIFIED refused without ledger pass; L3 author≠verifier; stale verdict after a code change | VERIFIED | — |
+| CAP-59 | Controlled autonomy | `skills/autopilot`, `src/lib/run.ts` (contract, tick), CLI `run autonomy` | U, C | validation, arm/disarm, limits, policy off | VERIFIED (CLI) · IMPLEMENTED — NOT VERIFIED (skill) | live run |
+| CAP-60 | Session pickup / safe pause | `skills/pickup`, HK-1 active-run line | C (digest line), S (digest budget) | worst-case digest ~410 tokens | IMPLEMENTED — NOT VERIFIED | live resume |
+| CAP-61 | Orchestration journal | `src/lib/journal.ts`, CLI `journal` | U, C | redaction and append-only format tested | VERIFIED | — |
+| CAP-62 | Principles library | `principles/*.md` (5) | S (every rule names an enforcer) | — | IMPLEMENTED — NOT VERIFIED | — |
+| CAP-63 | Bar-not-lowered check | `src/lib/bar-check.ts`, CLI `check-bar` | U, C | skips, suppressions, deleted tests, fewer assertions | VERIFIED | — |
+
 ## Stage 2 requirements (PR-01..PR-13) → implementation
 
 | PR | Requirement (Stage 2 wording) | Capabilities | Status |

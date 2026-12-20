@@ -19,7 +19,9 @@ Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`.
 
 ## Procedure
 
-1. **Goal** from `$ARGUMENTS`. Find a **checkable predicate**: a command that passes when the goal
+1. **Project policy:** `cli config validate --json`; if `effective.orchestration.autonomy` is `off`,
+   say the project switched autonomy off and stop (the CLI refuses to arm it anyway).
+   **Goal** from `$ARGUMENTS`. Find a **checkable predicate**: a command that passes when the goal
    is met (`pnpm check`, a benchmark under a number), or "all tasks in the run VERIFIED". No
    predicate → explain why autonomy needs one and stop.
 2. **Work item and run:** `cli workspace init --title "<goal>"` and

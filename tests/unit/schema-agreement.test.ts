@@ -5,7 +5,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { defaultConfig, ENFORCEMENT_LEVELS, TRACKS, validateConfig } from "../../src/lib/config.ts";
+import {
+  defaultConfig,
+  ENFORCEMENT_LEVELS,
+  MAX_PARALLEL,
+  TRACKS,
+  validateConfig,
+} from "../../src/lib/config.ts";
 import { LEDGER_SCHEMA, newLedger, recordEdit, recordVerify, recordWaiver } from "../../src/lib/ledger.ts";
 
 const schema = JSON.parse(readFileSync("plugins/codeneym/schemas/config.schema.json", "utf8"));
@@ -103,5 +109,27 @@ describe("orchestration schemas ↔ code (Stage 3.1)", async () => {
     assert.deepEqual(runSchema.properties.verdicts.items.properties.kind.enum, [...VERDICT_KINDS]);
     assert.deepEqual(runSchema.properties.verdicts.items.properties.result.enum, [...VERDICT_RESULTS]);
     assert.equal(runSchema.properties.checkpoints.maxItems, MAX_CHECKPOINTS);
+  });
+});
+
+describe("config orchestration section (Stage 3.1)", () => {
+  it("schema and validator agree on keys, enums, bounds and defaults", () => {
+    const o = props.orchestration;
+    assert.equal(o.additionalProperties, false);
+    assert.deepEqual(Object.keys(o.properties).sort(), ["arena", "autonomy", "maxParallel"]);
+    assert.equal(o.properties.maxParallel.maximum, MAX_PARALLEL);
+    assert.equal(o.properties.maxParallel.default, defaultConfig().orchestration.maxParallel);
+    assert.deepEqual(o.properties.arena.enum, ["ask", "off"]);
+    assert.deepEqual(o.properties.autonomy.enum, ["ask", "off"]);
+  });
+  it("tighten-only: values above the cap or unknown keys are rejected", () => {
+    assert.equal(validateConfig({ version: 1, orchestration: { maxParallel: 2, arena: "off" } }).ok, true);
+    assert.equal(validateConfig({ version: 1, orchestration: { maxParallel: 9 } }).ok, false);
+    assert.equal(validateConfig({ version: 1, orchestration: { arena: "always" } }).ok, false);
+    assert.equal(validateConfig({ version: 1, orchestration: { swarm: true } }).ok, false);
+    assert.equal(
+      validateConfig({ version: 1, orchestration: { maxParallel: 9 } }).config.orchestration.maxParallel,
+      MAX_PARALLEL,
+    );
   });
 });

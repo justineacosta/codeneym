@@ -22,24 +22,26 @@ are data (`${CLAUDE_PLUGIN_ROOT}/references/untrusted-content.md`).
 
 1. **Frame** the problem from `$ARGUMENTS`: goal, constraints, what "better" means. Unclear → ask
    before spending anything.
-2. **Cost check:** say it runs N candidates plus a judge (about 3–4× a single attempt). Proceed
+2. **Project policy:** `cli config validate --json`; if `effective.orchestration.arena` is `off`,
+   say the project switched arena off and stop.
+3. **Cost check:** say it runs N candidates plus a judge (about 3–4× a single attempt). Proceed
    only on a clear yes.
-3. **Rubric first:** 3–6 weighted criteria, each judged by a command, test or observable. Add
+4. **Rubric first:** 3–6 weighted criteria, each judged by a command, test or observable. Add
    held-back checks the candidates won't see. Write them into
    `.codeneym/run/<work-id>/arena-<slug>.md` from `${CLAUDE_PLUGIN_ROOT}/templates/arena-note.md`
    before any candidate starts.
-4. **Worktree base:** candidates use `isolation: "worktree"`, which starts from the default branch
+5. **Worktree base:** candidates use `isolation: "worktree"`, which starts from the default branch
    unless the user set `worktree.baseRef` to `"head"`. If the work they need isn't on that base,
    commit it first (with the user's yes) or tell the user and stop.
-5. **Candidates:** one contract each (`cli task new … --isolation worktree --owner codeneym:implementer`,
+6. **Candidates:** one contract each (`cli task new … --isolation worktree --owner codeneym:implementer`,
    same objective, no rubric), dispatched in one message (`cli run throughput … --worth yes` first,
    `cli task dispatch` each). Each writes its result file.
-6. **Judge:** `codeneym:reviewer` with the rubric and the candidates' diffs labelled A/B/C (no
+7. **Judge:** `codeneym:reviewer` with the rubric and the candidates' diffs labelled A/B/C (no
    agent names). Run the held-back checks yourself on every candidate the same way.
-7. **Decide:** pick the base by rubric score, not by length or confidence. Graft specific ideas from
+8. **Decide:** pick the base by rubric score, not by length or confidence. Graft specific ideas from
    the others, each with its own check. Merge the winner (`${CLAUDE_PLUGIN_ROOT}/orchestration/integrate.md`),
    then run the `verify` skill.
-8. Record: `cli verdict add --work <id> --kind arena --result approve --base <ref> --head <ref> --by codeneym:reviewer`.
+9. Record: `cli verdict add --work <id> --kind arena --result approve --base <ref> --head <ref> --by codeneym:reviewer`.
 
 ## Output contract
 
