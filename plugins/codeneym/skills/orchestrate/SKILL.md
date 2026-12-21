@@ -16,8 +16,8 @@ Coordinate multi-step work: choose how much coordination it needs, pick a playbo
 skills and agents through it, and finish with exact statuses and real evidence.
 
 Critical rules:
-- Announce `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)` first. Lowest level that
-  does the job.
+- Your first text after loading this skill, before any tool call, is `ROUTE: L<n> · playbook <name> ·
+  track <track> (<reasons>)`. Lowest level that does the job.
 - Route from the generated capability index, never from memory. Modules and playbooks are files
   you read when a step needs them.
 - Only the CLI sets VERIFIED, and only on ledger evidence. Workers ask through you; you ask the user.

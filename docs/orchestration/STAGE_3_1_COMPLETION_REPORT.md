@@ -138,8 +138,16 @@ Raw data: `evals/results/` (git-ignored), summariser `scripts/summarize-evals.ts
    two renames and a review. Result, 3 runs each: 04 `ROUTE:` 1/3 (no-plugin 0/3), `test-first` 0/3;
    05 `ROUTE:` 0/3 (no-plugin 0/3). Routing improved only slightly on the larger task. Traces for 04
    (1 of 3 routed) and 05 were not inspected; the description-only fix remains unproven and the
-   coordinator is likely too passive for L2. Next: read the 05 trace and consider an explicit
-   ROUTE instruction in the skill body, or a different trigger (e.g. a hook-injected hint).
+   coordinator is likely too passive for L2.
+   **Routing fix:** a fresh headless trace of scenario 05 showed the `orchestrate` skill was never
+   invoked (the model built, renamed and called the reviewer agent directly), so the problem was
+   firing, not passivity. Added an always-on routing line to the SessionStart digest (several steps or
+   deliverables start with the orchestrate skill) and made the SKILL.md rule say the ROUTE line is the
+   first text after loading. Rerun, 3 runs each, `--no-shell`: 04 `ROUTE:` 3/3 (no-plugin 0/3),
+   `test-first` 0/3; 05 `ROUTE:` 1/3 (no-plugin 0/3), `no-worktrees` 3/3. 05 failures not inspected;
+   the route grader also requires L1/L2 and the word "refactor" in the line, so some misses may be
+   grader strictness. Still exploratory: one change, small n, scenarios edited after earlier failures.
+   `test-first` cannot pass here without a shell. Digest budget re-checked by `pnpm check`.
 2. Finish the unrun evals and the ablation (`pnpm evals -- --no-shell --only orchestrate` …,
    `--without-orchestrate`), preferably on a machine with a shell sandbox.
 3. Live checks never run: parallel worktree agents, arena, interrogate, autopilot/`/loop`, pickup.
