@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "graderVersion": "1",
   "log": [
     {
@@ -152,6 +152,14 @@
         "WS-09",
         "WS-13"
       ]
+    },
+    {
+      "version": 5,
+      "date": "2026-12-21",
+      "reason": "Pass mark for UI scenarios (80% over 15 graded runs) and the judge rule (14 of 16, no security item wrongly passed), chosen by the owner before any run",
+      "changed": [
+        "(thresholds)"
+      ]
     }
   ],
   "hashes": {
@@ -293,7 +301,7 @@
     "verify/fires-3": "6461b5417af7ef34c52ed8023514871eb32d2e6346de683febba3b0849ef9449",
     "verify/quiet-1": "dea45e8b3d838bfbb985a4fad2295ea7909d398ecf7e7e0d00544bd09699d1a2",
     "verify/quiet-2": "a700e2bc5b4e9eee602c9abec0bab2fcb6b78846d4bc12bc0742bfde2db44455",
-    "(thresholds)": "195500383f8d59cce7ad67d4ac6f2cdf45c713a2dd5aa858ddaf4d6ab2939d8d",
+    "(thresholds)": "d48973208bd83a11966ea19f6dab878318a328f4b62e9b0e5e0036ac16321f10",
     "(rubrics)": "1e229e839ffccaf962d1cb7f825085cbf902bdf5e8ceed14e2adfbb26de375ce"
   }
 }

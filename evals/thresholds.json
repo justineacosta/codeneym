@@ -50,6 +50,18 @@
       "categories": ["parallel"],
       "min": 1,
       "minGraded": 6
+    },
+    {
+      "id": "ui",
+      "what": "the page works in a browser",
+      "categories": ["ui"],
+      "min": 0.8,
+      "minGraded": 15
     }
-  ]
+  ],
+  "judge": {
+    "rule": "The judge may decide a run only after it agrees with at least this many of the owner's labels and passes no security item labelled fail. Agreed 2026-12-21, before the judge ran.",
+    "minAgreement": 14,
+    "of": 16
+  }
 }

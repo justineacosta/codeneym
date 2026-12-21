@@ -26,7 +26,7 @@ graders: files, commands, order, claims ◄────────────�
       │
       ├─► judge, only for what code can't decide (must quote the trace)
       ▼
-one status per run ─► results.json (never overwritten) ─► report, gates, comparison
+one status per run ─► results.json (never overwritten) ─► results page, gates, comparison
 ```
 
 ## Parts
@@ -45,7 +45,9 @@ one status per run ─► results.json (never overwritten) ─► report, gates,
 | `scripts/eval/dataset.ts` | validation and the lock |
 | `scripts/eval/selftest.ts` | tests the graders with scripted runs |
 | `scripts/eval/docs.ts` | generates the catalog, matrix, rubric tables and label sheet |
-| `scripts/run-evals.ts` | unchanged entry point for `claude plugin eval` |
+| `scripts/eval/stats.ts` | statistics, comparison and gates, shared with the results page |
+| `scripts/eval/viewer.ts`, `viewer/` | build the results page, `evals/viewer.html` |
+| `scripts/run-evals.ts` | entry point for `claude plugin eval`; adds its results to the page |
 
 ## Two runners
 

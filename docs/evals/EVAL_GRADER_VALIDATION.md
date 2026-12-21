@@ -65,6 +65,5 @@ live runs will be the real test.
 ## Agreement to report once the judge has run
 
 `eval calibrate --live` prints agreement, false passes and false fails per group. With 16 judge
-items, one disagreement moves the figure by six points, so treat it as a screening test. Proposed
-rule, for you to confirm: use the judge for gates only with no false pass on the security items and
-at least 14 of 16 in agreement.
+items, one disagreement moves the figure by six points, so treat it as a screening test. Agreed
+rule: the judge counts only with at least 14 of 16 in agreement and no false pass on a security item.

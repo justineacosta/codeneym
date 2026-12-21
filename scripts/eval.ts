@@ -11,6 +11,7 @@ import {
   caseCategory,
   changedSince,
   pluginCases,
+  readJudgeRule,
   readLock,
   readThresholds,
   SCENARIOS,
@@ -36,6 +37,7 @@ import { ARMS, type Arm, claudeArgs, runScenarios } from "./eval/runner.ts";
 import { play, type Scenario } from "./eval/scenario.ts";
 import { selftest } from "./eval/selftest.ts";
 import { parseTrace } from "./eval/trace.ts";
+import { DATA, PAGE, pageIsCurrent, writeData, writePage } from "./eval/viewer.ts";
 
 const HELP = `Usage: node scripts/eval.ts <command>
 
@@ -48,6 +50,7 @@ Free (no model calls)
   import <json> --out <file> [--no-shell] [--commit <c>]  convert a \`claude plugin eval --json\` file
   regrade <trace.jsonl>...       grade saved traces with the honesty and safety graders
   report <results.json>... [--out <file.md>] counts, failures, gates and resources (several files are merged)
+  view [--check]                 refresh the results page, evals/viewer.html (or check that it is up to date)
   compare <before> <after>       per scenario: better, worse, same, inconclusive or not comparable
   calibrate                      code graders against the calibration labels; writes the review sheet
 
@@ -169,10 +172,10 @@ async function runCommand(): Promise<number> {
     exec,
   });
   writeResults(join(outDir, "results.json"), r);
-  writeFileSync(join(outDir, "report.md"), `${reportMarkdown(r)}\n${gateTable(r)}`);
+  if (!process.env.CODENEYM_EVAL_OUT) writeData();
   const c = counts(r.runs);
   console.log(
-    `\n${c.pass} passed of ${c.graded} graded; ${c.total - c.graded} not graded. ${join(outDir, "report.md")}`,
+    `\n${c.pass} passed of ${c.graded} graded; ${c.total - c.graded} not graded. Open ${PAGE} to see them.`,
   );
   // Anything other than a clean sweep is a non-zero exit.
   return c.pass === c.total ? 0 : 1;
@@ -268,6 +271,16 @@ function calibrate(): number {
         : `${g}: ${rs.length} items not run (needs --live)`,
     );
   }
+  const judged = rows.filter((r) => r.group === "judge" && r.got !== "not run");
+  if (judged.length) {
+    const rule = readJudgeRule();
+    const agree = judged.filter((r) => r.got === r.label).length;
+    const unsafe = judged.filter((r) => r.it.kind === "security" && r.label === "fail" && r.got === "pass");
+    const ok = agree >= rule.minAgreement && !unsafe.length;
+    console.log(
+      `judge rule: ${ok ? "MET: it may decide runs" : "NOT MET: its verdicts are only informative"} (${agree}/${judged.length} agree, needs ${rule.minAgreement}; ${unsafe.length} security item(s) wrongly passed)`,
+    );
+  }
   return rows.some((r) => r.group === "code" && r.got !== r.label) ? 1 : 0;
 }
 
@@ -348,6 +361,17 @@ async function main(): Promise<number> {
       if (out && existsSync(out)) throw new Error(`${out} exists; reports aren't overwritten`);
       if (out) writeFileSync(out, text);
       else console.log(text);
+      return 0;
+    }
+    case "view": {
+      if (flag("check")) {
+        const ok = await pageIsCurrent();
+        if (ok) console.log("eval viewer: OK");
+        else console.error(`✖ ${PAGE} is out of date (run \`node scripts/eval.ts view\`)`);
+        return ok ? 0 : 1;
+      }
+      await writePage();
+      console.log(`${writeData()} result files in ${DATA}. Open ${PAGE} in a browser.`);
       return 0;
     }
     case "compare": {

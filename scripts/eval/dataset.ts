@@ -139,6 +139,9 @@ export function writeLock(reason: string): Lock {
 export const readThresholds = (): Threshold[] =>
   (JSON.parse(readFileSync(THRESHOLDS, "utf8")) as { thresholds: Threshold[] }).thresholds;
 
+export const readJudgeRule = (): { minAgreement: number; of: number } =>
+  (JSON.parse(readFileSync(THRESHOLDS, "utf8")) as { judge: { minAgreement: number; of: number } }).judge;
+
 // ---- validation -------------------------------------------------------------------------------
 
 /** Words that would tell the model it's being tested, or hand it the answer. */

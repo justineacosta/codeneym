@@ -15,9 +15,13 @@
 // grant, which this script passes (--allow-tools) because the suite is authored in this repository.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { importPluginEval } from "./eval/import.ts";
+import { writeResults } from "./eval/results.ts";
+import { commit } from "./eval/runner.ts";
+import { writeData } from "./eval/viewer.ts";
 
 const argv = process.argv.slice(2);
 const ablate = argv.includes("--without-orchestrate");
@@ -65,6 +69,10 @@ const args = [
   "Edit",
   "--output-dir",
   out,
+  // The tool always writes an HTML report. Keep it to one file; evals/viewer.html shows every run.
+  ...(passThrough.includes("--report")
+    ? []
+    : ["--report", join("evals", "results", "plugin-eval-report.html")]),
   ...(ablate ? ["--ablation", "none", ...(passThrough.includes("--tag") ? [] : ["--tag", "ablation"])] : []),
   ...passThrough,
 ];
@@ -75,3 +83,13 @@ const r = spawnSync(exe, args, {
 });
 rmSync(stage, { recursive: true, force: true });
 process.exitCode = r.status ?? 1;
+
+// Add the run to the results page.
+const raw = join(out, "aggregate-result.json");
+if (existsSync(raw)) {
+  const res = importPluginEval(raw, { noShell, commit: commit() });
+  res.meta.id = basename(out);
+  writeResults(join(out, "results.json"), res);
+  writeData();
+  console.log("Added to evals/viewer.html");
+}

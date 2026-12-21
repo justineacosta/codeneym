@@ -48,11 +48,22 @@ Performance is measured in every run; there's no separate command.
 
 | To | Run |
 |---|---|
-| read a workspace run | open `report.md` in the run's folder under `evals/results/` |
+| **see all results** | open `evals/viewer.html` in a browser |
+| refresh it by hand | `pnpm eval view` |
 | convert plugin-eval results | `pnpm eval import evals/results/skills.json --out evals/results/skills.std.json --no-shell` |
 | report on one or more results | `pnpm eval report <results.json> <results.json>` |
 | compare two runs | `pnpm eval compare <before.json> <after.json>` |
 | grade a saved trace again | `pnpm eval regrade <trace.jsonl>` |
+
+### The results page
+
+`evals/viewer.html` is one page for every run. It never changes per run: each run adds its data to
+`evals/results/viewer-data.js`, so reload the page to see it. It shows a summary with pass marks, every
+scenario with its checks and screenshots, a comparison of two runs, and history. You can also drop a
+results file on it. It works offline and sends nothing anywhere.
+
+Pass marks and comparisons use the same code as the command line. A run file is judged alone; to combine
+several, use `pnpm eval report` with all of them.
 
 `run` exits with 0 only when every run passed. `compare` exits with 1 when something got worse.
 
@@ -69,7 +80,7 @@ to leave them out.
 
 | Message | Meaning |
 |---|---|
-| "changed since dataset v4 without a recorded reason" | run `eval lock --reason` |
+| "changed since dataset v5 without a recorded reason" | run `eval lock --reason` |
 | "is out of date" | run `pnpm eval docs` |
 | status `blocked` | a check couldn't have failed here, or none applied; the detail says which |
 | status `needs_judge` | code checks passed; the rubric wasn't judged |

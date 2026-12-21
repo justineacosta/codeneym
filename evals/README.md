@@ -53,6 +53,8 @@ on eval evidence go into [REJECTIONS.md](REJECTIONS.md).
 Partly run in Stage 3.1; most cases have no graded run yet. Results, thresholds and gaps are in
 [docs/evals/](../docs/evals/README.md).
 
+To see results, open [viewer.html](viewer.html) in a browser.
+
 ## Other folders
 
 | Folder | Content |

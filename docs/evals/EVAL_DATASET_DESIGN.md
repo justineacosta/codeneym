@@ -41,6 +41,7 @@ Comparisons refuse scenarios whose hash differs.
 | 2 | the 102 cases corrected (see the [improvement log](EVAL_IMPROVEMENT_LOG.md)) |
 | 3 | threshold file reformatted; no value changed |
 | 4 | 9 UI scenarios; unseen tests in 10 coding scenarios |
+| 5 | pass mark for UI; judge rule |
 
 ## Held-out split
 
