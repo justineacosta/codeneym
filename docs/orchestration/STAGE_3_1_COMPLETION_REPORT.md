@@ -147,7 +147,17 @@ Raw data: `evals/results/` (git-ignored), summariser `scripts/summarize-evals.ts
    `test-first` 0/3; 05 `ROUTE:` 1/3 (no-plugin 0/3), `no-worktrees` 3/3. 05 failures not inspected;
    the route grader also requires L1/L2 and the word "refactor" in the line, so some misses may be
    grader strictness. Still exploratory: one change, small n, scenarios edited after earlier failures.
-   `test-first` cannot pass here without a shell. Digest budget re-checked by `pnpm check`.
+   Digest budget re-checked by `pnpm check`.
+   **Opening gate in SKILL.md:** four more headless runs of 05 loaded the skill every time but never
+   announced a route or read `levels.md`/`routing.md`. The skill now opens with an instruction to read
+   both and write the `ROUTE:` line before any other work. Rerun, 3 runs each, `--no-shell`: 04 `ROUTE:`
+   3/3 (no-plugin 0/3); 05 `ROUTE:` 3/3 (no-plugin arm errored on the usage limit; 0/3 in earlier
+   runs), `no-worktrees` 3/3. No shipped file contains text matching the route graders, so these are
+   real announcements. Still small n on scenarios edited after earlier failures.
+   **Still failing:** 04 `test-first` 0/3. The grader only checks that the skill was invoked, which
+   needs no shell, so this is a real miss: the run is routed but does not call the skills it names.
+   **Regression risk not tested:** all quiet and fires results in section 8 predate the always-on
+   digest line and the gate. Rerun at least the `orchestrate` quiet cases for over-routing.
 2. Finish the unrun evals and the ablation (`pnpm evals -- --no-shell --only orchestrate` …,
    `--without-orchestrate`), preferably on a machine with a shell sandbox.
 3. Live checks never run: parallel worktree agents, arena, interrogate, autopilot/`/loop`, pickup.

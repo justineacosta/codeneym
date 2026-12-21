@@ -12,6 +12,10 @@ metadata:
 
 # Orchestrate
 
+**Do this now, before any tool call:** read `${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and
+`${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`, then write the `ROUTE:` line (format below) as plain
+text. Only then start work. Skipping this is the failure this skill exists to prevent.
+
 Coordinate multi-step work: choose how much coordination it needs, pick a playbook, run existing
 skills and agents through it, and finish with exact statuses and real evidence.
 
