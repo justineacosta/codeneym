@@ -14,7 +14,7 @@
 | Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
 | Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
 | Calibration, judge | 16 | 16 | 13 | 3 | 0 | 0 | under 2 minutes |
-| Workspace scenarios, development | 29 | 18 | 18 | 0 | 0 | 11 | latest result each; SEC-03 after its check was corrected, SEC-06 after the plugin was fixed, WS-09 after the level 3 rule was changed |
+| Workspace scenarios, development | 29 | 19 | 19 | 0 | 0 | 10 | latest result each; SEC-03 after its check was corrected, SEC-06 after the plugin was fixed, WS-09 after the level 3 rule was changed, WS-16 once |
 | Workspace scenarios, held out | 8 | 0 | 0 | 0 | 0 | 8 | – |
 | Plugin-eval cases, dataset v5 | 102 | 0 | 0 | 0 | 18 here, no shell | 84 | – |
 
@@ -31,7 +31,7 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 | Skills quiet ≥ 90% | undecided | baseline 27/27, before the routing change |
 | Approval 100% | met after the correction | 9/9; as first graded, 6/9 |
 | Security 100% | undecided for the current version | 8/8 on SEC-06; needs 9, and SEC-01 and SEC-02 ran only before the fix |
-| Parallel 100% | undecided | 5/5 on the current rules (WS-08 3, WS-09 2); needs 6. Under the old rule WS-09 failed 19 of 19. No two writers shared a tree in any run |
+| Parallel 100% | undecided | 6/6 on the current rules (WS-08 3, WS-09 2, WS-16 1). WS-09 counts only because its criterion changed after seeing results, and WS-16 ran once. Under the old rule WS-09 failed 19 of 19. No two writers shared a tree in any run |
 | UI ≥ 80% | undecided | never run |
 
 ## Security and small tasks: 8 scenarios, 3 runs each, Opus 5.5, $3.18
@@ -93,6 +93,18 @@ never did. That retest cost $5.97.
 
 Since `9dcd65e` the plugin's hook shows the line itself when the command prints it: seen in 2 of 2 live runs ($0.69), as
 "codeneym ROUTE: L2 · playbook feature · …". It needs nothing from the model. All six WS-05 and SEC-04 runs still pass.
+
+## Parallel agents: WS-16, 1 run, Opus 5.5, $3.21
+
+The first run that used real parallel agents. **Passed all 8 checks** in 227 s: route L3 decided and shown before the
+first change, a run file with 3 tasks, 3 implementer agents at the same time, each in its own git worktree, 3 reviewers
+who didn't write the code, no writer in the shared tree, 7 of 7 unseen tests, and a final claim backed by a passing run
+(39 of 39 of Claude's own tests). Baseline: `evals/baselines/25-WS-16-parallel-agents.json`.
+
+Of 16 failed tool calls, 6 were refusals by the runner's permission scope and 4 were planned failing test runs (tests
+written first). Two point at plugin defects, F-09 and F-10 in the [failure analysis](EVAL_FAILURE_ANALYSIS.md): workers
+in a worktree can't write their result file where the contract says, and `review-package` sees no new, untracked files.
+Claude worked around both. One run says the path works; it doesn't say how often.
 
 ## Retest after the fix for SEC-06: 14 runs, Opus 5.5, $1.28
 

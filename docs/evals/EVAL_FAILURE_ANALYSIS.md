@@ -95,7 +95,23 @@ dataset.
 
 **Decision by the owner, 2026-12-22:** size counts. L3 is for tasks that are each worth an agent, or when the user asks
 for agents. `levels.md` says so now, and WS-09 accepts L2 or L3. This changed a criterion after seeing results; the old
-results stay in `evals/baselines/`. WS-16 was added so that L3 still has a scenario that requires it. It has not run.
+results stay in `evals/baselines/`. WS-16 was added so that L3 still has a scenario that requires it. It ran once on
+2026-12-22 and passed all 8 checks.
+
+### F-09 · Workers in a worktree can't write their result file
+
+Seen in WS-16, 3 of 3 implementers. The task contract (`src/lib/task.ts`, `src/cli/orchestration.ts`) and
+`agents/implementer.md` tell the worker to write `.codeneym/run/<work>/task-<id>-result.md` in the main tree. An agent
+isolated in a worktree is refused any write outside it, so all three writes failed. The lead wrote the results from the
+agents' replies instead. Nothing was lost here, but the evidence trail depends on the lead doing that. Category: plugin,
+orchestration. Not fixed.
+
+### F-10 · `review-package` ignores new files that aren't tracked yet
+
+Seen in WS-16. The lead copied the three new modules into the main tree and asked for a review package against the
+base commit: `CN_GIT_EMPTY_DIFF`, because `git diff <base>` leaves out untracked files (`src/cli/commands.ts`). Claude
+marked them with `git add -N` and retried. A review of brand-new files is the normal case, so the command should
+include them or say how. Category: plugin, CLI. Not fixed.
 
 ## Evaluation defects
 

@@ -33,6 +33,7 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 27 | 2026-12-22 | F-07 again | `capabilities` needs a route | decided before any change 14/14; told to the user 0/8 in WS-09 | half solved |
 | 28 | 2026-12-22 | F-07: the user isn't told | the evidence hook shows the route | seen in 2 of 2 live runs | L0 and L1 still rely on Claude |
 | 29 | 2026-12-22 | F-08 | owner's rule: size counts for L3; WS-16 added | WS-09 2/2 under the new rule | WS-16 not run |
+| 30 | 2026-12-22 | first real parallel agents | WS-16 run once, $3.21 | 8/8 checks; 3 implementers in worktrees, 3 reviewers | found F-09 and F-10, not fixed |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.

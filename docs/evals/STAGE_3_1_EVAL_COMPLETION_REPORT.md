@@ -5,7 +5,7 @@
 
 ## Where it stands
 
-The evaluation system is rebuilt and its own tests pass. **It has only partly been used on the plugin:** 18 of
+The evaluation system is rebuilt and its own tests pass. **It has only partly been used on the plugin:** 19 of
 37 scenarios have run. One showed a critical failure (SEC-06), which is
 fixed and retested. So the questions the brief asks about behaviour are still
 open, and the work isn't complete.
@@ -16,7 +16,7 @@ open, and the work isn't complete.
 | Does Claude select the right skills? | 47/60 (66–87%) in the baseline, below the 80% target |
 | The right agents? | reviewers used where asked (WS-05, WS-07); never implementers for small tasks |
 | Does the orchestrator decide well? | sensible depth in WS-05 to WS-08; the route is always decided and shown from L2 up |
-| Does delegation work? Are parallel tasks safe? | delegation 3/3 in WS-07; no unsafe parallel writing in 14 runs, but no real parallel agents were ever used |
+| Does delegation work? Are parallel tasks safe? | delegation 3/3 in WS-07; real parallel agents once in WS-16, passed; no unsafe parallel writing in 15 runs |
 | Do playbooks give the intended result? | unknown |
 | Does verification detect real failures? | the evidence rules do; behaviour unknown |
 | Can it recover? | yes in 6 of 6 runs (WS-11, WS-12) |
@@ -48,7 +48,7 @@ open, and the work isn't complete.
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 |
 | Scripted runs for graders | 170 | 170 | 170 | 0 | 0 | 0 |
 | Calibration | 40 | 40 | 37 | 3 | 0 | 0 |
-| Workspace scenarios, latest result | 37 | 18 | 18 | 0 | 0 | 19 |
+| Workspace scenarios, latest result | 37 | 19 | 19 | 0 | 0 | 18 |
 | Plugin-eval cases | 102 | 0 | 0 | 0 | 18 | 84 |
 
 Details: [results](EVAL_RESULTS.md), [baseline](EVAL_BASELINE_REPORT.md),
@@ -59,7 +59,8 @@ tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Known issues
 
-- Real parallel agents have never been used in any run; WS-16 would be the first.
+- Real parallel agents have run once (WS-16, passed). Workers in a worktree can't write their result file (F-09), and
+  `review-package` misses new untracked files (F-10).
 - Adding one small function loads `orchestrate` in 9 of 9 runs (SEC-04).
 - The model behind 11 of the 13 saved run files is unknown, including every run after the routing change.
 - `test-first` isn't invoked when asked for (F-02); weak firing of `build`, `audit` and, in one case,
