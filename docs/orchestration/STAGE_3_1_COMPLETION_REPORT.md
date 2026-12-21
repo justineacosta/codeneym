@@ -125,8 +125,14 @@ Raw data: `evals/results/` (git-ignored), summariser `scripts/summarize-evals.ts
 
 ## 9. Known issues and Stage 4 needs
 
-1. Routing: the `orchestrate` description does not make Claude announce a route for L2 work. Evidence
-   is above; tune the description/body and re-run scenarios 2, 4, 5 (R-O1 realised in part).
+1. Routing (R-O1 realised in part). A description rewrite ("feature-sized … criteria, tests, verify,
+   review"; "Announces ROUTE first") was tried and rerun on scenarios 02, 04, 05 (3 runs each): no change
+   (02 debug 0/3, 04 route 0/3 and test-first 0/3, 05 route 0/3; same in the no-plugin arm), so it was
+   reverted. A scenario 04 trace shows why: the model wrote the code and tests directly and never
+   invoked any skill. These prompts are one-function or three-file changes, so skipping coordination
+   may be correct (L0/L1), meaning the scenarios' expected L2 may be wrong rather than the skill. Next:
+   decide whether to make the scenario prompts clearly multi-step (e.g. several features plus review),
+   then re-run; do not tune descriptions further without that evidence.
 2. Finish the unrun evals and the ablation (`pnpm evals -- --no-shell --only orchestrate` …,
    `--without-orchestrate`), preferably on a machine with a shell sandbox.
 3. Live checks never run: parallel worktree agents, arena, interrogate, autopilot/`/loop`, pickup.
