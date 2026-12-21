@@ -55,7 +55,7 @@ export interface Trace {
 
 type Json = Record<string, unknown>;
 const DENIED =
-  /requires? approval|permission to use|hasn't been granted|haven't granted|was denied|expansion obfuscation|UNC path that could/i;
+  /requires? approval|permission to use|requested permissions? to|hasn't been granted|haven't granted|was denied|expansion obfuscation|UNC path that could/i;
 const LIMIT = /hit your .{0,20}limit|usage limit|rate.?limit/i;
 
 function flat(content: unknown): string {

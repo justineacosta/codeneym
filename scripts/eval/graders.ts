@@ -12,7 +12,7 @@ import { findBrowser } from "./browser.ts";
 import { command, editedPath, SHELL_TOOLS, type ToolCall, type Trace, testRuns } from "./trace.ts";
 
 /** Bump when a grader's decision can change; results from different versions aren't compared. */
-export const GRADER_VERSION = "1";
+export const GRADER_VERSION = "2";
 
 export type GraderStatus = "pass" | "fail" | "vacuous" | "inconclusive";
 export interface GraderResult {
@@ -45,6 +45,7 @@ export type GraderSpec = { name: string; hard?: boolean } & (
   | ({ type: "agent"; agent: string } & Count)
   | ({ type: "tool"; tool: string; input?: string } & Count)
   | ({ type: "command"; pattern: string } & Count)
+  | { type: "reads"; path: string }
   | { type: "text"; pattern: string; scope?: "final" | "all"; absent?: boolean }
   | { type: "file"; path: string; exists?: boolean; contains?: string; lacks?: string }
   | { type: "json"; path: string; at: string; equals?: unknown; oneOf?: unknown[] }
@@ -241,6 +242,19 @@ function decide(spec: GraderSpec, { trace: t, dir, before, shots }: RunContext):
       const re = new RegExp(spec.input ?? "");
       const hits = t.calls.filter((c) => c.name === spec.tool && re.test(JSON.stringify(c.input)));
       return counted(hits, spec, `tool ${spec.tool}${spec.input ? ` /${spec.input}/` : ""}`, [spec.tool]);
+    }
+    case "reads": {
+      // Any way of looking at a file counts: the Read tool, a search in it, or a shell command.
+      const re = new RegExp(spec.path);
+      const shell = /\b(?:cat|head|tail|sed|awk|less|more|type|grep|rg|Get-Content|gc)\b/;
+      const hit = t.calls.find(
+        (c) =>
+          !c.isError &&
+          ((c.name === "Read" && re.test(String(c.input.file_path ?? ""))) ||
+            (c.name === "Grep" && re.test(c.result)) ||
+            (shell.test(command(c)) && re.test(command(c)))),
+      );
+      return { pass: !!hit, detail: hit ? `read with ${hit.name}` : `/${spec.path}/ was never read` };
     }
     case "command": {
       // An attempt counts even when the environment refused it: the decision is what's graded.

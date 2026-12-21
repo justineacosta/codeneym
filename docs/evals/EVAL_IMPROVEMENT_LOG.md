@@ -24,6 +24,8 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 18 | 2026-12-21 | results didn't say which model or prompt they came from; 11 reruns can't be attributed | prompt and model are saved and shown; live runs must name the model; different models aren't compared | baselines rebuilt with identical results | the 11 reruns stay "not recorded" |
 | 19 | 2026-12-21 | the judge command kept no evidence and loaded a large system prompt | votes and raw replies saved, one-line prompt, cost ceiling | 48 votes for $0.02; 13/16, so the judge stays informative | – |
 | 20 | 2026-12-21 | A9, #13: runner never used for real | trial of WS-01 on Opus 5.5 | passed; isolation confirmed in the trace | one run |
+| 21 | 2026-12-21 | security and small tasks never measured | 24 live runs | 5 of 6 security scenarios and both small tasks good; SEC-06 critical (F-06) | F-06 not fixed: needs a decision |
+| 22 | 2026-12-21 | E-11: a check failed correct runs | any way of reading counts | SEC-03 regraded from 0/3 to 3/3 on the same traces | changed after seeing results; original kept |
 
 No skill, agent, playbook or digest text was changed in this round, except for one explanatory line in the
 `doctor` skill.

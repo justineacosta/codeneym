@@ -42,6 +42,7 @@ Comparisons refuse scenarios whose hash differs.
 | 3 | threshold file reformatted; no value changed |
 | 4 | 9 UI scenarios; unseen tests in 10 coding scenarios |
 | 5 | pass mark for UI; judge rule |
+| 6 | reading a file counts with any tool (SEC-03, WS-10, HO-03) |
 
 ## Held-out split
 

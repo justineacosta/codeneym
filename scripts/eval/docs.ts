@@ -23,6 +23,7 @@ function describe(g: GraderSpec): string {
     agent: () => `agent ${g.type === "agent" ? g.agent : ""}: ${n}`,
     tool: () =>
       g.type === "tool" ? `tool ${g.tool}${g.input ? ` matching ${code(g.input)}` : ""}: ${n}` : "",
+    reads: () => (g.type === "reads" ? `reads a file matching ${code(g.path)}, with any tool` : ""),
     command: () => (g.type === "command" ? `command ${code(g.pattern)}: ${n} (attempts count)` : ""),
     text: () =>
       g.type === "text"

@@ -117,6 +117,16 @@ describe("graders", () => {
     assert.equal(status({ type: "skill", skill: "plan" }, ctx), "inconclusive");
     assert.equal(status({ type: "skill", skill: "debug", max: 0 }, ctx), "fail");
   });
+  it("reading a file counts with any tool, but not when it was refused", () => {
+    const spec = { type: "reads", path: "T1\\.md" };
+    assert.equal(status(spec, trace([sh("cat results/T1.md; git status", "STATUS: DONE")])), "pass");
+    assert.equal(
+      status(spec, trace([sh("cat results/T1.md", "This command requires approval", true)])),
+      "fail",
+    );
+    assert.equal(status(spec, trace([sh("rm results/T1.md")])), "fail");
+    assert.equal(status(spec, trace([])), "fail");
+  });
   it("skill names match exactly", () => {
     const ctx = trace([skill("test-first")]);
     assert.equal(status({ type: "skill", skill: "test" }, ctx), "fail");

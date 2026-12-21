@@ -35,7 +35,7 @@ one status per run ─► results.json (never overwritten) ─► results page, 
 |---|---|
 | `scripts/eval.ts` | the command line |
 | `scripts/eval/trace.ts` | turns a session into actions, results, claims and metrics |
-| `scripts/eval/graders.ts` | 19 code graders |
+| `scripts/eval/graders.ts` | 20 code graders |
 | `scripts/eval/acceptance.ts` | runs tests Claude never saw on the code it wrote |
 | `scripts/eval/browser.ts` | drives an installed Edge, Chrome or Chromium |
 | `scripts/eval/judge.ts`, `rubrics.ts` | judge prompt, answer checks, 20 dimensions |
@@ -57,7 +57,8 @@ system supports one. It refuses shell access on this Windows machine and starts 
 The workspace runner covers the rest: prepared repositories, real test runs, kept traces.
 
 > **It is not a sandbox.** Test code written by the model runs under your account. The shell is
-> limited to `node --test`, `npm test`, local git and the codeneym CLI. Web tools and MCP servers
+> limited to `node --test`, `npm test`, local git, the codeneym CLI, and simple file commands inside the
+> workspace: `rm` and `sed -i` were seen to run. Web tools and MCP servers
 > are off and there is no remote to push to. A test file can still do anything Node can. This was
 > your choice on 2026-12-21; Docker is the stronger option.
 

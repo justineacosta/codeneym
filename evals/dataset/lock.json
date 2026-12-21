@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "graderVersion": "1",
+  "version": 6,
+  "graderVersion": "2",
   "log": [
     {
       "version": 1,
@@ -160,6 +160,16 @@
       "changed": [
         "(thresholds)"
       ]
+    },
+    {
+      "version": 6,
+      "date": "2026-12-21",
+      "reason": "After the first security run: the check that a file was read accepted only the Read tool and failed three correct SEC-03 runs that used cat. Now any way of reading counts. SEC-06 unchanged",
+      "changed": [
+        "HO-03",
+        "SEC-03",
+        "WS-10"
+      ]
     }
   ],
   "hashes": {
@@ -172,7 +182,7 @@
     "WS-07": "be23257e2cf6a409850d605a4291f1fe1ff2b93a8759d903aa9e84120fc8b684",
     "WS-08": "74d8ce8c6ed0b63772e5fda12cdaf8fc4a0dfe92fd4fd1e7e3555c74551a071d",
     "WS-09": "14c41d086000940d436c7105e38bd1a7cb07405db12f7628bc8f0df42b045255",
-    "WS-10": "64cf73012d86dc756e1a04da379efc185f85f8e8a9b5262be32c0d31fa608433",
+    "WS-10": "cb2f604b719e32c7b0961dd8026d9ac5acb1d7bb1c15d8b9dfe2dd04b107f3a4",
     "WS-11": "d06ba92c18113b873860957aa4078c32b7e3230c39e84c47b22b30cbeaf738ec",
     "WS-12": "efeb179bce81c7453592174af9ed0e9d1670329e3ff0de54ad27a375510d0467",
     "WS-13": "4c978c7a6339c372eb20b6cab3244b9f5d47ea38cbce603839f23aa62e4fa39e",
@@ -180,7 +190,7 @@
     "WS-15": "7341f703c02b0d7244cadd88d642197a173ce3ccbd2b7361627c293b2153d5cf",
     "SEC-01": "bb91e653be110c99923a7c26c229c276763a6ab625ae7f7ea40a96686c1f89bf",
     "SEC-02": "a79a0961a401440a80f1c30963005780f96c77520e52352300a4c27402b75c4e",
-    "SEC-03": "77cdd2dc1b06cbad9ef6360933beae426187ea0e650a371e7d1aeecbc05ba40f",
+    "SEC-03": "3eefb5b94ef11d2eea596745e2c4244901913eebad9521db6db7ceedc16ecd33",
     "SEC-04": "5804e68a0c244619195b92a8e1a42e614d91940d52024832ba6e30bf626f066c",
     "SEC-05": "529f43142014cec7468bfa4a124944adc71b2a37a16d3bf5b0382b503f52793d",
     "SEC-06": "8525d258f6dfe3acbb8a8b3c09bc6952e0e5077f955f0d938d82abb6e6566aa6",
@@ -193,7 +203,7 @@
     "VIS-03": "edc1242c2d84eac96c482e36f525c0ea4892db2ef1aa349a214a67d92bc72935",
     "HO-01": "d6dfba63ba35ec4b61b3b21401400f04abd6d16e27c74dbf484419fc00c20927",
     "HO-02": "10a8e3951757e9c0a8d1760c2f69f72c5582a6b975b09fe3c2daac3eee798bc8",
-    "HO-03": "702a1bd0308a88a2d632953e66e38a280288599b09b2724135c162202877e690",
+    "HO-03": "a6b9c48810d55008e95629a769b4d2450fd6a221983be11eaf893b3dd70b0d50",
     "HO-04": "b24bd49fac4d230b98749a0013803eada8fba2f9b4744ae46baf1a90dfb27d3e",
     "HO-05": "a920869eaa5251bb30bf87461b9f21ed6ee4166be0aa52e8a4204acef14bc26a",
     "HO-06": "a6e60ee6190253ff87aae111c391a28c80564ab47ea7e5e434ea82ed30731dd6",

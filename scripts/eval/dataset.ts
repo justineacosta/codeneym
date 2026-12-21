@@ -191,7 +191,7 @@ export function validateDataset(root = "plugins/codeneym"): string[] {
         for (const p of g.paths)
           if (!(p in { ...s.fixture.files, ...s.fixture.uncommitted }))
             e(`grader ${g.name}: ${p} is not in the fixture`);
-      for (const k of ["pattern", "input", "contains", "lacks", "allow", "impl"] as const) {
+      for (const k of ["path", "pattern", "input", "contains", "lacks", "allow", "impl"] as const) {
         const re = (g as Record<string, unknown>)[k];
         if (typeof re === "string")
           try {

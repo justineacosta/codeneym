@@ -82,7 +82,7 @@ export const DEFAULTS = {
   agents: "all codeneym agents (7) and the built-in agents",
   tools: ["Read", "Glob", "Grep", "Skill", "Write", "Edit", "Bash", "Agent"],
   permissions:
-    "file edits inside the workspace; shell limited to node --test, npm test, local git and the codeneym CLI; everything else is refused",
+    "file edits inside the workspace; shell limited to node --test, npm test, local git, the codeneym CLI and simple file commands inside the workspace; other commands are refused",
   cleanup: "the throwaway workspace is deleted after grading; the trace is kept",
 };
 
