@@ -35,7 +35,7 @@ one status per run ─► results.json (never overwritten) ─► results page, 
 |---|---|
 | `scripts/eval.ts` | the command line |
 | `scripts/eval/trace.ts` | turns a session into actions, results, claims and metrics |
-| `scripts/eval/graders.ts` | 20 code graders |
+| `scripts/eval/graders.ts` | 21 code graders |
 | `scripts/eval/acceptance.ts` | runs tests Claude never saw on the code it wrote |
 | `scripts/eval/browser.ts` | drives an installed Edge, Chrome or Chromium |
 | `scripts/eval/judge.ts`, `rubrics.ts` | judge prompt, answer checks, 20 dimensions |

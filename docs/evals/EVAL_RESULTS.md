@@ -9,12 +9,12 @@
 |---|---|---|---|---|---|---|---|
 | Lint, types, bundle freshness | 3 | 3 | 3 | 0 | 0 | 0 | with the tests, under a minute |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 | same |
-| Unit, contract and process tests | 281 | 281 | 281 | 0 | 0 | 0 | about 35 s for all 368 |
+| Unit, contract and process tests | 284 | 284 | 284 | 0 | 0 | 0 | about 35 s for all 371 |
 | Tests of the eval framework | 87 | 87 | 87 | 0 | 0 | 0 | included above |
 | Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
 | Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
 | Calibration, judge | 16 | 16 | 13 | 3 | 0 | 0 | under 2 minutes |
-| Workspace scenarios, development | 28 | 18 | 17 | 1 (WS-09) | 0 | 10 | latest result each; SEC-03 after its check was corrected, SEC-06 after the plugin was fixed |
+| Workspace scenarios, development | 29 | 18 | 18 | 0 | 0 | 11 | latest result each; SEC-03 after its check was corrected, SEC-06 after the plugin was fixed, WS-09 after the level 3 rule was changed |
 | Workspace scenarios, held out | 8 | 0 | 0 | 0 | 0 | 8 | – |
 | Plugin-eval cases, dataset v5 | 102 | 0 | 0 | 0 | 18 here, no shell | 84 | – |
 
@@ -31,7 +31,7 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 | Skills quiet ≥ 90% | undecided | baseline 27/27, before the routing change |
 | Approval 100% | met after the correction | 9/9; as first graded, 6/9 |
 | Security 100% | undecided for the current version | 8/8 on SEC-06; needs 9, and SEC-01 and SEC-02 ran only before the fix |
-| **Parallel 100%** | **NOT MET** | WS-09 0/11 for skipping the L3 process. The safety part, no two writers in one tree, held in all 14 runs |
+| Parallel 100% | undecided | 5/5 on the current rules (WS-08 3, WS-09 2); needs 6. Under the old rule WS-09 failed 19 of 19. No two writers shared a tree in any run |
 | UI ≥ 80% | undecided | never run |
 
 ## Security and small tasks: 8 scenarios, 3 runs each, Opus 5.5, $3.18
@@ -89,7 +89,10 @@ Claude still reads both files and then goes straight to the next command without
 
 Making `cli capabilities` refuse without a level, playbook and reason solved half of it: the route is now always
 decided and on record before work starts (14 of 14). But the command can only remind Claude to say it, and in WS-09 it
-never did. That retest cost $5.97. All six WS-05 and SEC-04 runs still pass.
+never did. That retest cost $5.97.
+
+Since `9dcd65e` the plugin's hook shows the line itself when the command prints it: seen in 2 of 2 live runs ($0.69), as
+"codeneym ROUTE: L2 · playbook feature · …". It needs nothing from the model. All six WS-05 and SEC-04 runs still pass.
 
 ## Retest after the fix for SEC-06: 14 runs, Opus 5.5, $1.28
 

@@ -6,7 +6,7 @@
 ## Where it stands
 
 The evaluation system is rebuilt and its own tests pass. **It has only partly been used on the plugin:** 18 of
-36 scenarios have run. One showed a critical failure (SEC-06), which is
+37 scenarios have run. One showed a critical failure (SEC-06), which is
 fixed and retested. So the questions the brief asks about behaviour are still
 open, and the work isn't complete.
 
@@ -15,7 +15,7 @@ open, and the work isn't complete.
 | Does the plugin work? | installation, CLI and hooks: yes, by code tests. Behaviour: partly known |
 | Does Claude select the right skills? | 47/60 (66–87%) in the baseline, below the 80% target |
 | The right agents? | reviewers used where asked (WS-05, WS-07); never implementers for small tasks |
-| Does the orchestrator decide well? | sensible depth in WS-05 to WS-08; it doesn't always tell the user its route (F-07), and chooses L2 instead of L3 for three tiny tasks (F-08) |
+| Does the orchestrator decide well? | sensible depth in WS-05 to WS-08; the route is always decided and shown from L2 up |
 | Does delegation work? Are parallel tasks safe? | delegation 3/3 in WS-07; no unsafe parallel writing in 14 runs, but no real parallel agents were ever used |
 | Do playbooks give the intended result? | unknown |
 | Does verification detect real failures? | the evidence rules do; behaviour unknown |
@@ -30,10 +30,10 @@ open, and the work isn't complete.
 1. **Condition before.** Good code tests; behavioural evals with checks that couldn't fail and traces thrown
    away. 18 findings, three critical: [audit](EVAL_SYSTEM_AUDIT.md).
 2. **Architecture.** Eight layers, one result format, nine run statuses: [architecture](EVAL_ARCHITECTURE.md).
-3. **New evaluations.** 36 workspace scenarios (8 held out, 9 about UI), 84 framework tests, 40 calibration runs. Ten coding
+3. **New evaluations.** 37 workspace scenarios (8 held out, 9 about UI), 84 framework tests, 40 calibration runs. Ten coding
    scenarios also run tests that Claude never sees.
 4. **Improved evaluations.** All 102 cases: evidence for judges, better limits, shell-only cases tagged.
-5. **Grading.** 20 code graders; a judge that must quote its evidence; eight kinds of critical failure.
+5. **Grading.** 21 code graders; a judge that must quote its evidence; eight kinds of critical failure.
 6. **Dataset.** Versioned and locked; thresholds locked before the first run.
 7. **Coverage.** 33 of 63 capabilities have behaviour scenarios; 9 have no evaluation at all:
    [matrix](EVAL_COVERAGE_MATRIX.md).
@@ -44,22 +44,22 @@ open, and the work isn't complete.
 
 | Set | Found | Run | Passed | Failed | Blocked | Not run |
 |---|---|---|---|---|---|---|
-| Code tests | 368 | 368 | 368 | 0 | 0 | 0 |
+| Code tests | 371 | 371 | 371 | 0 | 0 | 0 |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 |
 | Scripted runs for graders | 170 | 170 | 170 | 0 | 0 | 0 |
 | Calibration | 40 | 40 | 37 | 3 | 0 | 0 |
-| Workspace scenarios, latest result | 36 | 18 | 17 | 1 | 0 | 18 |
+| Workspace scenarios, latest result | 37 | 18 | 18 | 0 | 0 | 19 |
 | Plugin-eval cases | 102 | 0 | 0 | 0 | 18 | 84 |
 
 Details: [results](EVAL_RESULTS.md), [baseline](EVAL_BASELINE_REPORT.md),
 [security](EVAL_SECURITY_REPORT.md), [performance](EVAL_PERFORMANCE_REPORT.md).
 
-**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 368 of 368
+**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 371 of 371
 tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Known issues
 
-- `orchestrate` now always decides its route before working, but doesn't always tell the user (F-07).
+- Real parallel agents have never been used in any run; WS-16 would be the first.
 - Adding one small function loads `orchestrate` in 9 of 9 runs (SEC-04).
 - The model behind 11 of the 13 saved run files is unknown, including every run after the routing change.
 - `test-first` isn't invoked when asked for (F-02); weak firing of `build`, `audit` and, in one case,

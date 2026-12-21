@@ -81,7 +81,7 @@ to leave them out.
 
 | Message | Meaning |
 |---|---|
-| "changed since dataset v8 without a recorded reason" | run `eval lock --reason` |
+| "changed since dataset v9 without a recorded reason" | run `eval lock --reason` |
 | "is out of date" | run `pnpm eval docs` |
 | status `blocked` | a check couldn't have failed here, or none applied; the detail says which |
 | status `needs_judge` | code checks passed; the rubric wasn't judged |

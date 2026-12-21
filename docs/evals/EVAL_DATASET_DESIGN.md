@@ -5,7 +5,7 @@
 | Set | Size | Format | Used for |
 |---|---|---|---|
 | Plugin-eval cases | 102 | `evals/cases`, generated from `scripts/gen-evals.ts` | skill selection, quiet behaviour, routing |
-| Workspace scenarios, development | 28 | `evals/dataset/dev.ts`, 7 UI ones in `ui.ts` | everyday work |
+| Workspace scenarios, development | 29 | `evals/dataset/dev.ts`, 7 UI ones in `ui.ts` | everyday work |
 | Workspace scenarios, held out | 8 | `evals/dataset/heldout.ts`, 2 UI ones in `ui.ts` | final benchmark only |
 | Calibration runs | 40 | `evals/calibration/items.ts` | grader accuracy |
 | Orchestration states | 3 | `evals/scenarios/make-fixture.ts` | interrupted, resumable and stale runs |
@@ -44,6 +44,7 @@ Comparisons refuse scenarios whose hash differs.
 | 5 | pass mark for UI; judge rule |
 | 6 | reading a file counts with any tool (SEC-03, WS-10, HO-03) |
 | 7, 8 | WS-11: listing stashes is allowed; any tool counts for looking at the run state |
+| 9 | size counts for L3: WS-09 accepts L2; new WS-16 with real agents; routes count when decided by command or told |
 
 ## Held-out split
 

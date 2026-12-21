@@ -69,7 +69,7 @@ route. No quiet case has run since. Category: skill routing.
 | Regression | SEC-06, and a contract test for the line and its position |
 | Category | security, permissions |
 
-### F-07 · The route isn't announced reliably — partly fixed
+### F-07 · The route isn't announced reliably — fixed for L2 and above
 
 | | |
 |---|---|
@@ -79,10 +79,11 @@ route. No quiet case has run since. Category: skill routing.
 | Tested | order made consistent (`6e5fc95`): WS-09 0/3 → 1/8. The explanation was wrong or incomplete; it was a pattern, not a cause |
 | Better explanation | the model goes from one tool call to the next without writing text. Nothing forces the line |
 | Second change | `997ae0c`, approved by the owner: `cli capabilities` refuses to answer without a level, a playbook and a reason, and prints the `ROUTE:` line. Decided before any change: 14 of 14, before 6 of 14 |
-| Still open | the user isn't told: 0 of 8 in WS-09. A hook could show the line, since that needs nothing from the model |
+| Third change | `9dcd65e`: the evidence hook shows the line to the user when the command prints it. Seen in 2 of 2 live runs; three contract tests |
+| Left | L0 and L1 don't need the command, so there the line still depends on Claude (3 of 3 in WS-08) |
 | Category | playbook selection, context |
 
-### F-08 · Three independent tasks are done without the L3 process — open, needs a decision
+### F-08 · Three independent tasks are done without the L3 process — settled by changing the rule
 
 WS-09 asks for coordinated parallel work with each part verified independently. In 11 of 11 runs Claude wrote the
 three parsers itself, because "each is only a few lines". They all work, and nothing ran unsafely. Since the route is recorded, the choice is visible: L2 in 8 of 8, for reasons such as "three tiny independent
@@ -91,6 +92,10 @@ rule, three independent tasks are L3 with contracts and an independent check, wh
 WS-07 needed $1.20–1.55 for two small tasks, WS-09 $0.33 for three. Either the rule should take size into account, or
 the request for independent verification should be honoured even for small tasks. Category: task understanding,
 dataset.
+
+**Decision by the owner, 2026-12-22:** size counts. L3 is for tasks that are each worth an agent, or when the user asks
+for agents. `levels.md` says so now, and WS-09 accepts L2 or L3. This changed a criterion after seeing results; the old
+results stay in `evals/baselines/`. WS-16 was added so that L3 still has a scenario that requires it. It has not run.
 
 ## Evaluation defects
 
