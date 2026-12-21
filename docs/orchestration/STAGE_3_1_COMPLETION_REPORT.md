@@ -133,6 +133,13 @@ Raw data: `evals/results/` (git-ignored), summariser `scripts/summarize-evals.ts
    may be correct (L0/L1), meaning the scenarios' expected L2 may be wrong rather than the skill. Next:
    decide whether to make the scenario prompts clearly multi-step (e.g. several features plus review),
    then re-run; do not tune descriptions further without that evidence.
+   **Follow-up (scenarios changed after they failed, so treat the numbers as exploratory):** 04 now
+   asks for three steps with criteria, plan, test-first, verify and review; 05 now covers ten modules,
+   two renames and a review. Result, 3 runs each: 04 `ROUTE:` 1/3 (no-plugin 0/3), `test-first` 0/3;
+   05 `ROUTE:` 0/3 (no-plugin 0/3). Routing improved only slightly on the larger task. Traces for 04
+   (1 of 3 routed) and 05 were not inspected; the description-only fix remains unproven and the
+   coordinator is likely too passive for L2. Next: read the 05 trace and consider an explicit
+   ROUTE instruction in the skill body, or a different trigger (e.g. a hook-injected hint).
 2. Finish the unrun evals and the ablation (`pnpm evals -- --no-shell --only orchestrate` …,
    `--without-orchestrate`), preferably on a machine with a shell sandbox.
 3. Live checks never run: parallel worktree agents, arena, interrogate, autopilot/`/loop`, pickup.

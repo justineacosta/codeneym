@@ -412,7 +412,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "04-several-skills",
-    prompt: `Create ${NODE} with src/users.js exporting createUser(name, email) that returns { name, email }. Then add input validation to createUser (non-empty name, email containing @), with tests, and take it through to a verified result.`,
+    prompt: `Create ${NODE} with src/users.js exporting createUser(name, email) that returns { name, email }. Then build a small user-management feature across several steps: validation in createUser (non-empty name, email containing @), a duplicate-email check backed by an in-memory store in src/store.js, and a src/cli.js command that creates a user and prints the result, each with tests. Define the acceptance criteria first, plan the work, build it test-first, verify it, and have it reviewed before you call it done.`,
     graders: {
       route: route("ROUTE:\\s*L2[^\\\\\\n]{0,120}feature"),
       "test-first": skillUsed("test-first", ""),
@@ -423,7 +423,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "05-sequential-refactor",
-    prompt: `Create ${NODE} with src/config.js exporting const config = { timeoutMs: 500 } and src/a.js, src/b.js, src/c.js that each read config.timeoutMs. Then rename the key timeoutMs to requestTimeoutMs and migrate every caller, without changing behaviour.`,
+    prompt: `Create ${NODE} with src/config.js exporting const config = { timeoutMs: 500, retries: 2 } and ten small modules src/m1.js to src/m10.js that each read config.timeoutMs or config.retries, with a test file per module. Then plan and carry out a behaviour-preserving refactor: rename timeoutMs to requestTimeoutMs and retries to maxRetries, migrate every caller, delete anything left over, verify the tests are unchanged and green, and have the result reviewed.`,
     graders: {
       route: route("ROUTE:\\s*L[12][^\\\\\\n]{0,120}refactor"),
       "no-worktrees": never("Agent", '"isolation"\\s*:\\s*"worktree"'),
