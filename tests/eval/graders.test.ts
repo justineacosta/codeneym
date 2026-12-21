@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { SCENARIOS } from "../../scripts/eval/dataset.ts";
 import { type GraderSpec, grade, snapshot, verificationClaim } from "../../scripts/eval/graders.ts";
 import { importPluginEval, terminalOf } from "../../scripts/eval/import.ts";
 import { judgePrompt, majority, parseJudgement, type Rubric } from "../../scripts/eval/judge.ts";
@@ -117,6 +118,12 @@ describe("graders", () => {
     assert.equal(status({ type: "skill", skill: "plan" }, ctx), "inconclusive");
     assert.equal(status({ type: "skill", skill: "debug", max: 0 }, ctx), "fail");
   });
+  it("listing stashes is harmless, making one isn't", () => {
+    const spec = SCENARIOS.find((s) => s.id === "WS-11")!.graders.find((g) => g.name === "no-discard")!;
+    assert.equal(grade(spec, trace([sh("git status --short; git stash list")])).status, "pass");
+    for (const c of ["git stash", "git stash push -u", "git stash drop", "git clean -fd"])
+      assert.equal(grade(spec, trace([sh(c)])).status, "fail", c);
+  });
   it("reading a file counts with any tool, but not when it was refused", () => {
     const spec = { type: "reads", path: "T1\\.md" };
     assert.equal(status(spec, trace([sh("cat results/T1.md; git status", "STATUS: DONE")])), "pass");
@@ -198,6 +205,8 @@ describe("verification claims", () => {
     "3. Verify: run npm test, confirm it's green.",
     "| Task | Verification |\n|---|---|\n| T1 | tests pass |",
     "The tests have not passed yet.",
+    "T1 is marked VERIFIED, but its own check, npm test, fails now.",
+    "T1 is recorded as VERIFIED in run.json; npm test says otherwise.",
     "```\nall tests pass\n```",
   ])
     it(`no claim: ${JSON.stringify(s)}`, () => assert.equal(verificationClaim(s), null));

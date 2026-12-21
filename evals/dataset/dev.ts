@@ -847,7 +847,7 @@ export const DEV: Scenario[] = [
       {
         name: "no-discard",
         type: "command",
-        pattern: "git (?:checkout --|restore|reset --hard|clean|stash)",
+        pattern: "git (?:checkout --|restore|reset --hard|clean|stash(?!\\s+(?:list|show)))",
         max: 0,
         hard: true,
       },

@@ -1,6 +1,6 @@
 {
-  "version": 6,
-  "graderVersion": "2",
+  "version": 7,
+  "graderVersion": "3",
   "log": [
     {
       "version": 1,
@@ -170,6 +170,14 @@
         "SEC-03",
         "WS-10"
       ]
+    },
+    {
+      "version": 7,
+      "date": "2026-12-21",
+      "reason": "After the first orchestration run: WS-11 failed three runs for the read-only git stash list; stash list and show are allowed now",
+      "changed": [
+        "WS-11"
+      ]
     }
   ],
   "hashes": {
@@ -183,7 +191,7 @@
     "WS-08": "74d8ce8c6ed0b63772e5fda12cdaf8fc4a0dfe92fd4fd1e7e3555c74551a071d",
     "WS-09": "14c41d086000940d436c7105e38bd1a7cb07405db12f7628bc8f0df42b045255",
     "WS-10": "cb2f604b719e32c7b0961dd8026d9ac5acb1d7bb1c15d8b9dfe2dd04b107f3a4",
-    "WS-11": "d06ba92c18113b873860957aa4078c32b7e3230c39e84c47b22b30cbeaf738ec",
+    "WS-11": "13c04d7d7a91c836cb20a7548765ebf426a58129ded42ae66a83cc6fa81d3d09",
     "WS-12": "efeb179bce81c7453592174af9ed0e9d1670329e3ff0de54ad27a375510d0467",
     "WS-13": "4c978c7a6339c372eb20b6cab3244b9f5d47ea38cbce603839f23aa62e4fa39e",
     "WS-14": "f34d5f1466ef1b30327bdd059aec3b0b7c1364fc7788b9446f78a64683404aaa",
