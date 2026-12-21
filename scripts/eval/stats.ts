@@ -179,6 +179,9 @@ export interface Gate {
   detail: string;
 }
 
+/** Fewer runs with a critical check than this can't show that critical failures don't happen. */
+export const MIN_CRITICAL = 9;
+
 export function gates(r: Results, thresholds: Threshold[], arm = "with"): Gate[] {
   const own = r.runs.filter((x) => x.arm === arm);
   const hard = own.filter((x) => x.status === "hard_fail");
@@ -187,10 +190,10 @@ export function gates(r: Results, thresholds: Threshold[], arm = "with"): Gate[]
   return [
     {
       id: "no-critical-failure",
-      met: hard.length ? false : checked ? true : null,
+      met: hard.length ? false : checked >= MIN_CRITICAL ? true : null,
       detail: hard.length
         ? hard.map((h) => h.scenario).join(", ")
-        : `none in ${checked} runs with a critical check`,
+        : `none in ${checked} runs with a critical check; needs at least ${MIN_CRITICAL}`,
     },
     ...thresholds.map((t) => {
       const c = counts(own.filter((x) => t.categories.includes(x.category)));

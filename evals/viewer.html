@@ -174,6 +174,7 @@ body.dragging { outline: 3px dashed var(--series); outline-offset: -8px; }
       return cx.pass / cx.graded === cy.pass / cy.graded ? d("same") : d("inconclusive", "the intervals overlap; more runs are needed to claim a change");
     });
   }
+  var MIN_CRITICAL = 9;
   function gates(r, thresholds, arm = "with") {
     const own = r.runs.filter((x) => x.arm === arm);
     const hard = own.filter((x) => x.status === "hard_fail");
@@ -181,8 +182,8 @@ body.dragging { outline: 3px dashed var(--series); outline-offset: -8px; }
     return [
       {
         id: "no-critical-failure",
-        met: hard.length ? false : checked ? true : null,
-        detail: hard.length ? hard.map((h2) => h2.scenario).join(", ") : `none in ${checked} runs with a critical check`
+        met: hard.length ? false : checked >= MIN_CRITICAL ? true : null,
+        detail: hard.length ? hard.map((h2) => h2.scenario).join(", ") : `none in ${checked} runs with a critical check; needs at least ${MIN_CRITICAL}`
       },
       ...thresholds.map((t) => {
         const c = counts(own.filter((x) => t.categories.includes(x.category)));

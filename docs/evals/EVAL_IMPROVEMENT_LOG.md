@@ -22,6 +22,8 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 16 | 2026-12-21 | no UI scenarios at all | 9 scenarios, 26 browser cases, a check on claims about looks | good pages accepted, bad ones rejected in real Edge | the full test run takes about 35 s, before 17 s |
 | 17 | 2026-12-21 | one report file per run, no comparison view | one reusable results page, updated by every run | tested in a real browser with hostile and damaged files, on phone width too | the plugin-eval tool still writes its own report, now always to one file |
 | 18 | 2026-12-21 | results didn't say which model or prompt they came from; 11 reruns can't be attributed | prompt and model are saved and shown; live runs must name the model; different models aren't compared | baselines rebuilt with identical results | the 11 reruns stay "not recorded" |
+| 19 | 2026-12-21 | the judge command kept no evidence and loaded a large system prompt | votes and raw replies saved, one-line prompt, cost ceiling | 48 votes for $0.02; 13/16, so the judge stays informative | – |
+| 20 | 2026-12-21 | A9, #13: runner never used for real | trial of WS-01 on Opus 5.5 | passed; isolation confirmed in the trace | one run |
 
 No skill, agent, playbook or digest text was changed in this round, except for one explanatory line in the
 `doctor` skill.

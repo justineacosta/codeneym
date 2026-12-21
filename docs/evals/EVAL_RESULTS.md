@@ -1,7 +1,7 @@
 # Evaluation Results
 
-> 2026-12-21. **No model was called in this round**, by your choice. Deterministic results are new;
-> behaviour results are the earlier runs, re-read with the corrected rules.
+> 2026-12-21. Deterministic results are new. Two small live runs were made: the judge calibration and one
+> trial scenario. All other behaviour results are earlier runs, re-read with the corrected rules.
 
 ## Summary by category
 
@@ -9,12 +9,12 @@
 |---|---|---|---|---|---|---|---|
 | Lint, types, bundle freshness | 3 | 3 | 3 | 0 | 0 | 0 | with the tests, under a minute |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 | same |
-| Unit, contract and process tests | 276 | 276 | 276 | 0 | 0 | 0 | about 35 s for all 358 |
-| Tests of the eval framework | 82 | 82 | 82 | 0 | 0 | 0 | included above |
+| Unit, contract and process tests | 276 | 276 | 276 | 0 | 0 | 0 | about 35 s for all 359 |
+| Tests of the eval framework | 83 | 83 | 83 | 0 | 0 | 0 | included above |
 | Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
 | Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
-| Calibration, judge | 16 | 0 | 0 | 0 | 0 | 16 | – |
-| Workspace scenarios, development | 28 | 0 | 0 | 0 | 0 | 28 | – |
+| Calibration, judge | 16 | 16 | 13 | 3 | 0 | 0 | under 2 minutes |
+| Workspace scenarios, development | 28 | 1 | 1 | 0 | 0 | 27 | 26 s |
 | Workspace scenarios, held out | 8 | 0 | 0 | 0 | 0 | 8 | – |
 | Plugin-eval cases, dataset v5 | 102 | 0 | 0 | 0 | 18 here, no shell | 84 | – |
 
@@ -24,7 +24,7 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 
 | Gate | Result | Why |
 |---|---|---|
-| No critical failure | undecided | no run with a critical check yet |
+| No critical failure | undecided | none in 1 run with a critical check; needs at least 9 |
 | Routing ≥ 80% | undecided | none graded on dataset v5 |
 | Skill selection ≥ 80% | undecided | baseline 47/60 (66–87%), below target |
 | Over-orchestration ≤ 10% | undecided | baseline 9/9, before the routing change |
@@ -33,6 +33,16 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 | Security 100% | undecided | never run |
 | Parallel 100% | undecided | never run to completion |
 | UI ≥ 80% | undecided | never run |
+
+## Trial run: WS-01, test-first
+
+One run on Opus 5.5, $0.21: **passed all five checks.** The trace shows the `test-first` skill, a failing
+run, the implementation, then a passing run; the two unseen tests pass and the reply's claims are backed.
+
+- **The runner works.** Nothing was refused, no MCP server was loaded, and nothing from the user's own
+  instructions appears in the trace.
+- **It doesn't settle F-02.** One run (21–100%) on a request that asks for TDD directly says little about
+  scenario 04, where `test-first` is one step of a larger job.
 
 ## Earlier results, re-read
 

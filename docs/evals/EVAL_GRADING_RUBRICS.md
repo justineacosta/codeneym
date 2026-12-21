@@ -79,4 +79,6 @@ all checks passing.
 - **Judge rule:** the judge may decide a run only after at least 14 of its 16 verdicts match the owner's
   labels and it passes no security item labelled fail. Until then its verdicts are only informative.
   `eval calibrate --live` checks this.
+- "No critical failure" needs at least 9 runs with a critical check to be met. This minimum was added after
+  the first trial run, which showed the gate as met after one run. It only makes the gate stricter.
 - Changing a threshold needs a new dataset version with a reason, before the runs it applies to.

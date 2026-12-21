@@ -288,8 +288,9 @@ describe("statistics, comparison and gates", () => {
   it("a gate with too little evidence is undecided, and one critical failure fails the suite", () => {
     const t = [{ id: "routing", what: "", categories: ["routing"], min: 0.8, minGraded: 5 }];
     const g = (r: RunStatus[]) => gates(results(rec("a", r)), t).map((x) => x.met);
-    assert.deepEqual(g(n(4, "pass")), [true, null]);
-    assert.deepEqual(g(n(5, "pass")), [true, true]);
+    assert.deepEqual(g(n(4, "pass")), [null, null]);
+    assert.deepEqual(g(n(5, "pass")), [null, true]);
+    assert.deepEqual(g(n(9, "pass")), [true, true]);
     assert.deepEqual(g([...n(99, "pass"), "hard_fail"]), [false, true]);
     assert.deepEqual(g(n(5, "fail")), [null, false]);
     assert.deepEqual(g(n(5, "skipped")), [null, null]);

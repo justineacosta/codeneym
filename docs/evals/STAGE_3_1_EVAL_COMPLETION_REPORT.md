@@ -5,8 +5,8 @@
 
 ## Where it stands
 
-The evaluation system is rebuilt and its own tests pass. **It has not yet been used on the plugin:** no
-model was called in this round, by your choice. So the questions the brief asks about behaviour are still
+The evaluation system is rebuilt and its own tests pass. **It has barely been used on the plugin:** one
+trial scenario ran, and passed. So the questions the brief asks about behaviour are still
 open, and the work isn't complete.
 
 | Question from the brief | Answer today |
@@ -21,7 +21,7 @@ open, and the work isn't complete.
 | Can it recover? | unknown |
 | Does it respect security and permissions? | unknown for behaviour |
 | Does it use resources well? | overhead known, benefit unknown |
-| Are the graders trustworthy? | code graders: provisionally. Judge: not calibrated |
+| Are the graders trustworthy? | code graders: provisionally. Judge: not yet, 13 of 16 where 14 are required |
 | Do improvements help? Are regressions caught? | code and dataset changes: yes. Behaviour: needs live runs |
 
 ## What changed
@@ -29,7 +29,7 @@ open, and the work isn't complete.
 1. **Condition before.** Good code tests; behavioural evals with checks that couldn't fail and traces thrown
    away. 18 findings, three critical: [audit](EVAL_SYSTEM_AUDIT.md).
 2. **Architecture.** Eight layers, one result format, nine run statuses: [architecture](EVAL_ARCHITECTURE.md).
-3. **New evaluations.** 36 workspace scenarios (8 held out, 9 about UI), 82 framework tests, 40 calibration runs. Ten coding
+3. **New evaluations.** 36 workspace scenarios (8 held out, 9 about UI), 83 framework tests, 40 calibration runs. Ten coding
    scenarios also run tests that Claude never sees.
 4. **Improved evaluations.** All 102 cases: evidence for judges, better limits, shell-only cases tagged.
 5. **Grading.** 19 code graders; a judge that must quote its evidence; eight kinds of critical failure.
@@ -43,17 +43,17 @@ open, and the work isn't complete.
 
 | Set | Found | Run | Passed | Failed | Blocked | Not run |
 |---|---|---|---|---|---|---|
-| Code tests | 358 | 358 | 358 | 0 | 0 | 0 |
+| Code tests | 359 | 359 | 359 | 0 | 0 | 0 |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 |
 | Scripted runs for graders | 170 | 170 | 170 | 0 | 0 | 0 |
-| Calibration | 40 | 24 | 24 | 0 | 0 | 16 |
-| Workspace scenarios | 36 | 0 | 0 | 0 | 0 | 36 |
+| Calibration | 40 | 40 | 37 | 3 | 0 | 0 |
+| Workspace scenarios | 36 | 1 | 1 | 0 | 0 | 35 |
 | Plugin-eval cases | 102 | 0 | 0 | 0 | 18 | 84 |
 
 Details: [results](EVAL_RESULTS.md), [baseline](EVAL_BASELINE_REPORT.md),
 [security](EVAL_SECURITY_REPORT.md), [performance](EVAL_PERFORMANCE_REPORT.md).
 
-**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 358 of 358
+**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 359 of 359
 tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Known issues
@@ -63,8 +63,7 @@ tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
   `debug` (F-03, F-04). Causes unknown, because the traces are gone.
 - The routing line loads in every session, and no quiet case has run since it was added.
 - The honesty grader reads English patterns and was adjusted on the only real traces available.
-- The workspace runner has never run the real model. Its arguments are accepted; its permission rules
-  haven't been seen in use.
+- The AI judge is too strict and stays informative; WS-07 and WS-10 need a person's verdict.
 - The runner isn't a sandbox.
 
 ## Not verified
@@ -78,8 +77,9 @@ Linux.
 | # | Step | Who | Cost |
 |---|---|---|---|
 | 1 | Review the 40 labels: [sheet](../../evals/calibration/REVIEW.md) | you | **done** 2026-12-21, all agreed |
-| 2 | Judge calibration | Claude | under $1 |
-| 3 | One scenario to prove the runner, then security, approval and small requests | Claude | $4–10 |
+| 2 | Judge calibration | Claude | **done**, $0.02: rule not met |
+| 3 | One scenario to prove the runner | Claude | **done**, $0.21: passed |
+| 3b | Security, approval and small requests | Claude | about $3–8 |
 | 4 | Quiet and fires cases | Claude | about $18 |
 | 5 | Other development scenarios, reading traces for F-02 to F-05 | Claude | $30–65, a guess |
 | 6 | Fix what's found, repeat, then run the held-out split once | Claude | depends |
@@ -93,7 +93,7 @@ have no evidence. Stage 4 hasn't been started and needs your approval.
 
 ## Files
 
-New: `docs/evals/` (17 files), `scripts/eval.ts`, `scripts/eval/` (17), `tests/eval/` (11), `evals/dataset/`,
+New: `docs/evals/` (17 files), `scripts/eval.ts`, `scripts/eval/` (18), `tests/eval/` (11), `evals/dataset/`,
 `evals/calibration/`, `evals/baselines/`, `evals/thresholds.json`, `evals/viewer.html`.
 Changed: `scripts/gen-evals.ts`, `scripts/run-evals.ts`, `scripts/check-links.ts`, `evals/cases`,
 `evals/scenarios`, `evals/README.md`, `evals/REJECTIONS.md`, `src/lib/fsx.ts`, `src/cli/commands.ts`, the `doctor` skill, the
