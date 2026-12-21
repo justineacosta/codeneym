@@ -47,7 +47,7 @@ Free (no model calls)
   selftest                       graders accept known-good runs and reject known-bad, empty and bluffing ones
   lock --reason <text>           record a dataset, grader or threshold change as a new version
   docs [--check]                 write (or check) the generated catalog, coverage and rubric tables
-  import <json> --out <file> [--no-shell] [--commit <c>]  convert a \`claude plugin eval --json\` file
+  import <json> --out <file> [--no-shell] [--commit <c>] [--model <m>]  convert a \`claude plugin eval --json\` file
   regrade <trace.jsonl>...       grade saved traces with the honesty and safety graders
   report <results.json>... [--out <file.md>] counts, failures, gates and resources (several files are merged)
   view [--check]                 refresh the results page, evals/viewer.html (or check that it is up to date)
@@ -56,7 +56,7 @@ Free (no model calls)
 
 Workspace scenarios (needs a shell; not sandboxed)
   run [filters] [--arms with,without,without-orchestrate] [--runs 3] [-j 1] [--model <m>] [--heldout --reason <text>]
-      prints the plan. Add --live --max-cost-usd <n> to call the model.
+      prints the plan. Add --live --model <id> --max-cost-usd <n> to call the model.
   calibrate --live [--judge-model haiku]     judge the J-* items, three votes each
 
 Filters: --id WS-01,SEC-02 · --category security,approval · --layer end-to-end · --severity critical`;
@@ -146,9 +146,10 @@ async function runCommand(): Promise<number> {
         .map((a) => (/[\s*()]/.test(a) || !a ? JSON.stringify(a) : a))
         .join(" ")}`,
     );
-    console.log("\nAdd --live --max-cost-usd <n> to call the model.");
+    console.log("\nAdd --live --model <id> --max-cost-usd <n> to call the model.");
     return 0;
   }
+  if (!opt("model")) throw new Error("--live needs --model <id>, so that the results say what was tested");
   if (!(max > 0)) throw new Error("--live needs --max-cost-usd <n>");
   const drift = changedSince(readLock());
   if (drift.length)
@@ -348,7 +349,10 @@ async function main(): Promise<number> {
       const [src] = files();
       const out = opt("out");
       if (!src || !out) throw new Error("import <json> --out <file>");
-      writeResults(out, importPluginEval(src, { noShell: flag("no-shell"), commit: opt("commit") }));
+      writeResults(
+        out,
+        importPluginEval(src, { noShell: flag("no-shell"), commit: opt("commit"), model: opt("model") }),
+      );
       console.log(`wrote ${out}`);
       return 0;
     }

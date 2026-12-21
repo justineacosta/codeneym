@@ -35,6 +35,14 @@ const passThrough = argv.filter(
   (a, i) => a !== "--without-orchestrate" && a !== "--no-shell" && i !== onlyIdx && i !== onlyIdx + 1,
 );
 
+const model = passThrough[passThrough.indexOf("--model") + 1];
+if (!passThrough.includes("--model") || !model) {
+  console.error(
+    "run-evals: name the model, for example --model claude-opus-5-5. The eval tool doesn't save it.",
+  );
+  process.exit(2);
+}
+
 const stage = mkdtempSync(join(tmpdir(), "codeneym-evals-"));
 const plugin = join(stage, "codeneym");
 cpSync("plugins/codeneym", plugin, { recursive: true });
@@ -87,7 +95,7 @@ process.exitCode = r.status ?? 1;
 // Add the run to the results page.
 const raw = join(out, "aggregate-result.json");
 if (existsSync(raw)) {
-  const res = importPluginEval(raw, { noShell, commit: commit() });
+  const res = importPluginEval(raw, { noShell, commit: commit(), model });
   res.meta.id = basename(out);
   writeResults(join(out, "results.json"), res);
   writeData();

@@ -27,6 +27,8 @@ export interface RunRecord {
   reason: string;
   graders: GraderResult[];
   metrics: Partial<Metrics>;
+  /** The model this session really used, when the source says so. */
+  model?: string;
   trace?: string;
 }
 
@@ -38,6 +40,8 @@ export interface ResultsMeta {
   pluginVersion: string;
   claudeVersion: string | null;
   model: string | null;
+  /** How the model is known, when that isn't obvious. */
+  modelNote?: string;
   datasetVersion: number;
   graderVersion: string;
   platform: string;
@@ -45,6 +49,8 @@ export interface ResultsMeta {
   source?: { file: string; sha256: string };
   /** sha256 per scenario, so a comparison can refuse cases that changed. */
   scenarios: Record<string, string>;
+  /** The request exactly as it was sent, per scenario. */
+  prompts?: Record<string, string>;
 }
 
 export interface Results {
@@ -127,7 +133,13 @@ export function compare(a: Results, b: Results): Delta[] {
       before: show(x),
       after: show(y),
       verdict,
-      note,
+      // An unknown model could explain any difference, so say so next to the verdict.
+      note: [
+        note,
+        verdict !== "not comparable" && !(a.meta.model && b.meta.model) && "model not recorded for both runs",
+      ]
+        .filter(Boolean)
+        .join("; "),
     });
     if (!x || !y) return d("not comparable", "only in one run");
     const [cx, cy] = [counts(x), counts(y)];
@@ -137,6 +149,8 @@ export function compare(a: Results, b: Results): Delta[] {
       a.meta.graderVersion !== b.meta.graderVersion
     )
       return d("not comparable", "the scenario or the graders changed between the runs");
+    const [ma, mb] = [a.meta.model, b.meta.model];
+    if (ma && mb && ma !== mb) return d("not comparable", `different models: ${ma} and ${mb}`);
     const [wx, wy] = [wilson(cx.pass, cx.graded), wilson(cy.pass, cy.graded)];
     if (!wx || !wy) return d("not comparable", "no graded runs on one side");
     if (wy[0] > wx[1]) return d("better");

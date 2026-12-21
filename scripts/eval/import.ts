@@ -48,18 +48,28 @@ export function terminalOf(error: string | null): { terminal: Terminal; timedOut
 
 const GATED = new Set(["Bash", "PowerShell"]);
 
-export function importPluginEval(file: string, o: { noShell: boolean; commit?: string }): Results {
+export function importPluginEval(
+  file: string,
+  o: { noShell: boolean; commit?: string; model?: string },
+): Results {
   const text = readFileSync(file);
   const raw = JSON.parse(text.toString("utf8")) as Raw;
   const runs: RunRecord[] = [];
   const scenarios: Record<string, string> = {};
+  const prompts: Record<string, string> = {};
+  const seen = new Set<string>();
   for (const c of raw.cases) {
     const id = c.dir.replaceAll("\\", "/").split("/").slice(-2).join("/");
     scenarios[id] = sha256(JSON.stringify([c.promptMarkdown, c.graders]));
+    if (c.promptMarkdown) prompts[id] = c.promptMarkdown.trim();
     const spec = new Map(c.graders.map((g) => [g.name, g]));
     for (const [arm, rs] of Object.entries(c.arms))
       rs.forEach((r, i) => {
         const { terminal, timedOut } = terminalOf(r.error);
+        // The file has no model field, but judged runs quote the start of the trace, which names it.
+        const model =
+          o.model ?? /\\"subtype\\":\\"init\\".*?\\"model\\":\\"([^\\"]+)/.exec(JSON.stringify(r))?.[1];
+        if (model) seen.add(model);
         const graders: GraderResult[] = (r.graders ?? [])
           // Without the plugin its skills don't exist, so a Skill check says nothing in that arm.
           .filter((g) => arm !== "without" || spec.get(g.name)?.config?.tool !== "Skill")
@@ -80,6 +90,7 @@ export function importPluginEval(file: string, o: { noShell: boolean; commit?: s
           run: i + 1,
           ...runStatus(graders, terminal, { timedOut }),
           graders,
+          ...(model ? { model } : {}),
           metrics: {
             costUsd: r.costUsd + r.judgeCostUsd,
             durationMs: r.durationSeconds * 1000,
@@ -97,8 +108,14 @@ export function importPluginEval(file: string, o: { noShell: boolean; commit?: s
       commit: o.commit ?? "not recorded by the source",
       pluginVersion: raw.suite.plugins?.[0]?.version ?? "unknown",
       claudeVersion: raw.claudeVersion,
-      // The JSON doesn't name the model.
-      model: null,
+      model: seen.size === 1 ? [...seen][0]! : null,
+      modelNote: o.model
+        ? "set on the command line"
+        : seen.size === 1
+          ? `named in the trace of ${runs.filter((x) => x.model).length} of ${runs.length} runs; one command ran them all`
+          : seen.size > 1
+            ? `several models: ${[...seen].join(", ")}`
+            : "the eval tool did not save it",
       datasetVersion: readLock()?.version ?? 0,
       graderVersion: GRADER_VERSION,
       platform: process.platform,
@@ -109,6 +126,7 @@ export function importPluginEval(file: string, o: { noShell: boolean; commit?: s
       },
       source: { file: basename(file), sha256: sha256(text) },
       scenarios,
+      prompts,
     },
     runs,
   };

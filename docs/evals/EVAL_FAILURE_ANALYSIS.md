@@ -46,7 +46,7 @@ discovery, or dataset.
 
 ### F-05 · Orchestration wasn't invoked for multi-step requests — changed, not proven
 
-A headless trace showed `orchestrate` was never called. A routing line in the session digest and an
+A headless trace (on Sonnet 5.5, as all six scenario 05 traces were) showed `orchestrate` was never called. A routing line in the session digest and an
 opening instruction in the skill followed. Scenario 05 went from 0/3 to 1/3 to 3/3. The interval for 3/3
 starts at 44%, so this is **promising, not proven**. Side effect to check: the line loads in every
 session, and no quiet case has run since. Category: skill routing.

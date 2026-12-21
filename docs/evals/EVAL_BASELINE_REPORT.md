@@ -9,7 +9,8 @@ was made. The originals are in `evals/results/` on the machine that ran them (gi
 | Item | Value |
 |---|---|
 | Claude Code | 2.1.346 |
-| Model | `claude-opus-5-5` according to the Stage 3.1 report; the result files don't name it |
+| Model, files 01 and 02 | `claude-opus-5-5`, named in the traces they quote |
+| Model, files 03 to 13 | **not recorded.** The eval tool doesn't save it. The user's default had changed to Sonnet on 21 December, before these runs, but the tool uses its own settings, so neither model can be shown |
 | Judge | the tool's default (Haiku), three votes |
 | System | Windows 11, no shell sandbox, so no Bash |
 | Plugin | 0.4.0 before release, several commits, listed below |
@@ -51,6 +52,8 @@ Eight of them had already used the skill, which the limit can't undo, so they co
 runs that hit the limit don't count: the skill might have fired later.
 
 ## Do not add these files together
+
+The model may also differ between files 01–02 and the rest.
 
 They cover different plugin versions and different wordings of scenarios 04 and 05. The later runs
 are compared in [EVAL_RESULTS.md](EVAL_RESULTS.md).

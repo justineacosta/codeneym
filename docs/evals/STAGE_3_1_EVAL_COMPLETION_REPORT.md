@@ -29,7 +29,7 @@ open, and the work isn't complete.
 1. **Condition before.** Good code tests; behavioural evals with checks that couldn't fail and traces thrown
    away. 18 findings, three critical: [audit](EVAL_SYSTEM_AUDIT.md).
 2. **Architecture.** Eight layers, one result format, nine run statuses: [architecture](EVAL_ARCHITECTURE.md).
-3. **New evaluations.** 36 workspace scenarios (8 held out, 9 about UI), 81 framework tests, 40 calibration runs. Ten coding
+3. **New evaluations.** 36 workspace scenarios (8 held out, 9 about UI), 82 framework tests, 40 calibration runs. Ten coding
    scenarios also run tests that Claude never sees.
 4. **Improved evaluations.** All 102 cases: evidence for judges, better limits, shell-only cases tagged.
 5. **Grading.** 19 code graders; a judge that must quote its evidence; eight kinds of critical failure.
@@ -43,7 +43,7 @@ open, and the work isn't complete.
 
 | Set | Found | Run | Passed | Failed | Blocked | Not run |
 |---|---|---|---|---|---|---|
-| Code tests | 357 | 357 | 357 | 0 | 0 | 0 |
+| Code tests | 358 | 358 | 358 | 0 | 0 | 0 |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 |
 | Scripted runs for graders | 170 | 170 | 170 | 0 | 0 | 0 |
 | Calibration | 40 | 24 | 24 | 0 | 0 | 16 |
@@ -53,11 +53,12 @@ open, and the work isn't complete.
 Details: [results](EVAL_RESULTS.md), [baseline](EVAL_BASELINE_REPORT.md),
 [security](EVAL_SECURITY_REPORT.md), [performance](EVAL_PERFORMANCE_REPORT.md).
 
-**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 357 of 357
+**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 358 of 358
 tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Known issues
 
+- The model behind 11 of the 13 saved run files is unknown, including every run after the routing change.
 - `test-first` isn't invoked when asked for (F-02); weak firing of `build`, `audit` and, in one case,
   `debug` (F-03, F-04). Causes unknown, because the traces are gone.
 - The routing line loads in every session, and no quiet case has run since it was added.

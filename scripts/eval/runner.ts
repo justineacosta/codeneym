@@ -172,7 +172,14 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
     if (r.status === "error" && err.trim()) r.reason += `; ${err.trim().slice(0, 200)}`;
     if (trace.terminal === "usage_limit") stop = "not started: the usage limit was reached";
     else if (spent >= o.maxCostUsd) stop = `not started: the cost ceiling of $${o.maxCostUsd} was reached`;
-    return { ...base, ...r, graders, metrics: trace.metrics, trace: file.replaceAll("\\", "/") };
+    return {
+      ...base,
+      ...r,
+      graders,
+      metrics: trace.metrics,
+      ...(trace.model ? { model: trace.model } : {}),
+      trace: file.replaceAll("\\", "/"),
+    };
   };
 
   const worker = async () => {
@@ -212,6 +219,7 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
         maxCostUsd: o.maxCostUsd,
         model: o.model ?? "default",
       },
+      prompts: Object.fromEntries(scenarios.map((s) => [s.id, s.prompt])),
       scenarios: Object.fromEntries(scenarios.map((s) => [s.id, scenarioHash(s)])),
     },
     runs: records,

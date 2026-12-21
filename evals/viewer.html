@@ -42,6 +42,8 @@ main { padding-bottom: 60px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 .tile b { display: block; font-size: 24px; line-height: 1.3; }
+.tile b.long { font-size: 17px; line-height: 1.85; overflow-wrap: anywhere; }
+.prompt blockquote { margin: 4px 0 12px; padding: 10px 14px; background: var(--page); border-left: 3px solid var(--series); border-radius: 0 6px 6px 0; white-space: pre-wrap; }
 .tile span { color: var(--ink-2); font-size: 13px; }
 .bar { display: flex; gap: 2px; height: 8px; margin: 8px 0; }
 .bar i { border-radius: 4px; min-width: 4px; }
@@ -152,13 +154,19 @@ body.dragging { outline: 3px dashed var(--series); outline-offset: -8px; }
         before: show(x),
         after: show(y),
         verdict,
-        note
+        // An unknown model could explain any difference, so say so next to the verdict.
+        note: [
+          note,
+          verdict !== "not comparable" && !(a.meta.model && b.meta.model) && "model not recorded for both runs"
+        ].filter(Boolean).join("; ")
       });
       if (!x || !y) return d("not comparable", "only in one run");
       const [cx, cy] = [counts(x), counts(y)];
       if (cy.hard_fail > 0 && cx.hard_fail === 0) return d("worse", "new critical failure");
       if (a.meta.scenarios[scenario] !== b.meta.scenarios[scenario] || a.meta.graderVersion !== b.meta.graderVersion)
         return d("not comparable", "the scenario or the graders changed between the runs");
+      const [ma, mb] = [a.meta.model, b.meta.model];
+      if (ma && mb && ma !== mb) return d("not comparable", `different models: ${ma} and ${mb}`);
       const [wx, wy] = [wilson(cx.pass, cx.graded), wilson(cy.pass, cy.graded)];
       if (!wx || !wy) return d("not comparable", "no graded runs on one side");
       if (wy[0] > wx[1]) return d("better");
@@ -306,7 +314,13 @@ body.dragging { outline: 3px dashed var(--series); outline-offset: -8px; }
           h("b", {}, String(new Set(r.runs.map((x) => x.scenario)).size)),
           h("span", {}, "scenarios")
         ),
-        h("div", { class: "tile" }, h("b", {}, money(cost(r.runs))), h("span", {}, "list-price cost"))
+        h("div", { class: "tile" }, h("b", {}, money(cost(r.runs))), h("span", {}, "list-price cost")),
+        h(
+          "div",
+          { class: "tile" },
+          h("b", { class: "long" }, m.model ?? "Not recorded"),
+          h("span", {}, "model tested")
+        )
       ),
       split(r.runs),
       rest.length > 0 && h(
@@ -347,14 +361,22 @@ ${x.arm}`)].map(([k, v]) => {
       h("h2", {}, "About this run"),
       h(
         "p",
+        {},
+        h("b", {}, "Model: "),
+        m.model ?? "not recorded",
+        m.modelNote ? h("span", { class: "quiet" }, ` (${m.modelNote})`) : ""
+      ),
+      h(
+        "p",
         { class: "quiet" },
-        `Plugin ${m.pluginVersion} at ${m.commit} · Claude Code ${m.claudeVersion ?? "not recorded"} · model ${m.model ?? "not recorded"} · dataset v${m.datasetVersion} · graders v${m.graderVersion} · ${m.platform}`
+        `Plugin ${m.pluginVersion} at ${m.commit} · Claude Code ${m.claudeVersion ?? "not recorded"} · dataset v${m.datasetVersion} · graders v${m.graderVersion} · ${m.platform}`
       )
     ];
   }
   function runBlock(r, x) {
     const m = x.metrics;
     const facts = [
+      x.model ?? r.meta.model ?? "model not recorded",
       typeof m.costUsd === "number" && money(m.costUsd),
       typeof m.durationMs === "number" && `${Math.round(m.durationMs / 1e3)} s`,
       typeof m.turns === "number" && `${m.turns} turns`,
@@ -408,6 +430,15 @@ ${x.arm}`)].map(([k, v]) => {
       x.trace && h("p", { class: "quiet" }, `Trace: ${x.trace}`)
     );
   }
+  function prompt(r, id) {
+    const text = r.meta.prompts?.[id];
+    return h(
+      "div",
+      { class: "prompt" },
+      h("div", { class: "quiet" }, "Prompt sent to the model"),
+      text ? h("blockquote", {}, text) : h("p", {}, "Not saved in this results file.")
+    );
+  }
   function scenarios(r) {
     const list = h("div", {});
     const note = h("p", { class: "quiet", role: "status" });
@@ -417,7 +448,7 @@ ${x.arm}`)].map(([k, v]) => {
       const q = state.text.toLowerCase();
       const groups = [...groupBy(r.runs, (x) => x.scenario)].filter(([id, v]) => {
         const info = define_SCENARIO_INFO_default[id];
-        return (!q || `${id} ${info?.name ?? ""}`.toLowerCase().includes(q)) && (!state.category || v[0].category === state.category) && (!state.status || v.some((x) => tone(x.status) === state.status));
+        return (!q || `${id} ${info?.name ?? ""} ${r.meta.prompts?.[id] ?? ""}`.toLowerCase().includes(q)) && (!state.category || v[0].category === state.category) && (!state.status || v.some((x) => tone(x.status) === state.status));
       });
       note.textContent = groups.length ? `${groups.length} scenarios` : "No scenario matches these filters.";
       const rank = (v) => v.some((x) => x.status === "hard_fail") ? 0 : v.some((x) => x.status === "fail") ? 1 : v.some((x) => x.status !== "pass") ? 2 : 3;
@@ -447,7 +478,7 @@ ${x.arm}`)].map(([k, v]) => {
           item.ontoggle = () => {
             if (item.open && !body.hasChildNodes())
               body.append(
-                ...[info && h("p", {}, info.objective), ...v.map((x) => runBlock(r, x))].filter(
+                ...[info && h("p", {}, info.objective), prompt(r, id), ...v.map((x) => runBlock(r, x))].filter(
                   (n) => !!n
                 )
               );
@@ -458,7 +489,7 @@ ${x.arm}`)].map(([k, v]) => {
     };
     const search = h("input", {
       type: "search",
-      placeholder: "Name or ID",
+      placeholder: "Name, ID or prompt",
       value: state.text
     });
     search.oninput = () => {
@@ -675,10 +706,18 @@ ${x.arm}`)].map(([k, v]) => {
       hover(g, v === null ? "None graded" : rate(p.c.pass, p.c.graded), [
         p.r.meta.id,
         `commit ${p.r.meta.commit}`,
-        `scenario version ${version}`
+        `scenario version ${version}`,
+        p.r.meta.model ?? "model not recorded"
       ]);
       rates.root.append(g);
-      rows.push([p.r.meta.id, when(p.r), p.r.meta.commit, `version ${version}`, rate(p.c.pass, p.c.graded)]);
+      rows.push([
+        p.r.meta.id,
+        when(p.r),
+        p.r.meta.commit,
+        `version ${version}`,
+        p.r.meta.model ?? "not recorded",
+        rate(p.c.pass, p.c.graded)
+      ]);
     });
     const totals = all.map((r) => cost(r.runs));
     const raw = Math.max(...totals, 0.01);
@@ -747,7 +786,7 @@ ${x.arm}`)].map(([k, v]) => {
         "details",
         {},
         h("summary", {}, "Show as a table"),
-        table(["Run file", "Started", "Commit", "Scenario", "Passed / graded"], rows)
+        table(["Run file", "Started", "Commit", "Scenario", "Model", "Passed / graded"], rows)
       ),
       h("h2", {}, "Cost of each run file"),
       h(

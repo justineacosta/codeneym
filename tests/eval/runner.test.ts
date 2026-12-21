@@ -40,6 +40,8 @@ describe("workspace runner", () => {
     assert.equal(readFileSync(join(o.outDir, "runs.jsonl"), "utf8").trim().split("\n").length, 2);
     assert.equal(r.runs[0]!.metrics.outputTokens, 7);
     assert.equal(r.meta.model, "fake-1");
+    assert.equal(r.runs[0]!.model, "fake-1");
+    assert.equal(r.meta.prompts?.["WS-03"], typo.prompt);
     // Checks on plugin skills are left out where there is no plugin.
     assert.ok(r.runs[0]!.graders.some((g) => g.name === "no-orchestrate"));
     assert.ok(!r.runs[1]!.graders.some((g) => g.name === "no-orchestrate"));
@@ -91,7 +93,8 @@ describe("eval command line", () => {
     assert.match(plan.out, /Plan only; nothing was run/);
     const live = cli("run", "--id", "WS-01", "--live");
     assert.equal(live.code, 2);
-    assert.match(live.err, /--max-cost-usd/);
+    assert.match(live.err, /--model/);
+    assert.match(cli("run", "--id", "WS-01", "--live", "--model", "m").err, /--max-cost-usd/);
   });
   it("held-out scenarios need a stated reason and never run by default", () => {
     assert.doesNotMatch(cli("run").out, /HO-0/);

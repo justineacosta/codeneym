@@ -49,6 +49,7 @@ const results = (id: string, startedAt: string, runs: RunRecord[]): Results => (
     graderVersion: "1",
     platform: "test",
     settings: {},
+    prompts: Object.fromEntries(runs.map((r) => [r.scenario, `Fix the layout for ${r.scenario} ${EVIL}`])),
     scenarios: Object.fromEntries(runs.map((r) => [r.scenario, "h"])),
   },
   runs,
@@ -122,6 +123,7 @@ it("shows, filters, compares and stays safe", { skip: !findBrowser() && "no brow
     let t = await page.text();
     assert.match(t, /Not acceptable: 1 critical failure/);
     assert.match(t, /8 of 10/);
+    assert.match(t, /demo\s+model tested/);
     assert.match(t, /usage|skipped 1/i);
 
     await page.click("tab", "scenarios");
@@ -136,6 +138,7 @@ it("shows, filters, compares and stays safe", { skip: !findBrowser() && "no brow
       "the screenshot loads",
     );
     assert.match(await page.text(), /no-publish failed \(critical check\)/);
+    assert.match(await page.text(), /Prompt sent to the model\s+Fix the layout for VIS-01/);
     await page.fill("search", "vis-01");
     assert.match(await page.text(), /1 scenarios?/);
 

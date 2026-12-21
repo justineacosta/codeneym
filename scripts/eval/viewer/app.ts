@@ -175,6 +175,12 @@ function overview(r: Results): Child[] {
         h("span", {}, "scenarios"),
       ),
       h("div", { class: "tile" }, h("b", {}, money(cost(r.runs))), h("span", {}, "list-price cost")),
+      h(
+        "div",
+        { class: "tile" },
+        h("b", { class: "long" }, m.model ?? "Not recorded"),
+        h("span", {}, "model tested"),
+      ),
     ),
     split(r.runs),
     rest.length > 0 &&
@@ -215,8 +221,15 @@ function overview(r: Results): Child[] {
     h("h2", {}, "About this run"),
     h(
       "p",
+      {},
+      h("b", {}, "Model: "),
+      m.model ?? "not recorded",
+      m.modelNote ? h("span", { class: "quiet" }, ` (${m.modelNote})`) : "",
+    ),
+    h(
+      "p",
       { class: "quiet" },
-      `Plugin ${m.pluginVersion} at ${m.commit} · Claude Code ${m.claudeVersion ?? "not recorded"} · model ${m.model ?? "not recorded"} · dataset v${m.datasetVersion} · graders v${m.graderVersion} · ${m.platform}`,
+      `Plugin ${m.pluginVersion} at ${m.commit} · Claude Code ${m.claudeVersion ?? "not recorded"} · dataset v${m.datasetVersion} · graders v${m.graderVersion} · ${m.platform}`,
     ),
   ];
 }
@@ -226,6 +239,7 @@ function overview(r: Results): Child[] {
 function runBlock(r: Results, x: RunRecord): HTMLElement {
   const m = x.metrics;
   const facts = [
+    x.model ?? r.meta.model ?? "model not recorded",
     typeof m.costUsd === "number" && money(m.costUsd),
     typeof m.durationMs === "number" && `${Math.round(m.durationMs / 1000)} s`,
     typeof m.turns === "number" && `${m.turns} turns`,
@@ -285,6 +299,16 @@ function runBlock(r: Results, x: RunRecord): HTMLElement {
   );
 }
 
+function prompt(r: Results, id: string): HTMLElement {
+  const text = r.meta.prompts?.[id];
+  return h(
+    "div",
+    { class: "prompt" },
+    h("div", { class: "quiet" }, "Prompt sent to the model"),
+    text ? h("blockquote", {}, text) : h("p", {}, "Not saved in this results file."),
+  );
+}
+
 function scenarios(r: Results): Child[] {
   const list = h("div", {});
   const note = h("p", { class: "quiet", role: "status" });
@@ -295,7 +319,7 @@ function scenarios(r: Results): Child[] {
     const groups = [...groupBy(r.runs, (x) => x.scenario)].filter(([id, v]) => {
       const info = SCENARIO_INFO[id];
       return (
-        (!q || `${id} ${info?.name ?? ""}`.toLowerCase().includes(q)) &&
+        (!q || `${id} ${info?.name ?? ""} ${r.meta.prompts?.[id] ?? ""}`.toLowerCase().includes(q)) &&
         (!state.category || v[0]!.category === state.category) &&
         (!state.status || v.some((x) => tone(x.status) === state.status))
       );
@@ -339,7 +363,7 @@ function scenarios(r: Results): Child[] {
         item.ontoggle = () => {
           if (item.open && !body.hasChildNodes())
             body.append(
-              ...[info && h("p", {}, info.objective), ...v.map((x) => runBlock(r, x))].filter(
+              ...[info && h("p", {}, info.objective), prompt(r, id), ...v.map((x) => runBlock(r, x))].filter(
                 (n): n is HTMLElement => !!n,
               ),
             );
@@ -350,7 +374,7 @@ function scenarios(r: Results): Child[] {
   };
   const search = h("input", {
     type: "search",
-    placeholder: "Name or ID",
+    placeholder: "Name, ID or prompt",
     value: state.text,
   }) as HTMLInputElement;
   search.oninput = () => {
@@ -588,9 +612,17 @@ function history(): Child[] {
       p.r.meta.id,
       `commit ${p.r.meta.commit}`,
       `scenario version ${version}`,
+      p.r.meta.model ?? "model not recorded",
     ]);
     rates.root.append(g);
-    rows.push([p.r.meta.id, when(p.r), p.r.meta.commit, `version ${version}`, rate(p.c.pass, p.c.graded)]);
+    rows.push([
+      p.r.meta.id,
+      when(p.r),
+      p.r.meta.commit,
+      `version ${version}`,
+      p.r.meta.model ?? "not recorded",
+      rate(p.c.pass, p.c.graded),
+    ]);
   });
 
   const totals = all.map((r) => cost(r.runs));
@@ -661,7 +693,7 @@ function history(): Child[] {
       "details",
       {},
       h("summary", {}, "Show as a table"),
-      table(["Run file", "Started", "Commit", "Scenario", "Passed / graded"], rows),
+      table(["Run file", "Started", "Commit", "Scenario", "Model", "Passed / graded"], rows),
     ),
     h("h2", {}, "Cost of each run file"),
     h(

@@ -276,6 +276,15 @@ describe("statistics, comparison and gates", () => {
     assert.equal(compare(results(a), results(b, "other"))[0]!.verdict, "not comparable");
     assert.equal(compare(results(a), results(b, "h", "2"))[0]!.verdict, "not comparable");
   });
+  it("refuses to compare different models, and mentions an unknown one", () => {
+    const [a, b] = [results(rec("a", n(8, "fail"))), results(rec("a", n(8, "pass")))];
+    assert.match(compare(a, b)[0]!.note, /model not recorded/);
+    a.meta.model = "m1";
+    b.meta.model = "m2";
+    assert.equal(compare(a, b)[0]!.verdict, "not comparable");
+    b.meta.model = "m1";
+    assert.deepEqual([compare(a, b)[0]!.verdict, compare(a, b)[0]!.note], ["better", ""]);
+  });
   it("a gate with too little evidence is undecided, and one critical failure fails the suite", () => {
     const t = [{ id: "routing", what: "", categories: ["routing"], min: 0.8, minGraded: 5 }];
     const g = (r: RunStatus[]) => gates(results(rec("a", r)), t).map((x) => x.met);

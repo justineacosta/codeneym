@@ -21,6 +21,7 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 15 | 2026-12-21 | coding scenarios trusted the tests Claude wrote itself | 17 unseen cases in 10 scenarios | weak or special-cased code is rejected in scripted runs | requests of WS-05 and WS-07 made more exact |
 | 16 | 2026-12-21 | no UI scenarios at all | 9 scenarios, 26 browser cases, a check on claims about looks | good pages accepted, bad ones rejected in real Edge | the full test run takes about 35 s, before 17 s |
 | 17 | 2026-12-21 | one report file per run, no comparison view | one reusable results page, updated by every run | tested in a real browser with hostile and damaged files, on phone width too | the plugin-eval tool still writes its own report, now always to one file |
+| 18 | 2026-12-21 | results didn't say which model or prompt they came from; 11 reruns can't be attributed | prompt and model are saved and shown; live runs must name the model; different models aren't compared | baselines rebuilt with identical results | the 11 reruns stay "not recorded" |
 
 No skill, agent, playbook or digest text was changed in this round, except for one explanatory line in the
 `doctor` skill.

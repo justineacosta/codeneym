@@ -22,8 +22,8 @@ created file paths (run and contract files), and an `llm` rubric for the outcome
 `ablation` (4–8, 20) also run against the plugin **without** the `orchestrate` skill:
 
 ```powershell
-pnpm evals -- --tag scenario -j 4
-pnpm evals -- --without-orchestrate -j 4
+pnpm evals -- --model claude-opus-5-5 --tag scenario -j 4
+pnpm evals -- --model claude-opus-5-5 --without-orchestrate -j 4
 ```
 
 `run-evals.ts` grants Bash, Write and Edit (`--allow-tools`) because build-type cases need them and
@@ -33,10 +33,10 @@ prepared repository are in [scenarios/](scenarios/README.md).
 ## Running
 
 ```powershell
-pnpm evals                       # all cases, 3 runs per arm (costs model usage)
-pnpm evals -- --tag verify --runs 1
-pnpm evals -- --tag fires
-pnpm evals -- --no-shell         # no sandboxed shell here: 18 cases are listed as blocked
+pnpm evals -- --model claude-opus-5-5   # all cases, 3 runs per arm (costs model usage)
+pnpm evals -- --model claude-opus-5-5 --tag verify --runs 1
+pnpm evals -- --model claude-opus-5-5 --tag fires
+pnpm evals -- --model claude-opus-5-5 --no-shell         # no sandboxed shell here: 18 cases are listed as blocked
 ```
 
 `claude plugin eval` only reads cases from a folder below the plugin, so `scripts/run-evals.ts`

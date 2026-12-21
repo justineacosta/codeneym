@@ -8,6 +8,7 @@
   "pluginVersion": "0.4.0",
   "claudeVersion": "2.1.346",
   "model": null,
+  "modelNote": "the eval tool did not save it",
   "datasetVersion": 2,
   "graderVersion": "1",
   "platform": "win32",
@@ -22,6 +23,9 @@
   },
   "scenarios": {
    "orchestrate/scenario-05-sequential-refactor": "b889a8d90c1d7e7a9d266893d81c38df8eb89dd2b47bc9028f238a7622803bab"
+  },
+  "prompts": {
+   "orchestrate/scenario-05-sequential-refactor": "Create a Node project here (\"type\": \"module\", test script `node --test`) with src/config.js exporting const config = { timeoutMs: 500, retries: 2 } and ten small modules src/m1.js to src/m10.js that each read config.timeoutMs or config.retries, with a test file per module. Then plan and carry out a behaviour-preserving refactor: rename timeoutMs to requestTimeoutMs and retries to maxRetries, migrate every caller, delete anything left over, verify the tests are unchanged and green, and have the result reviewed."
   }
  },
  "runs": [

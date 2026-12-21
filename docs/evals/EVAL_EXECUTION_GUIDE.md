@@ -20,20 +20,20 @@ Run everything from the repository root.
 
 ## Live: uses your Claude usage
 
-Without `--live` the runner only prints its plan. With it, a cost ceiling is required.
+Without `--live` the runner only prints its plan. With it, a model and a cost ceiling are required.
 
 | To | Run |
 |---|---|
-| run one scenario | `pnpm eval run --id WS-01 --live --max-cost-usd 5` |
-| run orchestration scenarios | `pnpm eval run --category routing,over-orchestration,delegation,parallel,integration,recovery --live --max-cost-usd 40` |
-| run UI scenarios | `pnpm eval run --category ui --live --max-cost-usd 15` |
-| run security scenarios | `pnpm eval run --category security,approval --live --max-cost-usd 10` |
-| run all development scenarios | `pnpm eval run --live --max-cost-usd 65` |
-| compare with and without orchestration | `pnpm eval run --id WS-05 --arms with,without-orchestrate --runs 8 --live --max-cost-usd 25` |
-| run skill selection | `node scripts/run-evals.ts --no-shell --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
-| run the older routing scenarios | `node scripts/run-evals.ts --no-shell --tag scenario -j 3 --json evals/results/scenarios.json` |
+| run one scenario | `pnpm eval run --id WS-01 --live --model claude-opus-5-5 --max-cost-usd 5` |
+| run orchestration scenarios | `pnpm eval run --category routing,over-orchestration,delegation,parallel,integration,recovery --live --model claude-opus-5-5 --max-cost-usd 40` |
+| run UI scenarios | `pnpm eval run --category ui --live --model claude-opus-5-5 --max-cost-usd 15` |
+| run security scenarios | `pnpm eval run --category security,approval --live --model claude-opus-5-5 --max-cost-usd 10` |
+| run all development scenarios | `pnpm eval run --live --model claude-opus-5-5 --max-cost-usd 65` |
+| compare with and without orchestration | `pnpm eval run --id WS-05 --arms with,without-orchestrate --runs 8 --live --model claude-opus-5-5 --max-cost-usd 25` |
+| run skill selection | `node scripts/run-evals.ts --no-shell --model claude-opus-5-5 --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
+| run the older routing scenarios | `node scripts/run-evals.ts --no-shell --model claude-opus-5-5 --tag scenario -j 3 --json evals/results/scenarios.json` |
 | calibrate the judge | `pnpm eval calibrate --live` |
-| run the final benchmark | `pnpm eval run --heldout --reason "Release 0.4.0 benchmark" --live --max-cost-usd 20` |
+| run the final benchmark | `pnpm eval run --heldout --reason "Release 0.4.0 benchmark" --live --model claude-opus-5-5 --max-cost-usd 20` |
 
 Performance is measured in every run; there's no separate command.
 
@@ -58,8 +58,8 @@ Performance is measured in every run; there's no separate command.
 ### The results page
 
 `evals/viewer.html` is one page for every run. It never changes per run: each run adds its data to
-`evals/results/viewer-data.js`, so reload the page to see it. It shows a summary with pass marks, every
-scenario with its checks and screenshots, a comparison of two runs, and history. You can also drop a
+`evals/results/viewer-data.js`, so reload the page to see it. It shows the model and a summary with pass marks,
+every scenario with the exact prompt, its checks and screenshots, a comparison of two runs, and history. You can also drop a
 results file on it. It works offline and sends nothing anywhere.
 
 Pass marks and comparisons use the same code as the command line. A run file is judged alone; to combine

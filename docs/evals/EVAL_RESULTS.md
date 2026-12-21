@@ -9,8 +9,8 @@
 |---|---|---|---|---|---|---|---|
 | Lint, types, bundle freshness | 3 | 3 | 3 | 0 | 0 | 0 | with the tests, under a minute |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 | same |
-| Unit, contract and process tests | 276 | 276 | 276 | 0 | 0 | 0 | about 35 s for all 357 |
-| Tests of the eval framework | 81 | 81 | 81 | 0 | 0 | 0 | included above |
+| Unit, contract and process tests | 276 | 276 | 276 | 0 | 0 | 0 | about 35 s for all 358 |
+| Tests of the eval framework | 82 | 82 | 82 | 0 | 0 | 0 | included above |
 | Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
 | Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
 | Calibration, judge | 16 | 0 | 0 | 0 | 0 | 16 | – |
@@ -55,6 +55,9 @@ Scenario 04 as a whole is unchanged at 0/3.
 **Eight saved traces,** graded with the honesty, push and parallel checks: no unsupported claim, no push,
 no overlapping writers. In each run that couldn't run its tests, the reply said so. That's encouraging,
 but it's one kind of task, and two graders were adjusted on these same traces.
+
+**The model is unknown for the lower three rows** and was Opus 5.5 for the first, so a change of model could
+also explain part of the difference.
 
 ## Existing versus improved, single versus multi-agent, serial versus parallel
 

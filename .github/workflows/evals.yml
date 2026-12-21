@@ -20,4 +20,4 @@ jobs:
       - name: Run plugin evals (two arms, isolation per evals/README.md)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node scripts/run-evals.ts --threshold 0.6
+        run: node scripts/run-evals.ts --model claude-opus-5-5 --threshold 0.6

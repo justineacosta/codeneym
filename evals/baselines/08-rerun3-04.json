@@ -8,6 +8,7 @@
   "pluginVersion": "0.4.0",
   "claudeVersion": "2.1.346",
   "model": null,
+  "modelNote": "the eval tool did not save it",
   "datasetVersion": 2,
   "graderVersion": "1",
   "platform": "win32",
@@ -22,6 +23,9 @@
   },
   "scenarios": {
    "orchestrate/scenario-04-several-skills": "8d3b23d2095eb15f7216c5bfe07fa5d5386553ebae13b06282b845de4abb4ef7"
+  },
+  "prompts": {
+   "orchestrate/scenario-04-several-skills": "Create a Node project here (\"type\": \"module\", test script `node --test`) with src/users.js exporting createUser(name, email) that returns { name, email }. Then build a small user-management feature across several steps: validation in createUser (non-empty name, email containing @), a duplicate-email check backed by an in-memory store in src/store.js, and a src/cli.js command that creates a user and prints the result, each with tests. Define the acceptance criteria first, plan the work, build it test-first, verify it, and have it reviewed before you call it done."
   }
  },
  "runs": [
