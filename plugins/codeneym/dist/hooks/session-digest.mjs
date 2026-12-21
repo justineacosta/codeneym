@@ -482,7 +482,13 @@ function withLock(path, fn, timeoutMs = 2e3) {
       closeSync(fd);
       break;
     } catch (err) {
-      if (err.code !== "EEXIST") throw err;
+      const code = err.code;
+      if (code === "EPERM" || code === "EACCES") {
+        if (Date.now() - start > timeoutMs) throw err;
+        sleepSync(15);
+        continue;
+      }
+      if (code !== "EEXIST") throw err;
       try {
         if (Date.now() - statSync2(lock).mtimeMs > STALE_LOCK_MS) {
           rmSync(lock, { force: true });

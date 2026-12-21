@@ -68,7 +68,15 @@ export function withLock<T>(path: string, fn: () => T, timeoutMs = 2000): T {
       closeSync(fd);
       break;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      const code = (err as NodeJS.ErrnoException).code;
+      // On Windows, creating the lock while another process is deleting it fails with EPERM/EACCES
+      // (delete pending), not EEXIST. That is contention: retry, and report the real error if it persists.
+      if (code === "EPERM" || code === "EACCES") {
+        if (Date.now() - start > timeoutMs) throw err;
+        sleepSync(15);
+        continue;
+      }
+      if (code !== "EEXIST") throw err;
       try {
         if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) {
           rmSync(lock, { force: true });

@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { before, describe, it } from "node:test";
@@ -286,6 +286,21 @@ describe("ledger, status, doctor, config", () => {
     assert.equal(r.code, j.problems > 0 ? 5 : 0);
     const r2 = cli(["doctor", "--data-dir", data, "--session", "nobody", "--json"]);
     assert.equal(r2.code, 5);
+  });
+  it("doctor reports worktree.baseRef and prefers local over project settings", () => {
+    const base = () =>
+      cli(["doctor", "--data-dir", data, "--session", "s1", "--json"])
+        .json()
+        .checks.find((c: { id: string }) => c.id === "worktree-base");
+    mkdirSync(join(repo, ".claude"), { recursive: true });
+    const project = join(repo, ".claude", "settings.json");
+    const local = join(repo, ".claude", "settings.local.json");
+    writeFileSync(project, JSON.stringify({ worktree: { baseRef: "fresh" } }));
+    assert.match(base().detail, /"fresh" \(project settings\).*one after another/);
+    writeFileSync(local, JSON.stringify({ worktree: { baseRef: "head" } }));
+    assert.match(base().detail, /"head" \(local settings\)/);
+    assert.equal(base().status, "info");
+    rmSync(join(repo, ".claude"), { recursive: true, force: true });
   });
   it("config validate: none → 0, invalid → 6", () => {
     assert.equal(cli(["config", "validate"]).code, 0);

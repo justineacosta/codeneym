@@ -30,6 +30,8 @@ anything wrong. Make no changes without the user's consent.
    - **data-dir not writable** → permissions on the Claude Code plugin data folder.
    - **config problems** → run `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" config validate` and fix
      the listed keys, or use `/codeneym:setup`.
+   - **worktree-base** (information, not a problem) → parallel tasks in worktrees see your current
+     commits only when the user's settings have `"worktree": { "baseRef": "head" }`.
    - **gitignore** → `.codeneym/.gitignore` should contain `run/`.
 4. Mention the Claude Code version requirement (2.1.346 or newer) and that `claude plugin list`
    shows whether `codeneym-guard` is installed.

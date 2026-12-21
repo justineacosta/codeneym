@@ -120,6 +120,7 @@ import {
   statSync as statSync3,
   writeFileSync as writeFileSync3
 } from "node:fs";
+import { homedir } from "node:os";
 import { join as join8, resolve as resolve4 } from "node:path";
 
 // src/lib/config.ts
@@ -410,7 +411,13 @@ function withLock(path, fn, timeoutMs = 2e3) {
       closeSync(fd);
       break;
     } catch (err) {
-      if (err.code !== "EEXIST") throw err;
+      const code = err.code;
+      if (code === "EPERM" || code === "EACCES") {
+        if (Date.now() - start > timeoutMs) throw err;
+        sleepSync(15);
+        continue;
+      }
+      if (code !== "EEXIST") throw err;
       try {
         if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) {
           rmSync(lock, { force: true });
@@ -2821,6 +2828,19 @@ function status(p) {
   if (others > 0) lines.push(`(${others} finished or abandoned item(s); see \`workspace list\`)`);
   return ok("status", lines.join("\n"), { enforcement: level, evidence: ev, work: items });
 }
+function worktreeBaseRef(root) {
+  const userDir = process.env.CLAUDE_CONFIG_DIR || join8(homedir(), ".claude");
+  const files = [
+    ["local settings", join8(root, ".claude", "settings.local.json")],
+    ["project settings", join8(root, ".claude", "settings.json")],
+    ["user settings", join8(userDir, "settings.json")]
+  ];
+  for (const [source, file] of files) {
+    const value = readJson(file)?.worktree?.baseRef;
+    if (typeof value === "string") return { value, source };
+  }
+  return {};
+}
 function doctor(p) {
   const checks = [];
   const add = (id, status2, detail) => checks.push({ id, status: status2, detail });
@@ -2880,6 +2900,12 @@ function doctor(p) {
       /^run\/?$/m.test(content) ? ".codeneym/run is git-ignored" : ".codeneym/.gitignore should contain `run/`"
     );
   }
+  const base = worktreeBaseRef(root);
+  add(
+    "worktree-base",
+    "info",
+    base.value === "head" ? `worktree.baseRef is "head" (${base.source}): parallel worktree tasks start from your current commit` : `worktree.baseRef is ${base.value ? `"${base.value}" (${base.source})` : "not set"}: worktrees start from the default branch, so parallel tasks that need your current commits run one after another instead`
+  );
   try {
     execFileSync3("gh", ["--version"], { stdio: "ignore", timeout: 5e3, windowsHide: true });
     add("gh", "info", "GitHub CLI available (used by review/respond/release for pull requests)");
