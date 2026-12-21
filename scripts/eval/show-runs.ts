@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { readResults } from "./results.ts";
-import { parseTrace } from "./trace.ts";
+import { editedPath, parseTrace } from "./trace.ts";
 
 const dir = process.argv[2] ?? "";
 const full = process.argv[3] === "full";
@@ -24,7 +24,15 @@ for (const x of readResults(`${dir}/results.json`).runs) {
   const agents = t.calls
     .filter((c) => c.name === "Agent")
     .map((c) => short(c.input.subagent_type) + (c.input.isolation ? "+worktree" : ""));
-  console.log(`   route:  ${routes.join(" | ") || "none"}`);
+  // In time = before the main session changes a file. A route in the final report is too late.
+  const said = t.texts.find((y) => y.parent === null && /ROUTE: L\d/.test(y.text))?.index;
+  const edit = t.calls.find((c) => c.parent === null && editedPath(c))?.index ?? Number.POSITIVE_INFINITY;
+  const timing = !skills.includes("orchestrate")
+    ? ""
+    : said !== undefined && said < edit
+      ? "in time"
+      : "NOT in time";
+  console.log(`   route:  ${routes.join(" | ") || "none"} ${timing}`);
   console.log(`   skills: ${skills.join(", ") || "none"}`);
   console.log(`   agents: ${agents.join(", ") || "none"}`);
   for (const g of x.graders)

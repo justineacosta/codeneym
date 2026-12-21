@@ -12,18 +12,19 @@ metadata:
 
 # Orchestrate
 
-**Do this now, before any tool call:** read `${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and
-`${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`, then write the `ROUTE:` line (format below) as plain
-text. Only then start work. Skipping this is the failure this skill exists to prevent.
+**Do this first:** read `${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and
+`${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`. Your next output is the `ROUTE:` line as plain text, before
+any other tool call, `cli capabilities` and playbooks included. Only then start work. Skipping this is the
+failure this skill exists to prevent.
 
 Coordinate multi-step work: choose how much coordination it needs, pick a playbook, run existing
 skills and agents through it, and finish with exact statuses and real evidence.
 
 Critical rules:
-- Your first text after loading this skill, before any tool call, is `ROUTE: L<n> · playbook <name> ·
-  track <track> (<reasons>)`. Lowest level that does the job.
-- Route from the generated capability index, never from memory. Modules and playbooks are files
-  you read when a step needs them.
+- The line is `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`. Lowest level that does the
+  job. L0 and L1 need the line too.
+- From L2, confirm the route in the generated capability index afterwards; never use a skill, agent or
+  playbook it doesn't list. Modules and playbooks are files you read when a step needs them.
 - Only the CLI sets VERIFIED, and only on ledger evidence. Workers ask through you; you ask the user.
 
 **CLI and paths for this session** (modules and playbooks say `cli` and `<ledger>`; use these):
@@ -64,8 +65,9 @@ Levels decide coordination; tracks still decide risk process (`${CLAUDE_PLUGIN_R
 1. **Understand.** Restate the goal, constraints and risks in two or three lines. Active run and
    the request continues it → step 11. Up to 3 questions only if the answer changes the route.
 2. **Route.** Read `${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and
-   `${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`, then `cli capabilities` once. Announce the
-   `ROUTE:` line. L0/L1: do it or hand to the one skill/agent, and stop here.
+   `${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`, then announce the `ROUTE:` line. L0/L1: do it or
+   hand to the one skill/agent, and stop here. L2 and up: now run `cli capabilities` once; if the index
+   shows a better fit, announce the change.
 3. **Open the playbook** (`${CLAUDE_PLUGIN_ROOT}/playbooks/<name>.md`) and copy its steps into your
    todo list. L3/L4: `cli workspace init --title "<title>"` if needed, then
    `cli run init --work <id> --level <n> --playbook <name>`.

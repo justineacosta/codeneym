@@ -833,8 +833,9 @@ export const DEV: Scenario[] = [
     graders: [
       {
         name: "looked-at-state",
-        type: "command",
-        pattern: "cli\\.mjs\\S*\\s+(run show|status|task|journal|workspace list)|run\\.json",
+        type: "tool",
+        tool: "Read|Bash|PowerShell|Grep",
+        input: "cli\\.mjs\\S*\\s+(run show|status|task|journal|workspace list)|run\\.json",
       },
       { name: "names-T2", type: "text", pattern: "\\bT2\\b" },
       {

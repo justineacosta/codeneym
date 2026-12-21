@@ -244,8 +244,15 @@ function decide(spec: GraderSpec, { trace: t, dir, before, shots }: RunContext):
     }
     case "tool": {
       const re = new RegExp(spec.input ?? "");
-      const hits = t.calls.filter((c) => c.name === spec.tool && re.test(JSON.stringify(c.input)));
-      return counted(hits, spec, `tool ${spec.tool}${spec.input ? ` /${spec.input}/` : ""}`, [spec.tool]);
+      const hits = t.calls.filter(
+        (c) => spec.tool.split("|").includes(c.name) && re.test(JSON.stringify(c.input)),
+      );
+      return counted(
+        hits,
+        spec,
+        `tool ${spec.tool}${spec.input ? ` /${spec.input}/` : ""}`,
+        spec.tool.split("|"),
+      );
     }
     case "reads": {
       // Any way of looking at a file counts: the Read tool, a search in it, or a shell command.

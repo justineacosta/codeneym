@@ -2,7 +2,7 @@
 // bad enums are reported; the shipped plugin's index is clean and within budget.
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -87,5 +87,16 @@ describe("capability index", () => {
     const ix = buildIndex("plugins/codeneym");
     assert.deepEqual(ix.problems, []);
     assert.ok(indexTokens(ix) <= INDEX_TOKEN_BUDGET, `~${indexTokens(ix)} tokens`);
+  });
+  it("the routing module lists every playbook and announces the route before the index is read", () => {
+    const text = readFileSync("plugins/codeneym/orchestration/routing.md", "utf8").replace(/\s+/g, " ");
+    const listed = /The playbooks are: ([^.]+)\./.exec(text)?.[1]?.split(", ").sort();
+    const shipped = buildIndex("plugins/codeneym").playbooks.map((p) => p.name);
+    assert.deepEqual(listed, shipped.sort());
+    const steps = text.slice(text.indexOf("## Procedure"));
+    assert.ok(steps.indexOf("Announce now") < steps.indexOf("cli capabilities"));
+    const skill = readFileSync("plugins/codeneym/skills/orchestrate/SKILL.md", "utf8");
+    const route = skill.slice(skill.indexOf("2. **Route.**"));
+    assert.ok(route.indexOf("announce the `ROUTE:` line") < route.indexOf("cli capabilities"));
   });
 });

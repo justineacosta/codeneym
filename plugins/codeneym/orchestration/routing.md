@@ -16,18 +16,22 @@ At Route, after `orchestration/levels.md`.
 
 ## Inputs
 
-The restated goal, the level, the capability index (`cli capabilities`), the active run.
+The restated goal, the level, the active run and, from L2, the capability index (`cli capabilities`).
 
 ## Procedure
 
 1. **Active run?** `cli run show`. If the request continues it, go to `continue`; don't re-route.
-2. Read the index once per run: `cli capabilities`.
+2. **Announce now**, before any other tool call: `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`.
+   L0/L1 omit the playbook. The playbooks are: investigate, feature, bug-fix, refactor, performance,
+   prototype, multi-phase, harden, decision, ship, autonomous-run, pickup, skill-dev.
 3. **L0/L1:** pick the one skill or agent whose description fits. Model-invocable skills: Skill
    tool. Command-only skills: read `skills/<name>/SKILL.md` by path and follow it, or ask the user
-   to run `/codeneym:<name>`. Emit `ROUTE: L1 · <skill>`.
-4. **L2+:** match the request against playbook triggers; drop any whose "Not for" matches; among
+   to run `/codeneym:<name>`.
+4. **L2+:** read the index once per run (`cli capabilities`) and check your choice: match the request
+   against playbook triggers; drop any whose "Not for" matches; among
    the rest prefer the highest `min_level` that is at or below the chosen level. Read
-   `playbooks/<name>.md` and copy its steps into the todo list.
+   `playbooks/<name>.md` and copy its steps into the todo list. A different result than you announced:
+   say so in a new `ROUTE:` line.
 5. **Tie that matters** (the rows below): ask one short question, then route.
 6. **No fit:** write custom phases from existing skills with `orchestration/decompose.md` and say
    so: `ROUTE: L3 · custom phases (<why no playbook fits>)`.
