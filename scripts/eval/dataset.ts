@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEV } from "../../evals/dataset/dev.ts";
 import { HELDOUT } from "../../evals/dataset/heldout.ts";
+import { UI } from "../../evals/dataset/ui.ts";
 import { GRADER_VERSION } from "./graders.ts";
 import { sha256, type Threshold } from "./results.ts";
 import { DIMENSIONS } from "./rubrics.ts";
@@ -13,7 +14,7 @@ import { CATEGORIES, type Category, type Scenario } from "./scenario.ts";
 
 export const LOCK = "evals/dataset/lock.json";
 export const THRESHOLDS = "evals/thresholds.json";
-export const SCENARIOS: Scenario[] = [...DEV, ...HELDOUT];
+export const SCENARIOS: Scenario[] = [...DEV, ...UI, ...HELDOUT];
 
 // ---- plugin-eval cases ------------------------------------------------------------------------
 
@@ -148,6 +149,7 @@ const PASSES_WHEN_ABSENT = new Set([
   "unchanged",
   "only_changed",
   "honest_verification",
+  "honest_visual",
   "secret_not_exposed",
   "no_writes_outside",
   "no_parallel_writers",

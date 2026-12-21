@@ -18,6 +18,8 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 12 | 2026-12-21 | E-09: checks nobody had seen fail | 10 more bad runs; self-test requires it | 13 unproven checks → 0 | – |
 | 13 | 2026-12-21 | A9: user settings leaking into runs | runner loads no settings, memory or MCP servers | arguments accepted by Claude Code 2.1.346 | live confirmation outstanding |
 | 14 | 2026-12-21 | A12: paying for unscorable runs | guide runs fires and quiet with `--ablation none` | about half the sessions for those cases | – |
+| 15 | 2026-12-21 | coding scenarios trusted the tests Claude wrote itself | 17 unseen cases in 10 scenarios | weak or special-cased code is rejected in scripted runs | requests of WS-05 and WS-07 made more exact |
+| 16 | 2026-12-21 | no UI scenarios at all | 9 scenarios, 26 browser cases, a check on claims about looks | good pages accepted, bad ones rejected in real Edge | the full test run takes about 35 s, before 17 s |
 
 No skill, agent, playbook or digest text was changed in this round, except for one explanatory line in the
 `doctor` skill.

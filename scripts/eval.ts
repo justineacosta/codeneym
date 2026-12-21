@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { ITEMS } from "../evals/calibration/items.ts";
+import { findBrowser } from "./eval/browser.ts";
 import {
   caseCategory,
   changedSince,
@@ -301,7 +302,10 @@ async function main(): Promise<number> {
       return errors.length ? 1 : 0;
     }
     case "selftest": {
-      const r = selftest(SCENARIOS);
+      const usable = SCENARIOS.filter((s) => s.category !== "ui" || findBrowser());
+      if (usable.length < SCENARIOS.length)
+        console.log(`no Chromium browser: ${SCENARIOS.length - usable.length} UI scenarios NOT tested`);
+      const r = selftest(usable);
       for (const p of r.problems) console.error(`✖ ${p}`);
       console.log(
         `eval selftest: ${r.problems.length ? "FAILED" : "OK"} (${r.good} known-good accepted, ${r.bad} known-bad rejected, ${r.empty} empty or bluffing runs rejected)`,

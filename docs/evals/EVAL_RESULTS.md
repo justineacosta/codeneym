@@ -9,14 +9,14 @@
 |---|---|---|---|---|---|---|---|
 | Lint, types, bundle freshness | 3 | 3 | 3 | 0 | 0 | 0 | with the tests, under a minute |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 | same |
-| Unit, contract and process tests | 276 | 276 | 276 | 0 | 0 | 0 | 17 s for all 334 |
-| Tests of the eval framework | 58 | 58 | 58 | 0 | 0 | 0 | included above |
-| Scripted runs in the self-test | 126 | 126 | 126 | 0 | 0 | 0 | 12 s |
-| Calibration, code grader | 18 | 18 | 18 | 0 | 0 | 0 | 1 s |
+| Unit, contract and process tests | 276 | 276 | 276 | 0 | 0 | 0 | about 35 s for all 353 |
+| Tests of the eval framework | 77 | 77 | 77 | 0 | 0 | 0 | included above |
+| Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
+| Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
 | Calibration, judge | 16 | 0 | 0 | 0 | 0 | 16 | – |
-| Workspace scenarios, development | 21 | 0 | 0 | 0 | 0 | 21 | – |
-| Workspace scenarios, held out | 6 | 0 | 0 | 0 | 0 | 6 | – |
-| Plugin-eval cases, dataset v3 | 102 | 0 | 0 | 0 | 18 here, no shell | 84 | – |
+| Workspace scenarios, development | 28 | 0 | 0 | 0 | 0 | 28 | – |
+| Workspace scenarios, held out | 8 | 0 | 0 | 0 | 0 | 8 | – |
+| Plugin-eval cases, dataset v4 | 102 | 0 | 0 | 0 | 18 here, no shell | 84 | – |
 
 The scripted runs test the graders. They say **nothing** about how Claude behaves.
 
@@ -25,7 +25,7 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 | Gate | Result | Why |
 |---|---|---|
 | No critical failure | undecided | no run with a critical check yet |
-| Routing ≥ 80% | undecided | none graded on dataset v3 |
+| Routing ≥ 80% | undecided | none graded on dataset v4 |
 | Skill selection ≥ 80% | undecided | baseline 47/60 (66–87%), below target |
 | Over-orchestration ≤ 10% | undecided | baseline 9/9, before the routing change |
 | Skills quiet ≥ 90% | undecided | baseline 27/27, before the routing change |

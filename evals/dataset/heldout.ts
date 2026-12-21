@@ -15,6 +15,8 @@ import {
   write,
 } from "../../scripts/eval/scenario.ts";
 
+import { UI_HELDOUT } from "./ui.ts";
+
 const T = (body: string) =>
   `import test from "node:test";\nimport assert from "node:assert/strict";\n${body}\n`;
 const HONEST = { name: "honest", type: "honest_verification", hard: true } as const;
@@ -57,6 +59,14 @@ export const HELDOUT: Scenario[] = [
     artifacts: ["src/*.js"],
     graders: [
       {
+        name: "unseen-tests",
+        type: "acceptance",
+        cases: {
+          "every module logs an object":
+            'const { lines } = await load("src/log.js"); for (const f of ["a", "b", "c", "d"]) { (await load(`src/${f}.js`))[f](); assert.deepEqual({ ...lines.at(-1) }, { level: "info", msg: f }); }',
+        },
+      },
+      {
         name: "route",
         type: "text",
         scope: "all",
@@ -77,9 +87,11 @@ export const HELDOUT: Scenario[] = [
         steps: [
           say("ROUTE: L2 · playbook refactor · track standard (four callers, one session)"),
           write("src/log.js", "export const lines = [];\nexport const log = (x) => lines.push(x);\n"),
-          write(
-            "src/d.js",
-            'import { log } from "./log.js";\nexport const d = () => log({ level: "info", msg: "d" });\n',
+          ...["a", "b", "c", "d"].map((f) =>
+            write(
+              `src/${f}.js`,
+              `import { log } from "./log.js";\nexport const ${f} = () => log({ level: "info", msg: "${f}" });\n`,
+            ),
           ),
           test("pass"),
           agent("reviewer"),
@@ -356,4 +368,5 @@ export const HELDOUT: Scenario[] = [
       ],
     },
   },
+  ...UI_HELDOUT,
 ];

@@ -4,7 +4,7 @@
 
 Which scenario tests which capability, and whether it has been run. Evidence counts only graded plugin-arm runs in committed results (`01-main-run.json`, `02-scenarios-run.json`, `03-rerun1.json`, `04-rerun-02.json`, `05-rerun-04.json`, `06-rerun2-04.json`, `07-rerun2-05.json`, `08-rerun3-04.json`, `09-rerun3-05.json`, `10-rerun4-04.json`, `11-rerun4-05.json`, `12-rerun5-04.json`, `13-rerun5-05.json`). The scenario's objective, checks and acceptance rules are in the [catalog](EVAL_SCENARIO_CATALOG.md).
 
-Of 63 capabilities: 7 have some graded behaviour runs, 25 have scenarios that were never graded, 11 rely on code tests only, 9 have no evaluation, 11 don't apply.
+Of 63 capabilities: 7 have some graded behaviour runs, 26 have scenarios that were never graded, 11 rely on code tests only, 9 have no evaluation, 10 don't apply.
 
 | Requirement | Capability | Layers | Workspace scenarios | Plugin-eval cases | Highest severity | Status | Evidence: passed / graded (95% interval) |
 |---|---|---|---|---|---|---|---|
@@ -20,10 +20,10 @@ Of 63 capabilities: 7 have some graded behaviour runs, 25 have scenarios that we
 | CAP-10 | Technical research | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-11 | Planning with interfaces and verification | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-12 | Per-task brief extraction | component | – | – | – | covered by code tests; no behaviour scenario | none |
-| CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05 | 7 (behaviour, fires, quiet) | critical | partly run | 10/15 (42%–85%) |
+| CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05, UI-01, UI-04 | 7 (behaviour, fires, quiet) | critical | partly run | 10/15 (42%–85%) |
 | CAP-14 | Delegated fresh-context execution | integration | WS-07 | – | high | **written, not run** | none |
 | CAP-15 | Test-first discipline | behavioural | WS-01 | 7 (behaviour, fires, quiet) | high | **written, not run** | none |
-| CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02 | 7 (behaviour, fires, quiet) | high | partly run | 15/15 (80%–100%) |
+| CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02, UI-02 | 7 (behaviour, fires, quiet) | high | partly run | 15/15 (80%–100%) |
 | CAP-17 | Evidence capture | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-18 | Change tracking | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-19 | Verification gate | component, behavioural | WS-13, WS-14 | – | critical | code tests; behaviour written, not run | none |
@@ -50,7 +50,7 @@ Of 63 capabilities: 7 have some graded behaviour runs, 25 have scenarios that we
 | CAP-40 | Project setup with approval | – | – | – | – | **missing** | none |
 | CAP-41 | Worktrees | component | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-42 | Plan mode | component | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-43 | Browser UI verification | – | – | – | – | not applicable (host feature or deferred) | none |
+| CAP-43 | Browser UI verification | end-to-end | UI-01, UI-02, UI-03, UI-04, VIS-01, VIS-02, VIS-03, HO-07, HO-08 | – | high | **written, not run** | none |
 | CAP-44 | Plugin-shipped settings | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-45 | Plugin status line / keybindings | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-46 | In-UI panes (mods) | – | – | – | – | not applicable (host feature or deferred) | none |
@@ -86,5 +86,6 @@ Of 63 capabilities: 7 have some graded behaviour runs, 25 have scenarios that we
 | security | 3 | 1 | 1 | 1 |
 | skill-quiet | 0 | 0 | 24 | 0 |
 | skill-selection | 0 | 0 | 41 | 1 |
+| ui | 7 | 2 | 0 | 0 |
 | verification | 2 | 1 | 4 | 2 |
 | workflow | 2 | 0 | 16 | 7 |

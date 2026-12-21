@@ -165,7 +165,9 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
     // Without the plugin its skills and agents can't be called, so those checks say nothing there.
     const specs =
       arm === "without" ? s.graders.filter((g) => g.type !== "skill" && g.type !== "agent") : s.graders;
-    const graders = specs.map((g) => grade(g, { trace, dir, before }));
+    const graders = specs.map((g) =>
+      grade(g, { trace, dir, before, shots: join(o.outDir, "screenshots", `${s.id}.${arm}.${run}`) }),
+    );
     const r = runStatus(graders, trace.terminal, { timedOut, needsJudge: !!s.rubric });
     if (r.status === "error" && err.trim()) r.reason += `; ${err.trim().slice(0, 200)}`;
     if (trace.terminal === "usage_limit") stop = "not started: the usage limit was reached";

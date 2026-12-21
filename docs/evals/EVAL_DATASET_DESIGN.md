@@ -5,9 +5,9 @@
 | Set | Size | Format | Used for |
 |---|---|---|---|
 | Plugin-eval cases | 102 | `evals/cases`, generated from `scripts/gen-evals.ts` | skill selection, quiet behaviour, routing |
-| Workspace scenarios, development | 21 | `evals/dataset/dev.ts` | everyday work |
-| Workspace scenarios, held out | 6 | `evals/dataset/heldout.ts` | final benchmark only |
-| Calibration runs | 34 | `evals/calibration/items.ts` | grader accuracy |
+| Workspace scenarios, development | 28 | `evals/dataset/dev.ts`, 7 UI ones in `ui.ts` | everyday work |
+| Workspace scenarios, held out | 8 | `evals/dataset/heldout.ts`, 2 UI ones in `ui.ts` | final benchmark only |
+| Calibration runs | 40 | `evals/calibration/items.ts` | grader accuracy |
 | Orchestration states | 3 | `evals/scenarios/make-fixture.ts` | interrupted, resumable and stale runs |
 | Saved results | 13 files | `evals/baselines/*.json` | baseline |
 
@@ -40,6 +40,7 @@ Comparisons refuse scenarios whose hash differs.
 | 1 | the 102 existing cases unchanged, plus 27 new scenarios |
 | 2 | the 102 cases corrected (see the [improvement log](EVAL_IMPROVEMENT_LOG.md)) |
 | 3 | threshold file reformatted; no value changed |
+| 4 | 9 UI scenarios; unseen tests in 10 coding scenarios |
 
 ## Held-out split
 
@@ -53,6 +54,8 @@ the development set and is replaced.
   against tuning to familiar cases, not against a shared blind spot.
 - The self-test runs the held-out *graders* on scripted runs. The held-out *requests* have never
   been given to a model.
+- UI scenarios are single plain pages. Frameworks, animations, touch gestures, other browser engines and
+  overall visual quality aren't covered.
 - All fixtures are small JavaScript projects. Other languages and large repositories aren't covered.
 - Only `node --test` output is read as a test result.
 - Not covered by a behaviour scenario: the plan critic, arena, interrogate and autopilot commands,

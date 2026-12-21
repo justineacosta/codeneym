@@ -58,6 +58,7 @@ timestamps, but the trace doesn't stamp every event.
 | Fires and quiet, plugin arm only | 195 | $18 | $0.093 per run |
 | Security, approval, small-request scenarios | 24 | $3–8 | guess: like short scenarios |
 | Other development scenarios | 39 | $25–50 | guess: $0.6–1.3 each |
+| UI scenarios | 21 | $5–15 | guess |
 | Judge calibration | 48 | under $1 | short Haiku prompts |
 
 Workspace costs are guesses until the first run. Use `--max-cost-usd`.

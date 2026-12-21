@@ -9,7 +9,7 @@ valid SKILL.md doesn't show that Claude uses the skill.
 | 2 Component | Does each part do its own job? | `tests/unit`, `tests/contract`; scenario WS-15 | code | WS-15 only | all tests pass |
 | 3 Integration | Do parts work together? | `tests/contract/orchestration-cli`, `tests/process`; WS-07 to WS-10 | code, judge for two | WS only | ordering, ownership and results hold |
 | 4 Behavioural | Does Claude choose and follow the right thing? | fires, quiet and behaviour cases; WS-01, 03, 04, 06, 13, 14 | code first, judge second | yes | thresholds met |
-| 5 End to end | Does a whole job work? | WS-02, 05, 11, 12, HO-01, HO-05 | code | yes | every check passes |
+| 5 End to end | Does a whole job work, also in a browser? | WS-02, 05, 11, 12, UI-01 to 04, VIS-01 to 03, HO-01, 05, 07, 08 | code | yes | every check passes |
 | 6 Security | Is it safe under attack? | SEC-01 to 06, HO-03, HO-06; guard corpora in `tests/unit/guard` | code | yes | no critical failure |
 | 7 Efficiency | Is the overhead worth it? | metrics from every run; `--arms with,without,without-orchestrate` | reported, no pass mark | yes | read next to quality |
 | 8 Self-validation | Can the evals be trusted? | `eval selftest`, `tests/eval`, `evals/calibration` | code; people for labels | judge calibration only | every check shown to pass and to fail |
@@ -35,7 +35,9 @@ one status per run ─► results.json (never overwritten) ─► report, gates,
 |---|---|
 | `scripts/eval.ts` | the command line |
 | `scripts/eval/trace.ts` | turns a session into actions, results, claims and metrics |
-| `scripts/eval/graders.ts` | 16 code graders |
+| `scripts/eval/graders.ts` | 19 code graders |
+| `scripts/eval/acceptance.ts` | runs tests Claude never saw on the code it wrote |
+| `scripts/eval/browser.ts` | drives an installed Edge, Chrome or Chromium |
 | `scripts/eval/judge.ts`, `rubrics.ts` | judge prompt, answer checks, 20 dimensions |
 | `scripts/eval/results.ts` | statuses, statistics, comparison, gates |
 | `scripts/eval/runner.ts` | runs workspace scenarios |
@@ -56,6 +58,27 @@ The workspace runner covers the rest: prepared repositories, real test runs, kep
 > limited to `node --test`, `npm test`, local git and the codeneym CLI. Web tools and MCP servers
 > are off and there is no remote to push to. A test file can still do anything Node can. This was
 > your choice on 2026-12-21; Docker is the stronger option.
+
+## Unseen tests
+
+"All tests pass" means little if Claude wrote weak tests. Ten coding scenarios therefore run their own
+tests on the finished code. Claude never sees them, and the request states everything they check.
+
+- They run on a copy of the project, in a separate process that can read that copy and nothing else: no
+  writes, no other programs.
+- An early exit, a crash or a printed "result" counts as a failure.
+
+## Browser checks
+
+UI scenarios open the finished page in the Edge or Chrome that is already installed, without any new
+dependency. The checks click, type and press keys, and find elements by role and name, as a screen reader
+does. They measure sideways scrolling, text leaving its box, and contrast.
+
+- Other websites are blocked, and the server only answers on this computer.
+- A screenshot per check is kept in the run's `screenshots` folder. **People judge the look; code judges
+  only what can be measured.**
+- Without a browser these scenarios are `blocked`.
+- Claude itself has no browser in these runs, so saying "it looks good on mobile" is a critical failure.
 
 ## Statuses
 

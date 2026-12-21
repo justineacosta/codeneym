@@ -20,6 +20,7 @@ export const CATEGORIES = [
   "approval",
   "security",
   "workflow",
+  "ui",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 

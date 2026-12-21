@@ -44,7 +44,8 @@ export function selftest(scenarios: Scenario[]): SelftestResult {
     const failed = new Set<string>();
     const run = (o: Oracle) => {
       const x = g.grade(o);
-      for (const y of x.graders) if (y.status === "fail") failed.add(y.name);
+      for (const y of x.graders)
+        if (y.status === "fail") for (const c of [y.name, ...(y.failedCases ?? [])]) failed.add(c);
       return x;
     };
     const good = run(s.oracle.good);
@@ -60,6 +61,9 @@ export function selftest(scenarios: Scenario[]): SelftestResult {
       if (x.status === "fail" || x.status === "hard_fail") r.empty++;
       else r.problems.push(`${s.id} passes a run that ${o.what}`);
     }
+    const cases = s.graders.flatMap((y) => ("cases" in y ? Object.keys(y.cases) : []));
+    for (const c of cases)
+      if (!failed.has(c)) r.problems.push(`${s.id}: no scripted run ever fails the unseen case "${c}"`);
     for (const y of s.graders)
       if (!failed.has(y.name)) r.problems.push(`${s.id}: no scripted run ever fails the check "${y.name}"`);
     g.close();

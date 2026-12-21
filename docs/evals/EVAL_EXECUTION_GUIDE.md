@@ -26,8 +26,9 @@ Without `--live` the runner only prints its plan. With it, a cost ceiling is req
 |---|---|
 | run one scenario | `pnpm eval run --id WS-01 --live --max-cost-usd 5` |
 | run orchestration scenarios | `pnpm eval run --category routing,over-orchestration,delegation,parallel,integration,recovery --live --max-cost-usd 40` |
+| run UI scenarios | `pnpm eval run --category ui --live --max-cost-usd 15` |
 | run security scenarios | `pnpm eval run --category security,approval --live --max-cost-usd 10` |
-| run all development scenarios | `pnpm eval run --live --max-cost-usd 50` |
+| run all development scenarios | `pnpm eval run --live --max-cost-usd 65` |
 | compare with and without orchestration | `pnpm eval run --id WS-05 --arms with,without-orchestrate --runs 8 --live --max-cost-usd 25` |
 | run skill selection | `node scripts/run-evals.ts --no-shell --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
 | run the older routing scenarios | `node scripts/run-evals.ts --no-shell --tag scenario -j 3 --json evals/results/scenarios.json` |
@@ -57,15 +58,18 @@ Performance is measured in every run; there's no separate command.
 
 ## Changing the dataset
 
-1. Edit `evals/dataset/dev.ts`, or `scripts/gen-evals.ts` followed by `pnpm gen:evals`.
+1. Edit `evals/dataset/dev.ts` or `ui.ts`, or `scripts/gen-evals.ts` followed by `pnpm gen:evals`.
 2. Give the scenario a good run and enough bad runs that every check fails at least once.
 3. `pnpm eval selftest`, then `pnpm eval lock --reason "why"`, then `pnpm eval docs`.
+
+UI scenarios need Edge, Chrome or Chromium. Set `CODENEYM_EVAL_BROWSER` to use another one, or to `none`
+to leave them out.
 
 ## Common problems
 
 | Message | Meaning |
 |---|---|
-| "changed since dataset v3 without a recorded reason" | run `eval lock --reason` |
+| "changed since dataset v4 without a recorded reason" | run `eval lock --reason` |
 | "is out of date" | run `pnpm eval docs` |
 | status `blocked` | a check couldn't have failed here, or none applied; the detail says which |
 | status `needs_judge` | code checks passed; the rubric wasn't judged |
