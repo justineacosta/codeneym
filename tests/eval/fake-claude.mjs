@@ -8,6 +8,18 @@ const plugin = args.includes("--plugin-dir");
 const emit = (o) => process.stdout.write(`${JSON.stringify(o)}\n`);
 const say = (content, type = "assistant") => emit({ type, message: { content } });
 
+if (mode.startsWith("judge")) {
+  const limit = mode === "judge-limit";
+  const verdict = { verdict: "pass", scores: {}, evidence: ["this quote is invented"], reason: "x" };
+  emit({
+    subtype: "success",
+    is_error: limit,
+    result: limit ? "You've hit your 5-hour limit" : JSON.stringify(verdict),
+    total_cost_usd: 0.001,
+    modelUsage: { "fake-judge": {} },
+  });
+  process.exit(0);
+}
 emit({
   type: "system",
   subtype: "init",

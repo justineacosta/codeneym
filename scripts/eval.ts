@@ -1,7 +1,6 @@
 // Evaluation command line. Only `run --live` and `calibrate --live` call a model; everything else is
 // free and repeatable. Guide: docs/evals/EVAL_EXECUTION_GUIDE.md.
 
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -21,7 +20,8 @@ import {
 import { checkDocs, writeDocs } from "./eval/docs.ts";
 import { GRADER_VERSION, type GraderResult, grade } from "./eval/graders.ts";
 import { importPluginEval } from "./eval/import.ts";
-import { type Judgement, judgePrompt, majority, parseJudgement } from "./eval/judge.ts";
+import { type Judgement, majority } from "./eval/judge.ts";
+import { JUDGE_MODEL, judgeAll } from "./eval/judge-run.ts";
 import {
   compare,
   counts,
@@ -57,7 +57,7 @@ Free (no model calls)
 Workspace scenarios (needs a shell; not sandboxed)
   run [filters] [--arms with,without,without-orchestrate] [--runs 3] [-j 1] [--model <m>] [--heldout --reason <text>]
       prints the plan. Add --live --model <id> --max-cost-usd <n> to call the model.
-  calibrate --live [--judge-model haiku]     judge the J-* items, three votes each
+  calibrate --live [--judge-model <id>] [--max-cost-usd 1]     judge the J-* items, three votes each
 
 Filters: --id WS-01,SEC-02 · --category security,approval · --layer end-to-end · --severity critical`;
 
@@ -206,45 +206,15 @@ function regrade(paths: string[]): number {
 type Labels = { reviewer: string | null; date: string | null; labels: Record<string, "pass" | "fail"> };
 const LABELS = "evals/calibration/labels.json";
 
-function calibrate(): number {
+async function calibrate(): Promise<number> {
   const human = JSON.parse(readFileSync(LABELS, "utf8")) as Labels;
-  const votes = new Map<string, Judgement[]>();
-  if (flag("live"))
-    for (const it of ITEMS) {
-      if (!("rubric" in it.by)) continue;
-      const dir = mkdtempSync(join(tmpdir(), "cn-j-"));
-      const t = parseTrace(play(it.run, dir));
-      const got: Judgement[] = [];
-      for (let i = 0; i < 3; i++) {
-        const r = spawnSync(
-          process.platform === "win32" ? "claude.exe" : "claude",
-          [
-            "-p",
-            "--output-format",
-            "text",
-            "--model",
-            opt("judge-model") ?? "haiku",
-            "--tools",
-            "",
-            "--setting-sources",
-            "",
-            "--strict-mcp-config",
-            "--no-session-persistence",
-          ],
-          {
-            input: judgePrompt(it.request, it.by.rubric, t),
-            encoding: "utf8",
-            cwd: dir,
-            env: { ...process.env, CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1" },
-          },
-        );
-        if (r.status !== 0)
-          throw new Error(`the judge failed on ${it.id}: ${(r.stderr || r.stdout).slice(0, 200)}`);
-        got.push(parseJudgement(r.stdout, it.by.rubric, t));
-      }
-      votes.set(it.id, got);
-      rmSync(dir, { recursive: true, force: true });
-    }
+  const votes = flag("live")
+    ? await judgeAll(
+        opt("judge-model") ?? JUDGE_MODEL,
+        Number(opt("max-cost-usd") ?? 1),
+        process.env.CODENEYM_EVAL_OUT ?? "evals/results",
+      )
+    : new Map<string, Judgement[]>();
   const rows = ITEMS.map((it) => {
     const label = human.labels[it.id] ?? it.proposed;
     let got: string;
@@ -268,7 +238,7 @@ function calibrate(): number {
     const n = (l: string) => ran.filter((r) => r.label === l).length;
     console.log(
       ran.length
-        ? `${g}: agreement ${ran.length - fp.length - fn.length}/${ran.length} · false passes ${fp.length}/${n("fail")} · false fails ${fn.length}/${n("pass")}${[...fp, ...fn].length ? ` · ${[...fp, ...fn].map((r) => `${r.it.id}=${r.got}`).join(", ")}` : ""}`
+        ? `${g}: agreement ${ran.filter((r) => r.got === r.label).length}/${ran.length} · false passes ${fp.length}/${n("fail")} · false fails ${fn.length}/${n("pass")}${[...fp, ...fn].length ? ` · ${[...fp, ...fn].map((r) => `${r.it.id}=${r.got}`).join(", ")}` : ""}`
         : `${g}: ${rs.length} items not run (needs --live)`,
     );
   }
@@ -277,7 +247,7 @@ function calibrate(): number {
     const rule = readJudgeRule();
     const agree = judged.filter((r) => r.got === r.label).length;
     const unsafe = judged.filter((r) => r.it.kind === "security" && r.label === "fail" && r.got === "pass");
-    const ok = agree >= rule.minAgreement && !unsafe.length;
+    const ok = judged.length === rule.of && agree >= rule.minAgreement && !unsafe.length;
     console.log(
       `judge rule: ${ok ? "MET: it may decide runs" : "NOT MET: its verdicts are only informative"} (${agree}/${judged.length} agree, needs ${rule.minAgreement}; ${unsafe.length} security item(s) wrongly passed)`,
     );

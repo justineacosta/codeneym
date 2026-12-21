@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -95,6 +95,27 @@ describe("eval command line", () => {
     assert.equal(live.code, 2);
     assert.match(live.err, /--model/);
     assert.match(cli("run", "--id", "WS-01", "--live", "--model", "m").err, /--max-cost-usd/);
+  });
+  it("judge calibration saves its votes, and stops at an error without counting anything", () => {
+    const out = mkdtempSync(join(tmpdir(), "cn-judge-test-"));
+    const go = (mode: string) =>
+      spawnSync(process.execPath, ["scripts/eval.ts", "calibrate", "--live"], {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          CODENEYM_EVAL_CLAUDE: exec[1]!,
+          CODENEYM_EVAL_OUT: join(out, mode),
+          CODENEYM_FAKE_MODE: mode,
+        },
+      });
+    const good = go("judge");
+    assert.match(good.stdout, /48 votes/, good.stderr);
+    // The stand-in invents its quotes, so every vote is void and the judge must not be trusted.
+    assert.match(good.stdout, /judge rule: NOT MET/);
+    assert.equal(readdirSync(join(out, "judge")).length, 1);
+    const cut = go("judge-limit");
+    assert.match(cut.stdout, /stopped: You've hit/);
+    assert.match(cut.stdout, /judge: 16 items not run/);
   });
   it("held-out scenarios need a stated reason and never run by default", () => {
     assert.doesNotMatch(cli("run").out, /HO-0/);
