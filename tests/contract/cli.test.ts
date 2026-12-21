@@ -201,6 +201,44 @@ describe("review-package", () => {
       2,
     );
   });
+  it("against the working tree, includes new untracked files but not ignored ones (F-10)", () => {
+    mkdirSync(join(repo, "src", "fresh"), { recursive: true });
+    writeFileSync(join(repo, "src", "fresh", "mod.ts"), "export const fresh = 1;\nexport const two = 2;\n");
+    writeFileSync(join(repo, "skip.log"), "noise\n");
+    writeFileSync(join(repo, ".gitignore"), "*.log\n");
+    try {
+      const r = cli([
+        "review-package",
+        "--base",
+        "HEAD",
+        "--work",
+        "add-greeting",
+        "--paths",
+        "src",
+        "--json",
+      ]);
+      assert.equal(r.code, 0, r.err);
+      const text = readFileSync(join(repo, r.json().path), "utf8");
+      assert.match(text, /src\/fresh\/mod\.ts \(new, untracked\)/);
+      assert.match(text, /\+\+\+ b\/src\/fresh\/mod\.ts\n@@ -0,0 \+1,2 @@\n\+export const fresh = 1;/);
+      assert.doesNotMatch(text, /\.gitignore|skip\.log/);
+      const all = readFileSync(
+        join(repo, cli(["review-package", "--base", "HEAD", "--work", "add-greeting", "--json"]).json().path),
+        "utf8",
+      );
+      assert.match(all, /\.gitignore \(new, untracked\)/);
+      assert.doesNotMatch(all, /skip\.log/);
+      assert.equal(
+        cli(["review-package", "--base", "HEAD", "--head", "HEAD", "--work", "add-greeting"]).code,
+        1,
+        "a committed range still ignores untracked files",
+      );
+    } finally {
+      rmSync(join(repo, "src", "fresh"), { recursive: true, force: true });
+      rmSync(join(repo, "skip.log"), { force: true });
+      rmSync(join(repo, ".gitignore"), { force: true });
+    }
+  });
 });
 
 describe("decisions", () => {

@@ -28,6 +28,8 @@ Orchestration system (Stage 3.1):
 - The session digest says that files outside the project, and shell, tool or account settings, need the
   user's yes, even when a task file asks for the change.
 - `doctor` shows `worktree.baseRef`, which decides whether parallel worktree tasks see your commits.
+- Workers in a worktree write their result inside it; `task collect --from <worktree>` brings it in.
+- `review-package` against the working tree includes new files that git doesn't track yet.
 - Fix: on Windows, hooks running at the same time could fail to record an edit or a test run.
 - Fix: secret redaction now covers bare names such as `TOKEN=` and `API_KEY=`.
 

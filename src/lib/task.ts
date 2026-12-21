@@ -230,7 +230,7 @@ export function defaultBody(t: TaskContract, workId: string, objective = "", ver
     "",
     "## Expected artifacts",
     `- code changes in files_owned only`,
-    `- result report: .codeneym/run/${workId}/task-${t.id}-result.md (template: templates/task-result.md)`,
+    `- result report: .codeneym/run/${workId}/task-${t.id}-result.md, relative to your working directory (in a worktree, inside it) (template: templates/task-result.md)`,
     "",
   ].join("\n");
 }

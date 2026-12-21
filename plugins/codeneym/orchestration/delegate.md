@@ -32,14 +32,16 @@ A validated contract, the run state, the ledger flags.
    says so (all parallel writers). Prompt, at most 15 lines:
    - `Read ${CLAUDE_PLUGIN_ROOT}/orchestration/worker.md first, then <contract path>.` (give the
      real plugin path you were given; agents don't get it substituted)
-   - `Write your result to <result path> (template: <plugin>/templates/task-result.md).`
+   - `Write your result to <result path> (template: <plugin>/templates/task-result.md).` In a
+     worktree the worker writes that relative path inside its worktree.
    - The constraints that apply (no commits unless the contract allows; no installs; approval
      needed for: …).
    - Nothing else: no pasted conversation, no raw logs.
 4. Serial: one implementer at a time on the main working tree. Parallel: all ready, non-overlapping,
    worktree-isolated tasks in **one message**, then collect each.
-5. **Collect:** `cli task collect --work <id> --id <T>`. It checks the result's schema and compares
-   `files_changed` with `files_owned`.
+5. **Collect:** `cli task collect --work <id> --id <T>`, adding `--from <worktree path>` (from the
+   agent's result) for a worktree worker: it copies the result in. It checks the result's schema and
+   compares `files_changed` with `files_owned`.
 6. Hand the result to `orchestration/verify.md`. Workers can't set VERIFIED and neither can you
    without evidence.
 

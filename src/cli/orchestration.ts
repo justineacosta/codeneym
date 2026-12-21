@@ -616,7 +616,7 @@ function taskImport(p: Parsed, root: string, work: string, r: RunState): Result 
       "",
       "## Expected artifacts",
       "- code changes in files_owned only",
-      `- result report: .codeneym/run/${work}/task-T${t.n}-result.md (template: templates/task-result.md)`,
+      `- result report: .codeneym/run/${work}/task-T${t.n}-result.md, relative to your working directory (in a worktree, inside it) (template: templates/task-result.md)`,
       "",
     ].join("\n");
     return { contract: c, body };
@@ -753,7 +753,9 @@ function taskDispatch(p: Parsed, root: string, work: string, r: RunState): Resul
       `Dispatched ${id} (attempt ${attempt}) to ${c.task.owner}.`,
       `Contract: ${contract}`,
       `Result:   ${result}`,
-      c.task.isolation === "worktree" ? 'Use isolation: "worktree" on the Agent call.' : "",
+      c.task.isolation === "worktree"
+        ? 'Use isolation: "worktree" on the Agent call. The worker writes the result at the same path inside its worktree; collect it with `task collect --from <worktree path>`.'
+        : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -761,12 +763,42 @@ function taskDispatch(p: Parsed, root: string, work: string, r: RunState): Resul
   );
 }
 
+/** `dir` resolved, if it is a worktree of this repository other than the main one; else an error. */
+function registeredWorktree(root: string, dir: string): string {
+  const want = resolve(root, dir);
+  const norm = (x: string) => {
+    const s = resolve(x).replace(/[\\/]+$/, "");
+    return process.platform === "win32" ? s.toLowerCase() : s;
+  };
+  const listed = git(root, ["worktree", "list", "--porcelain"])
+    .split(/\r?\n/)
+    .filter((l) => l.startsWith("worktree "))
+    .map((l) => l.slice("worktree ".length));
+  const hit = listed.find((x) => norm(x) === norm(want) && norm(x) !== norm(root));
+  if (!hit) throw new CnError("CN_ARG_INVALID", `--from ${dir} is not a worktree of this repository`, 2);
+  return want;
+}
+
 function taskCollect(p: Parsed, root: string, work: string, r: RunState): Result {
   const id = taskId(p);
   const t = r.tasks[id];
   if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
   const path = resultPath(root, work, id);
-  if (!existsSync(path)) throw new CnError("CN_RESULT_MISSING", rel(root, path), 1);
+  const from = str(p, "from");
+  if (from) {
+    // A worker isolated in a worktree can't write into the main tree: it writes the same relative
+    // path inside its worktree, and the lead collects it from there.
+    const wt = registeredWorktree(root, from);
+    const src = join(wt, ".codeneym", "run", work, `task-${id}-result.md`);
+    if (!existsSync(src)) throw new CnError("CN_RESULT_MISSING", toPosix(src), 1);
+    writeFileAtomic(path, readFileSync(src, "utf8"));
+  }
+  if (!existsSync(path))
+    throw new CnError(
+      "CN_RESULT_MISSING",
+      `${rel(root, path)}${t.isolation === "worktree" ? " (worker in a worktree: add --from <its worktree path>)" : ""}`,
+      1,
+    );
   const res = parseResult(readFileSync(path, "utf8"));
   if (res.result.task && res.result.task !== id)
     res.errors.push(`result is for ${res.result.task}, not ${id}`);

@@ -1541,7 +1541,7 @@ function defaultBody(t, workId2, objective = "", verify = "") {
     "",
     "## Expected artifacts",
     `- code changes in files_owned only`,
-    `- result report: .codeneym/run/${workId2}/task-${t.id}-result.md (template: templates/task-result.md)`,
+    `- result report: .codeneym/run/${workId2}/task-${t.id}-result.md, relative to your working directory (in a worktree, inside it) (template: templates/task-result.md)`,
     ""
   ].join("\n");
 }
@@ -2094,7 +2094,7 @@ function taskImport(p, root, work, r) {
       "",
       "## Expected artifacts",
       "- code changes in files_owned only",
-      `- result report: .codeneym/run/${work}/task-T${t.n}-result.md (template: templates/task-result.md)`,
+      `- result report: .codeneym/run/${work}/task-T${t.n}-result.md, relative to your working directory (in a worktree, inside it) (template: templates/task-result.md)`,
       ""
     ].join("\n");
     return { contract: c, body };
@@ -2225,17 +2225,40 @@ function taskDispatch(p, root, work, r) {
       `Dispatched ${id} (attempt ${attempt}) to ${c.task.owner}.`,
       `Contract: ${contract}`,
       `Result:   ${result}`,
-      c.task.isolation === "worktree" ? 'Use isolation: "worktree" on the Agent call.' : ""
+      c.task.isolation === "worktree" ? 'Use isolation: "worktree" on the Agent call. The worker writes the result at the same path inside its worktree; collect it with `task collect --from <worktree path>`.' : ""
     ].filter(Boolean).join("\n"),
     { id, attempt, owner: c.task.owner, isolation: c.task.isolation, contract, result, dispatchGen: lg.gen }
   );
+}
+function registeredWorktree(root, dir) {
+  const want = resolve3(root, dir);
+  const norm2 = (x) => {
+    const s2 = resolve3(x).replace(/[\\/]+$/, "");
+    return process.platform === "win32" ? s2.toLowerCase() : s2;
+  };
+  const listed = git(root, ["worktree", "list", "--porcelain"]).split(/\r?\n/).filter((l2) => l2.startsWith("worktree ")).map((l2) => l2.slice("worktree ".length));
+  const hit = listed.find((x) => norm2(x) === norm2(want) && norm2(x) !== norm2(root));
+  if (!hit) throw new CnError("CN_ARG_INVALID", `--from ${dir} is not a worktree of this repository`, 2);
+  return want;
 }
 function taskCollect(p, root, work, r) {
   const id = taskId(p);
   const t = r.tasks[id];
   if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
   const path = resultPath(root, work, id);
-  if (!existsSync5(path)) throw new CnError("CN_RESULT_MISSING", rel(root, path), 1);
+  const from = str(p, "from");
+  if (from) {
+    const wt = registeredWorktree(root, from);
+    const src = join7(wt, ".codeneym", "run", work, `task-${id}-result.md`);
+    if (!existsSync5(src)) throw new CnError("CN_RESULT_MISSING", toPosix(src), 1);
+    writeFileAtomic(path, readFileSync6(src, "utf8"));
+  }
+  if (!existsSync5(path))
+    throw new CnError(
+      "CN_RESULT_MISSING",
+      `${rel(root, path)}${t.isolation === "worktree" ? " (worker in a worktree: add --from <its worktree path>)" : ""}`,
+      1
+    );
   const res = parseResult(readFileSync6(path, "utf8"));
   if (res.result.task && res.result.task !== id)
     res.errors.push(`result is for ${res.result.task}, not ${id}`);
@@ -2667,6 +2690,36 @@ function brief(p) {
   });
 }
 var MAX_DIFF = 4e5;
+function untrackedDiff(root, pathArgs) {
+  const files = git(root, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs]).split("\0").filter(Boolean).filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"));
+  const parts = [];
+  for (const f of files) {
+    let buf;
+    try {
+      buf = readFileSync7(join8(root, f));
+    } catch {
+      continue;
+    }
+    const head = `diff --git a/${f} b/${f}
+new file (untracked)
+`;
+    if (buf.includes(0)) {
+      parts.push(`${head}Binary file ${f} not shown
+`);
+      continue;
+    }
+    const text = buf.toString("utf8");
+    const lines = text.split(/\r?\n/);
+    if (lines.at(-1) === "") lines.pop();
+    parts.push(
+      `${head}--- /dev/null
++++ b/${f}
+@@ -0,0 +1,${lines.length} @@
+${lines.map((l2) => `+${l2}`).join("\n")}${lines.length ? "\n" : ""}`
+    );
+  }
+  return { files, diff: parts.join("") };
+}
 function reviewPackage(p) {
   const root = project(p);
   const id = workId(p);
@@ -2680,8 +2733,15 @@ function reviewPackage(p) {
     if (relativeInside(root, resolve4(root, x)) === null) throw new CnError("CN_PATH_OUTSIDE", x, 2);
   const range = head ? [base, head] : [base];
   const pathArgs = paths.length ? ["--", ...paths] : [];
-  const stat = git(root, ["diff", "--stat", ...range, ...pathArgs]).trim();
+  let stat = git(root, ["diff", "--stat", ...range, ...pathArgs]).trim();
   let diff = git(root, ["diff", "-U10", "--no-color", ...range, ...pathArgs]);
+  if (!head) {
+    const extra = untrackedDiff(root, pathArgs);
+    if (extra.files.length) {
+      diff = `${diff}${diff && !diff.endsWith("\n") ? "\n" : ""}${extra.diff}`;
+      stat = [stat, ...extra.files.map((f) => ` ${f} (new, untracked)`)].filter(Boolean).join("\n");
+    }
+  }
   if (!diff.trim()) throw new CnError("CN_GIT_EMPTY_DIFF", `${baseRef}..${headRef ?? "working tree"}`, 1);
   const log = git(root, [
     "log",
@@ -3015,7 +3075,7 @@ Orchestration (Stage 3.1):
   task import --work <id> --plan <path>
   task validate --work <id> [--id T<n>]
   task dispatch --work <id> --id T<n> [--data-dir <dir>] [--session <id>]
-  task collect --work <id> --id T<n>
+  task collect --work <id> --id T<n> [--from <worktree path>]
   task set-status --work <id> --id T<n> --status <S> [--reason <text>] [--data-dir <dir>] [--session <id>]
   task graph|conflicts --work <id>
   journal add --work <id> --event <text> [--actor <who>] [--task T<n>] [--outcome <text>]

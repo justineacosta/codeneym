@@ -33,9 +33,10 @@ function fill(id: string, files: string[] = []) {
   writeFileSync(p, files.length ? md.replace("files_owned: []", `files_owned: [${files.join(", ")}]`) : md);
 }
 
-function result(id: string, status: string, files: string[], extra = "") {
+function result(id: string, status: string, files: string[], extra = "", root = repo) {
+  mkdirSync(join(root, ".codeneym", "run", "feat"), { recursive: true });
   writeFileSync(
-    join(repo, ".codeneym", "run", "feat", `task-${id}-result.md`),
+    join(root, ".codeneym", "run", "feat", `task-${id}-result.md`),
     `---\nschema: codeneym.result/1\ntask: ${id}\nstatus: ${status}\nagent: codeneym:implementer\nattempt: 1\nfiles_changed: [${files.join(", ")}]\n---\n\n## Summary\nDone.\n\n## Evidence\n- green: pnpm test → pass\n${extra}`,
   );
 }
@@ -140,10 +141,29 @@ describe("task lifecycle", () => {
     assert.equal(cli(["task", "collect", ...W, "--id", "T1"]).code, 1);
     result("T1", "VERIFIED", ["src/a.ts"]);
     assert.equal(cli(["task", "collect", ...W, "--id", "T1"]).code, 9);
-    result("T1", "IMPLEMENTED_NOT_VERIFIED", ["src/a.ts", "package.json"]);
-    const r = cli(["task", "collect", ...W, "--id", "T1", "--json"]);
-    assert.equal(r.code, 0);
+    // F-09: a worker isolated in a worktree writes the result inside it; --from collects it.
+    const outside = mkdtempSync(join(tmpdir(), "cn-notwt-"));
+    const bad = cli(["task", "collect", ...W, "--id", "T1", "--from", outside]);
+    assert.equal(bad.code, 2);
+    assert.match(bad.err, /not a worktree of this repository/);
+    assert.equal(
+      cli(["task", "collect", ...W, "--id", "T1", "--from", "."]).code,
+      2,
+      "main tree isn't a source",
+    );
+    const wt = join(mkdtempSync(join(tmpdir(), "cn-wt-")), "w");
+    gitc("worktree", "add", "-q", "--detach", wt);
+    assert.equal(cli(["task", "collect", ...W, "--id", "T1", "--from", wt]).code, 1, "no result there yet");
+    result("T1", "IMPLEMENTED_NOT_VERIFIED", ["src/a.ts", "package.json"], "", wt);
+    const r = cli(["task", "collect", ...W, "--id", "T1", "--from", wt, "--json"]);
+    assert.equal(r.code, 0, r.err);
     assert.deepEqual(r.json().scopeViolations, ["package.json"]);
+    assert.match(
+      readFileSync(join(repo, ".codeneym", "run", "feat", "task-T1-result.md"), "utf8"),
+      /status: IMPLEMENTED_NOT_VERIFIED/,
+      "copied into the main run folder",
+    );
+    gitc("worktree", "remove", "--force", wt);
   });
   it("refuses VERIFIED without ledger evidence, accepts it with a pass", () => {
     const noDir = cli(["task", "set-status", ...W, "--id", "T1", "--status", "VERIFIED"]);

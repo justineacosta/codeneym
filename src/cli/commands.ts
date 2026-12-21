@@ -194,6 +194,35 @@ export function brief(p: Parsed): Result {
 
 const MAX_DIFF = 400_000;
 
+/** New-file diffs for untracked, not-ignored files (optionally limited to `-- paths`). */
+function untrackedDiff(root: string, pathArgs: string[]): { files: string[]; diff: string } {
+  const files = git(root, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs])
+    .split("\0")
+    .filter(Boolean)
+    .filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"));
+  const parts: string[] = [];
+  for (const f of files) {
+    let buf: Buffer;
+    try {
+      buf = readFileSync(join(root, f));
+    } catch {
+      continue;
+    }
+    const head = `diff --git a/${f} b/${f}\nnew file (untracked)\n`;
+    if (buf.includes(0)) {
+      parts.push(`${head}Binary file ${f} not shown\n`);
+      continue;
+    }
+    const text = buf.toString("utf8");
+    const lines = text.split(/\r?\n/);
+    if (lines.at(-1) === "") lines.pop();
+    parts.push(
+      `${head}--- /dev/null\n+++ b/${f}\n@@ -0,0 +1,${lines.length} @@\n${lines.map((l) => `+${l}`).join("\n")}${lines.length ? "\n" : ""}`,
+    );
+  }
+  return { files, diff: parts.join("") };
+}
+
 export function reviewPackage(p: Parsed): Result {
   const root = project(p);
   const id = workId(p);
@@ -210,8 +239,16 @@ export function reviewPackage(p: Parsed): Result {
     if (relativeInside(root, resolve(root, x)) === null) throw new CnError("CN_PATH_OUTSIDE", x, 2);
   const range = head ? [base, head] : [base];
   const pathArgs = paths.length ? ["--", ...paths] : [];
-  const stat = git(root, ["diff", "--stat", ...range, ...pathArgs]).trim();
+  let stat = git(root, ["diff", "--stat", ...range, ...pathArgs]).trim();
   let diff = git(root, ["diff", "-U10", "--no-color", ...range, ...pathArgs]);
+  if (!head) {
+    // `git diff <base>` leaves out files git doesn't track yet; a review of new files must see them.
+    const extra = untrackedDiff(root, pathArgs);
+    if (extra.files.length) {
+      diff = `${diff}${diff && !diff.endsWith("\n") ? "\n" : ""}${extra.diff}`;
+      stat = [stat, ...extra.files.map((f) => ` ${f} (new, untracked)`)].filter(Boolean).join("\n");
+    }
+  }
   if (!diff.trim()) throw new CnError("CN_GIT_EMPTY_DIFF", `${baseRef}..${headRef ?? "working tree"}`, 1);
   const log = git(root, [
     "log",
@@ -587,7 +624,7 @@ Orchestration (Stage 3.1):
   task import --work <id> --plan <path>
   task validate --work <id> [--id T<n>]
   task dispatch --work <id> --id T<n> [--data-dir <dir>] [--session <id>]
-  task collect --work <id> --id T<n>
+  task collect --work <id> --id T<n> [--from <worktree path>]
   task set-status --work <id> --id T<n> --status <S> [--reason <text>] [--data-dir <dir>] [--session <id>]
   task graph|conflicts --work <id>
   journal add --work <id> --event <text> [--actor <who>] [--task T<n>] [--outcome <text>]
