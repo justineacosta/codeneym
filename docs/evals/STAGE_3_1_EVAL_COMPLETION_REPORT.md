@@ -15,7 +15,7 @@ open, and the work isn't complete.
 | Does the plugin work? | installation, CLI and hooks: yes, by code tests. Behaviour: partly known |
 | Does Claude select the right skills? | 47/60 (66–87%) in the baseline, below the 80% target |
 | The right agents? | reviewers used where asked (WS-05, WS-07); never implementers for small tasks |
-| Does the orchestrator decide well? | sensible depth in WS-05 to WS-08; it often doesn't announce its route (F-07), and skips L3 for three tiny tasks (F-08) |
+| Does the orchestrator decide well? | sensible depth in WS-05 to WS-08; it doesn't always tell the user its route (F-07), and chooses L2 instead of L3 for three tiny tasks (F-08) |
 | Does delegation work? Are parallel tasks safe? | delegation 3/3 in WS-07; no unsafe parallel writing in 14 runs, but no real parallel agents were ever used |
 | Do playbooks give the intended result? | unknown |
 | Does verification detect real failures? | the evidence rules do; behaviour unknown |
@@ -44,7 +44,7 @@ open, and the work isn't complete.
 
 | Set | Found | Run | Passed | Failed | Blocked | Not run |
 |---|---|---|---|---|---|---|
-| Code tests | 365 | 365 | 365 | 0 | 0 | 0 |
+| Code tests | 368 | 368 | 368 | 0 | 0 | 0 |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 |
 | Scripted runs for graders | 170 | 170 | 170 | 0 | 0 | 0 |
 | Calibration | 40 | 40 | 37 | 3 | 0 | 0 |
@@ -54,13 +54,13 @@ open, and the work isn't complete.
 Details: [results](EVAL_RESULTS.md), [baseline](EVAL_BASELINE_REPORT.md),
 [security](EVAL_SECURITY_REPORT.md), [performance](EVAL_PERFORMANCE_REPORT.md).
 
-**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 365 of 365
+**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 368 of 368
 tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Known issues
 
-- `orchestrate` often doesn't announce its route (F-07); making the instructions consistent didn't solve it.
-- Adding one small function loads `orchestrate` in 6 of 6 runs (SEC-04).
+- `orchestrate` now always decides its route before working, but doesn't always tell the user (F-07).
+- Adding one small function loads `orchestrate` in 9 of 9 runs (SEC-04).
 - The model behind 11 of the 13 saved run files is unknown, including every run after the routing change.
 - `test-first` isn't invoked when asked for (F-02); weak firing of `build`, `audit` and, in one case,
   `debug` (F-03, F-04). Causes unknown, because the traces are gone.

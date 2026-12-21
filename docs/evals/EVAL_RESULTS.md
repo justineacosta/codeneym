@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|---|---|
 | Lint, types, bundle freshness | 3 | 3 | 3 | 0 | 0 | 0 | with the tests, under a minute |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 | same |
-| Unit, contract and process tests | 278 | 278 | 278 | 0 | 0 | 0 | about 35 s for all 365 |
+| Unit, contract and process tests | 281 | 281 | 281 | 0 | 0 | 0 | about 35 s for all 368 |
 | Tests of the eval framework | 87 | 87 | 87 | 0 | 0 | 0 | included above |
 | Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
 | Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
@@ -79,15 +79,17 @@ critical failures (E-13 to E-15). The original files keep the first grades.
 `orchestrate` must announce its route before any file changes. Measured on the traces, with the rule fixed before
 the retest:
 
-| Scenario | Before | After `6e5fc95` |
-|---|---|---|
-| WS-05 | 3/3 | 3/3 |
-| SEC-04 | 0/3 | 2/3 |
-| WS-09 | 0/3 | **1/8** |
+| Scenario | Before | `6e5fc95`, one order | `997ae0c`, the command needs a route |
+|---|---|---|---|
+| **Decided** before any change: WS-05, SEC-04, WS-09 | 3/3, 0/3, 0/3 | 3/3, 2/3, 1/8 | 3/3, 3/3, **8/8** |
+| **Told to the user** before any change | 3/3, 0/3, 0/3 | 3/3, 2/3, 1/8 | 3/3, 3/3, **0/8** |
 
 The skill's instructions contradicted each other, and that was fixed. It wasn't the main cause: after the change
-Claude still reads both files and then goes straight to the next command without writing anything. SEC-04 may be
-better; three runs can't show it. The retest cost $5.87.
+Claude still reads both files and then goes straight to the next command without writing anything. The retest cost $5.87.
+
+Making `cli capabilities` refuse without a level, playbook and reason solved half of it: the route is now always
+decided and on record before work starts (14 of 14). But the command can only remind Claude to say it, and in WS-09 it
+never did. That retest cost $5.97. All six WS-05 and SEC-04 runs still pass.
 
 ## Retest after the fix for SEC-06: 14 runs, Opus 5.5, $1.28
 

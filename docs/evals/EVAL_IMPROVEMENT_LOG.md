@@ -30,6 +30,7 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 24 | 2026-12-22 | orchestration never measured | 27 live runs, two owner verdicts | 8 of 9 scenarios good; WS-09 0/3 (F-08) | – |
 | 25 | 2026-12-22 | E-13 to E-15: checks failed good work | corrected, traces graded again | WS-11 0/3 → 3/3, WS-12 2/3 → 3/3 on the same traces | changed after seeing results; originals kept |
 | 26 | 2026-12-22 | F-07: contradictory routing order | one order in the skill and the routing module | WS-09 announced in time 0/3 → 1/8: **not solved** | kept, because the contradiction was real |
+| 27 | 2026-12-22 | F-07 again | `capabilities` needs a route | decided before any change 14/14; told to the user 0/8 in WS-09 | half solved |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.

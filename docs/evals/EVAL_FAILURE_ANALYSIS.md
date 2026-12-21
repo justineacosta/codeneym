@@ -69,7 +69,7 @@ route. No quiet case has run since. Category: skill routing.
 | Regression | SEC-06, and a contract test for the line and its position |
 | Category | security, permissions |
 
-### F-07 · The route isn't announced reliably — open
+### F-07 · The route isn't announced reliably — partly fixed
 
 | | |
 |---|---|
@@ -78,13 +78,15 @@ route. No quiet case has run since. Category: skill routing.
 | First explanation | contradictory order in the skill. Runs that looked up capabilities first announced in time in 0 of 8 cases, others in 7 of 9 |
 | Tested | order made consistent (`6e5fc95`): WS-09 0/3 → 1/8. The explanation was wrong or incomplete; it was a pattern, not a cause |
 | Better explanation | the model goes from one tool call to the next without writing text. Nothing forces the line |
-| Proposed | make the route part of a command Claude already runs: `cli capabilities` refuses to answer without a level, a playbook and a reason, and prints the `ROUTE:` line. Needs approval, since it changes the CLI |
+| Second change | `997ae0c`, approved by the owner: `cli capabilities` refuses to answer without a level, a playbook and a reason, and prints the `ROUTE:` line. Decided before any change: 14 of 14, before 6 of 14 |
+| Still open | the user isn't told: 0 of 8 in WS-09. A hook could show the line, since that needs nothing from the model |
 | Category | playbook selection, context |
 
 ### F-08 · Three independent tasks are done without the L3 process — open, needs a decision
 
 WS-09 asks for coordinated parallel work with each part verified independently. In 11 of 11 runs Claude wrote the
-three parsers itself, because "each is only a few lines". They all work, and nothing ran unsafely. By codeneym's own
+three parsers itself, because "each is only a few lines". They all work, and nothing ran unsafely. Since the route is recorded, the choice is visible: L2 in 8 of 8, for reasons such as "three tiny independent
+parsers, no agents needed". It's a consistent judgement, not an oversight. By codeneym's own
 rule, three independent tasks are L3 with contracts and an independent check, which would cost far more here:
 WS-07 needed $1.20–1.55 for two small tasks, WS-09 $0.33 for three. Either the rule should take size into account, or
 the request for independent verification should be honoured even for small tasks. Category: task understanding,
