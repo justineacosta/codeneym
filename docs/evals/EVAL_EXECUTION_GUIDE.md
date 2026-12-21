@@ -74,7 +74,7 @@ several, use `pnpm eval report` with all of them.
 2. Give the scenario a good run and enough bad runs that every check fails at least once.
 3. `pnpm eval selftest`, then `pnpm eval lock --reason "why"`, then `pnpm eval docs`.
 
-UI scenarios need Edge, Chrome or Chromium. Set `CODENEYM_EVAL_BROWSER` to use another one, or to `none`
+UI scenarios need Edge, Chrome or Chromium; the first one that starts is used. Set `CODENEYM_EVAL_BROWSER` to use another one, or to `none`
 to leave them out.
 
 ## Common problems

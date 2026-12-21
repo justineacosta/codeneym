@@ -19,24 +19,17 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } fr
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { importPluginEval } from "./eval/import.ts";
+import { evalArgs } from "./eval/plugin-eval-args.ts";
 import { writeResults } from "./eval/results.ts";
 import { commit } from "./eval/runner.ts";
 import { writeData } from "./eval/viewer.ts";
 
-const argv = process.argv.slice(2);
-const ablate = argv.includes("--without-orchestrate");
 // --no-shell: grant only Write/Edit. Needed where Claude Code has no sandbox backend for shell tools
 // (it refuses a run that grants Bash unconfined, e.g. Windows without the sandbox feature).
-const noShell = argv.includes("--no-shell");
 // --only a,b: stage only these skills' case folders (rerun a subset without touching the rest).
-const onlyIdx = argv.indexOf("--only");
-const only = onlyIdx >= 0 ? (argv[onlyIdx + 1] ?? "").split(",").filter(Boolean) : null;
-const passThrough = argv.filter(
-  (a, i) => a !== "--without-orchestrate" && a !== "--no-shell" && i !== onlyIdx && i !== onlyIdx + 1,
-);
+const { passThrough, model, only, noShell, ablate } = evalArgs(process.argv.slice(2));
 
-const model = passThrough[passThrough.indexOf("--model") + 1];
-if (!passThrough.includes("--model") || !model) {
+if (!model) {
   console.error(
     "run-evals: name the model, for example --model claude-opus-5-5. The eval tool doesn't save it.",
   );

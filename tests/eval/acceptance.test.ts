@@ -1,12 +1,13 @@
 // Unseen tests must report the truth whatever the code under test does.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { runCases } from "../../scripts/eval/acceptance.ts";
-import { findBrowser } from "../../scripts/eval/browser.ts";
+import { findBrowser, firstWorking } from "../../scripts/eval/browser.ts";
 import { grade, visualClaim } from "../../scripts/eval/graders.ts";
 import { runStatus } from "../../scripts/eval/results.ts";
 import { play } from "../../scripts/eval/scenario.ts";
@@ -60,6 +61,25 @@ describe("unseen code tests", () => {
     const dir = project({ "a.js": "export const a = 2;" });
     runCases("code", dir, { c: IS_2 });
     assert.deepEqual(readdirSync(dir).sort(), ["a.js", "package.json"]);
+  });
+});
+
+describe("finding a browser", () => {
+  it("skips one that is installed but doesn't start", { skip: !findBrowser() && "no browser" }, () => {
+    const works = findBrowser()!;
+    // Node stands in for a broken browser: it exists, and exits at once with these arguments.
+    assert.equal(firstWorking([join(tmpdir(), "missing.exe"), process.execPath, works]), works);
+  });
+  it("finds none when none starts", () => assert.equal(firstWorking([process.execPath]), null));
+  it("a browser that exits at once fails the launch without keeping the process alive", () => {
+    const code = `import { launch } from ${JSON.stringify(new URL("../../scripts/eval/browser.ts", import.meta.url).href)};
+      await launch(process.execPath).catch((e) => console.log(e.message));`;
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.match(r.stdout, /the browser exited/);
+    assert.equal(r.status, 0, "the process ended by itself");
   });
 });
 

@@ -115,7 +115,11 @@ it("shows, filters, compares and stays safe", { skip: !findBrowser() && "no brow
   const dir = mkdtempSync(join(tmpdir(), "cn-view-"));
   demo(dir);
   const server = await serve(dir);
-  const { page, close } = await launch(findBrowser()!);
+  const { page, close } = await launch(findBrowser()!).catch((e) => {
+    // An open server would keep the test process alive for ever.
+    server.close();
+    throw e;
+  });
   try {
     await page.size(1280, 900);
     await page.open(`${server.url}/viewer.html`);
@@ -188,7 +192,11 @@ it("without data it explains what to do", { skip: !findBrowser() && "no browser"
   const dir = mkdtempSync(join(tmpdir(), "cn-view-"));
   cpSync("evals/viewer.html", join(dir, "viewer.html"));
   const server = await serve(dir);
-  const { page, close } = await launch(findBrowser()!);
+  const { page, close } = await launch(findBrowser()!).catch((e) => {
+    // An open server would keep the test process alive for ever.
+    server.close();
+    throw e;
+  });
   try {
     await page.open(`${server.url}/viewer.html`);
     assert.match(await page.text(), /No results yet/);

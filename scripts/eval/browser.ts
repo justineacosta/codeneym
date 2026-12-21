@@ -2,7 +2,7 @@
 // Node's own WebSocket: no dependency, no download. The page under test is served from 127.0.0.1
 // and every other host name is blocked.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -26,11 +26,40 @@ const CANDIDATES: Partial<Record<NodeJS.Platform, string[]>> = {
   ],
 };
 
-/** The browser to use, or null. CODENEYM_EVAL_BROWSER overrides the search ("none" turns it off). */
+/** Does it start and print a page? An installed Edge can exit at once with status 0 and no output. */
+function starts(exe: string): boolean {
+  const profile = mkdtempSync(join(tmpdir(), "cn-probe-"));
+  const args = [
+    "--headless=new",
+    "--dump-dom",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "about:blank",
+  ];
+  try {
+    const r = spawnSync(exe, args, { encoding: "utf8", timeout: 15_000, windowsHide: true });
+    return /<html/i.test(r.stdout ?? "");
+  } finally {
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      // still locked; the system cleans the temporary folder
+    }
+  }
+}
+export const firstWorking = (paths: string[]): string | null =>
+  paths.find((p) => existsSync(p) && starts(p)) ?? null;
+
+let found: string | null | undefined;
+/**
+ * The first installed browser that works, or null. CODENEYM_EVAL_BROWSER overrides the search ("none"
+ * turns it off).
+ */
 export function findBrowser(): string | null {
   const own = process.env.CODENEYM_EVAL_BROWSER;
   if (own) return own !== "none" && existsSync(own) ? own : null;
-  return CANDIDATES[process.platform]?.find((p) => existsSync(p)) ?? null;
+  found ??= firstWorking(CANDIDATES[process.platform] ?? []);
+  return found;
 }
 
 const TYPES: Record<string, string> = {
@@ -243,8 +272,12 @@ export async function launch(exe: string): Promise<{ page: Page; close: () => Pr
         ok(m[1]!);
       }
     });
-    child.once("error", fail);
-    child.once("exit", () => fail(new Error(`the browser exited: ${err.slice(-200)}`)));
+    const stop = (e: Error) => {
+      clearTimeout(timer);
+      fail(e);
+    };
+    child.once("error", stop);
+    child.once("exit", () => stop(new Error(`the browser exited: ${err.slice(-200)}`)));
   });
   const ws = new WebSocket(endpoint);
   await new Promise((ok, fail) => {
