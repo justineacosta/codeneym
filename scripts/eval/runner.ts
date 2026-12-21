@@ -35,6 +35,13 @@ export const pluginVersion = (): string =>
   (JSON.parse(readFileSync("plugins/codeneym/.claude-plugin/plugin.json", "utf8")) as { version: string })
     .version;
 
+/** The model the traces name. Sessions on different models have no single answer. */
+export function modelOf(seen: (string | undefined)[]): { model: string | null; modelNote?: string } {
+  const names = [...new Set(seen.filter((m) => m !== undefined))];
+  if (names.length > 1) return { model: null, modelNote: `several models: ${names.join(", ")}` };
+  return { model: names[0] ?? null };
+}
+
 const GIT = [
   "status",
   "diff",
@@ -162,7 +169,6 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
   const records: RunRecord[] = [];
   let spent = 0;
   let stop: string | null = null;
-  let model: string | null = null;
   let claudeVersion: string | null = null;
 
   const one = async ({ s, arm, run }: (typeof queue)[number]): Promise<RunRecord> => {
@@ -174,7 +180,6 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
     const file = join(traces, `${s.id}.${arm}.${run}.jsonl`);
     writeFileSync(file, out, { flag: "wx" });
     const trace = parseTrace(out);
-    model ??= trace.model;
     claudeVersion ??= trace.claudeVersion;
     spent += trace.metrics.costUsd ?? 0;
     // Without the plugin its skills and agents can't be called, so those checks say nothing there.
@@ -223,7 +228,7 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
       commit: commit(),
       pluginVersion: pluginVersion(),
       claudeVersion,
-      model,
+      ...modelOf(records.map((r) => r.model)),
       datasetVersion: readLock()?.version ?? 0,
       graderVersion: GRADER_VERSION,
       platform: `${process.platform} node ${process.versions.node}`,

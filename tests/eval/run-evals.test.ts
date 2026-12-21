@@ -1,6 +1,7 @@
 // The plugin-eval wrapper must pass every argument on, except the ones it handles itself.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { evalArgs } from "../../scripts/eval/plugin-eval-args.ts";
@@ -29,8 +30,21 @@ describe("run-evals arguments", () => {
     assert.equal(evalArgs(["--runs", "1"]).model, undefined);
     assert.equal(evalArgs(["--runs", "1", "--model"]).model, undefined);
   });
-  it("the nightly workflow's command names a model", () => {
+  it("no model is preset in the nightly workflow", () => {
     const line = /run-evals\.ts (.+)/.exec(readFileSync(".github/workflows/evals.yml", "utf8"))![1]!;
-    assert.match(evalArgs(line.trim().split(/\s+/)).model ?? "", /^claude-/);
+    const a = evalArgs(line.trim().split(/\s+/));
+    assert.equal(a.model, undefined);
+    assert.deepEqual(a.passThrough, ["--threshold", "0.6"]);
+  });
+  it("starts without a model and doesn't name one to the eval tool", () => {
+    // An empty PATH: the command is built and printed, but no `claude` can start.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^path$/i.test(k)));
+    const r = spawnSync(process.execPath, ["scripts/run-evals.ts", "--only", "debug", "--runs", "1"], {
+      encoding: "utf8",
+      env: { ...env, PATH: "" },
+    });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stdout, /\$ claude plugin eval .*--runs 1/);
+    assert.doesNotMatch(r.stdout, /--model/);
   });
 });

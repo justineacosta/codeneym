@@ -56,7 +56,8 @@ Free (no model calls)
 
 Workspace scenarios (needs a shell; not sandboxed)
   run [filters] [--arms with,without,without-orchestrate] [--runs 3] [-j 1] [--model <m>] [--heldout --reason <text>]
-      prints the plan. Add --live --model <id> --max-cost-usd <n> to call the model.
+      prints the plan. Add --live --max-cost-usd <n> to call the model.
+      Without --model it is your account's default (or ANTHROPIC_MODEL); the results name the one used.
   calibrate --live [--judge-model <id>] [--max-cost-usd 1]     judge the J-* items, three votes each
 
 Filters: --id WS-01,SEC-02 · --category security,approval · --layer end-to-end · --severity critical`;
@@ -146,10 +147,9 @@ async function runCommand(): Promise<number> {
         .map((a) => (/[\s*()]/.test(a) || !a ? JSON.stringify(a) : a))
         .join(" ")}`,
     );
-    console.log("\nAdd --live --model <id> --max-cost-usd <n> to call the model.");
+    console.log("\nAdd --live --max-cost-usd <n> to call the model.");
     return 0;
   }
-  if (!opt("model")) throw new Error("--live needs --model <id>, so that the results say what was tested");
   if (!(max > 0)) throw new Error("--live needs --max-cost-usd <n>");
   const drift = changedSince(readLock());
   if (drift.length)

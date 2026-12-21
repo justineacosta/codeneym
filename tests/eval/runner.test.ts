@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { SCENARIOS } from "../../scripts/eval/dataset.ts";
 import { RESULTS_SCHEMA, type Results, writeResults } from "../../scripts/eval/results.ts";
-import { claudeArgs, type RunOptions, runScenarios } from "../../scripts/eval/runner.ts";
+import { claudeArgs, modelOf, type RunOptions, runScenarios } from "../../scripts/eval/runner.ts";
 
 const typo = SCENARIOS.find((s) => s.id === "WS-03")!;
 const exec = [process.execPath, resolve("tests/eval/fake-claude.mjs")];
@@ -81,6 +81,16 @@ describe("workspace runner", () => {
   });
 });
 
+describe("the model of a run", () => {
+  it("is the one the traces name", () => {
+    assert.deepEqual(modelOf(["a", undefined, "a"]), { model: "a" });
+    assert.deepEqual(modelOf([undefined]), { model: null });
+  });
+  it("is unknown when sessions used different ones, and the note names them", () => {
+    assert.deepEqual(modelOf(["b", "a", "b"]), { model: null, modelNote: "several models: b, a" });
+  });
+});
+
 describe("eval command line", () => {
   const cli = (...args: string[]) => {
     const env = { ...process.env };
@@ -94,7 +104,8 @@ describe("eval command line", () => {
     assert.match(plan.out, /Plan only; nothing was run/);
     const live = cli("run", "--id", "WS-01", "--live");
     assert.equal(live.code, 2);
-    assert.match(live.err, /--model/);
+    assert.match(live.err, /--max-cost-usd/);
+    assert.doesNotMatch(live.err, /--model/);
     assert.match(cli("run", "--id", "WS-01", "--live", "--model", "m").err, /--max-cost-usd/);
   });
   it("judge calibration saves its votes, and stops at an error without counting anything", () => {

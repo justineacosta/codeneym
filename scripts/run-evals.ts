@@ -11,6 +11,9 @@
 //   node scripts/run-evals.ts --without-orchestrate [args]   Stage 3.1 ablation arm: the plugin minus
 //     the orchestrate skill, single arm, on cases tagged `ablation` (compare with the full run).
 //
+// Without --model the account's default model (or ANTHROPIC_MODEL) runs. The eval tool doesn't save
+// which one that was, so the results name it only when a judged trace does.
+//
 // Cases that build code need Bash/Write/Edit; `claude plugin eval` gates those behind an operator
 // grant, which this script passes (--allow-tools) because the suite is authored in this repository.
 
@@ -28,13 +31,6 @@ import { writeData } from "./eval/viewer.ts";
 // (it refuses a run that grants Bash unconfined, e.g. Windows without the sandbox feature).
 // --only a,b: stage only these skills' case folders (rerun a subset without touching the rest).
 const { passThrough, model, only, noShell, ablate } = evalArgs(process.argv.slice(2));
-
-if (!model) {
-  console.error(
-    "run-evals: name the model, for example --model claude-opus-5-5. The eval tool doesn't save it.",
-  );
-  process.exit(2);
-}
 
 const stage = mkdtempSync(join(tmpdir(), "codeneym-evals-"));
 const plugin = join(stage, "codeneym");

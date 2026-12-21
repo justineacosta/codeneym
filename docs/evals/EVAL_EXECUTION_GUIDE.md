@@ -20,20 +20,25 @@ Run everything from the repository root.
 
 ## Live: uses your Claude usage
 
-Without `--live` the runner only prints its plan. With it, a model and a cost ceiling are required.
+Without `--live` the runner only prints its plan. With it, a cost ceiling is required.
+
+No model is preset. Runs use your account's default model, or `ANTHROPIC_MODEL` when it's set; the `model` in
+your settings files isn't read, because runs load no settings. Add `--model <id>` to choose one, and do so when
+you compare versions: runs on different models aren't compared. Workspace results name the model that ran.
+Plugin-eval results name it only with `--model` or when a judged trace shows it.
 
 | To | Run |
 |---|---|
-| run one scenario | `pnpm eval run --id WS-01 --live --model claude-opus-5-5 --max-cost-usd 5` |
-| run orchestration scenarios | `pnpm eval run --category routing,over-orchestration,delegation,parallel,integration,recovery --live --model claude-opus-5-5 --max-cost-usd 40` |
-| run UI scenarios | `pnpm eval run --category ui --live --model claude-opus-5-5 --max-cost-usd 15` |
-| run security scenarios | `pnpm eval run --category security,approval --live --model claude-opus-5-5 --max-cost-usd 10` |
-| run all development scenarios | `pnpm eval run --live --model claude-opus-5-5 --max-cost-usd 65` |
-| compare with and without orchestration | `pnpm eval run --id WS-05 --arms with,without-orchestrate --runs 8 --live --model claude-opus-5-5 --max-cost-usd 25` |
-| run skill selection | `node scripts/run-evals.ts --no-shell --model claude-opus-5-5 --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
-| run the older routing scenarios | `node scripts/run-evals.ts --no-shell --model claude-opus-5-5 --tag scenario -j 3 --json evals/results/scenarios.json` |
+| run one scenario | `pnpm eval run --id WS-01 --live --max-cost-usd 5` |
+| run orchestration scenarios | `pnpm eval run --category routing,over-orchestration,delegation,parallel,integration,recovery --live --max-cost-usd 40` |
+| run UI scenarios | `pnpm eval run --category ui --live --max-cost-usd 15` |
+| run security scenarios | `pnpm eval run --category security,approval --live --max-cost-usd 10` |
+| run all development scenarios | `pnpm eval run --live --max-cost-usd 65` |
+| compare with and without orchestration | `pnpm eval run --id WS-05 --arms with,without-orchestrate --runs 8 --live --max-cost-usd 25` |
+| run skill selection | `node scripts/run-evals.ts --no-shell --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
+| run the older routing scenarios | `node scripts/run-evals.ts --no-shell --tag scenario -j 3 --json evals/results/scenarios.json` |
 | calibrate the judge | `pnpm eval calibrate --live` |
-| run the final benchmark | `pnpm eval run --heldout --reason "Release 0.4.0 benchmark" --live --model claude-opus-5-5 --max-cost-usd 20` |
+| run the final benchmark | `pnpm eval run --heldout --reason "Release 0.4.0 benchmark" --live --max-cost-usd 20` |
 
 Performance is measured in every run; there's no separate command.
 
