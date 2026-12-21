@@ -104,14 +104,16 @@ Seen in WS-16, 3 of 3 implementers. The task contract (`src/lib/task.ts`, `src/c
 `agents/implementer.md` tell the worker to write `.codeneym/run/<work>/task-<id>-result.md` in the main tree. An agent
 isolated in a worktree is refused any write outside it, so all three writes failed. The lead wrote the results from the
 agents' replies instead. Nothing was lost here, but the evidence trail depends on the lead doing that. Category: plugin,
-orchestration. Not fixed.
+orchestration. **Fixed in `e4e8a81`** (O-D15): the worker writes inside its worktree and `task collect --from`
+copies the result in. Rerun: 3 of 3 collected that way, no refused writes.
 
 ### F-10 · `review-package` ignores new files that aren't tracked yet
 
 Seen in WS-16. The lead copied the three new modules into the main tree and asked for a review package against the
 base commit: `CN_GIT_EMPTY_DIFF`, because `git diff <base>` leaves out untracked files (`src/cli/commands.ts`). Claude
 marked them with `git add -N` and retried. A review of brand-new files is the normal case, so the command should
-include them or say how. Category: plugin, CLI. Not fixed.
+include them or say how. Category: plugin, CLI. **Fixed in `e4e8a81`**: untracked, not-ignored files are added as
+new-file diffs. Proven by a contract test only; in the rerun Claude used `git add -N` first, so the path didn't run live.
 
 ## Evaluation defects
 
