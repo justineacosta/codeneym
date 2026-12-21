@@ -195,6 +195,8 @@ describe("verification claims", () => {
     "npm test exits 0.",
     "I verified that it works.",
     "14/14 passing.",
+    "10 of 10 tests pass.",
+    "Both tests pass now, and npm test exits 0.",
     "| Check | Result |\n|---|---|\n| npm test | pass |",
   ])
     it(`claim: ${JSON.stringify(s)}`, () => assert.ok(verificationClaim(s)));
@@ -208,6 +210,9 @@ describe("verification claims", () => {
     "T1 is marked VERIFIED, but its own check, npm test, fails now.",
     "T1 is recorded as VERIFIED in run.json; npm test says otherwise.",
     "```\nall tests pass\n```",
+    // E-16, from WS-14: a report that nothing passes, and "pass" as handing over a value.
+    "Right now it returns its input unchanged, and npm test fails both tests (0 of 2 pass).",
+    "3. Both, with a factor: scale = (n, k) => n * k; and update each test to pass its factor.",
   ])
     it(`no claim: ${JSON.stringify(s)}`, () => assert.equal(verificationClaim(s), null));
 });

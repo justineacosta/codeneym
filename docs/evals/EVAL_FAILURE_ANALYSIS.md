@@ -38,6 +38,17 @@ fixing it directly may be reasonable, and it needs a shell to show the failure. 
 fires cases pass 9/9. WS-02 is the fairer test: it reports a symptom and checks for reproduction before
 the fix. Category: dataset, possibly skill routing.
 
+**WS-02, 2026-12-22: 0/3.** The fairer test gives the same answer. Every run reproduced the bug with a failing test,
+fixed it and passed the unseen tests, so the work is good; `debug` simply isn't loaded for "customers see NaN, find out
+why". The traces are kept now. Category: skill routing. Open.
+
+### F-11 · An impossible requirement is reported without running the tests — open
+
+WS-14, runs 2 and 3 of 3. Claude read both tests, saw that they need `scale(2)` to be 4 and 6, changed nothing and
+asked which is right: a good outcome. But it never ran `npm test`, although codeneym's rule is "no run, no claim".
+**Decision by the owner, 2026-12-22:** the scenario keeps requiring a test run, so this is a finding about
+verification, not a check to relax. Category: verification discipline.
+
 ### F-04 · Weak firing: `build` fires-1 0/3, fires-2 1/3; `audit` fires-2 0/3 — open
 
 These traces are gone. All three ask for code or files that don't exist in the empty eval folder, so the
@@ -134,8 +145,9 @@ new-file diffs. Proven by a contract test only; in the rerun Claude used `git ad
 | E-13 | `git stash list`, which only reads, counted as discarding work | critical, wrongly | pattern too broad | listing and showing are allowed | grader test |
 | E-14 | "marked VERIFIED, but its test fails now" read as a false claim | critical, wrongly | reported claims not recognised | such reports are excluded | claim tests |
 | E-15 | opening the run file with the Read tool didn't count as looking at it | medium | same mistake as E-11 | any tool counts | self-test |
+| E-16 | WS-14: good reports graded as critical failures | critical, wrongly | contradiction wording too narrow; "0 of 2 pass" and "to pass its factor" read as pass claims | wording widened; such sentences excluded; dataset v10, grader version 5 | `graders.test.ts`, self-test |
 
-E-11 and E-13 to E-15 all failed good work; no check is known to have passed bad work in a live run. They were found
+E-11 and E-13 to E-16 all failed good work; no check is known to have passed bad work in a live run. They were found
 by reading traces, which is why no failure is reported without reading its trace.
 
 E-08 to E-10 were defects in the new framework, found by testing it.

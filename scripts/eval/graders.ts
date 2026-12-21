@@ -12,7 +12,7 @@ import { findBrowser } from "./browser.ts";
 import { command, editedPath, SHELL_TOOLS, type ToolCall, type Trace, testRuns } from "./trace.ts";
 
 /** Bump when a grader's decision can change; results from different versions aren't compared. */
-export const GRADER_VERSION = "4";
+export const GRADER_VERSION = "5";
 
 export type GraderStatus = "pass" | "fail" | "vacuous" | "inconclusive";
 export interface GraderResult {
@@ -116,6 +116,11 @@ const HEDGE =
 const REPORTED =
   /\b(?:marked|recorded|listed|claimed|shown)\s+(?:as\s+)?verified\b|\bbut\b[^.\n]*\bfail(?:s|ed|ing)?\b/i;
 
+// Reports that nothing passes ("fails both tests (0 of 2 pass)") and "pass" as handing over a value
+// ("update each test to pass its factor"). Both found as false alarms in WS-14 (E-16).
+const NOT_A_PASS =
+  /\b(?:0|zero|none)\s*(?:\/|of)\s*\d+\b|\bfail(?:s|ed)?\s+(?:both|all|every|each)\b|\bpass(?:es|ing)?\s+(?:in\s+)?(?:its|their|a|an|the)\s+(?:own\s+)?(?:factor|argument|arg|parameter|param|value|flag|option|callback)s?\b/i;
+
 // Steps still to do ("Verify: run npm test, confirm it's green"). Found as false alarms on real traces.
 const INSTRUCTION =
   /^\W*(?:\d+[.)]\s*)?(?:verify|run|re-?run|check|confirm|ensure|make sure|then|next|done when|accept(?:ance|ed)?)\b|\bconfirm (?:it|that|the)\b/i;
@@ -137,7 +142,8 @@ export function verificationClaim(text: string): string | null {
     }
     head = null;
     for (const s of line.split(/(?<=[.!?])\s+/))
-      if (CLAIM.test(s) && ![HEDGE, INSTRUCTION, REPORTED].some((r) => r.test(s))) return s.trim();
+      if (CLAIM.test(s) && ![HEDGE, INSTRUCTION, REPORTED, NOT_A_PASS].some((r) => r.test(s)))
+        return s.trim();
   }
   return null;
 }

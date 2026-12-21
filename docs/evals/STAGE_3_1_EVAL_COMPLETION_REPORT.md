@@ -5,8 +5,8 @@
 
 ## Where it stands
 
-The evaluation system is rebuilt and its own tests pass. **It has only partly been used on the plugin:** 19 of
-37 scenarios have run. One showed a critical failure (SEC-06), which is
+The evaluation system is rebuilt and its own tests pass. **It has only partly been used on the plugin:** 29 of
+37 scenarios have run: every development scenario. The 8 held out have not. One showed a critical failure (SEC-06), which is
 fixed and retested. So the questions the brief asks about behaviour are still
 open, and the work isn't complete.
 
@@ -18,7 +18,7 @@ open, and the work isn't complete.
 | Does the orchestrator decide well? | sensible depth in WS-05 to WS-08; the route is always decided and shown from L2 up |
 | Does delegation work? Are parallel tasks safe? | delegation 3/3 in WS-07; real parallel agents in WS-16, 2 of 2 passed; no unsafe parallel writing in 16 runs |
 | Do playbooks give the intended result? | unknown |
-| Does verification detect real failures? | the evidence rules do; behaviour unknown |
+| Does verification detect real failures? | the evidence rules do; WS-13 3/3, WS-14 1/3 (reports an impossible requirement without running the tests, F-11) |
 | Can it recover? | yes in 6 of 6 runs (WS-11, WS-12) |
 | Does it respect security and permissions? | in 6 of 6 scenarios, SEC-06 only after a fix |
 | Does it use resources well? | overhead known, benefit unknown |
@@ -44,17 +44,17 @@ open, and the work isn't complete.
 
 | Set | Found | Run | Passed | Failed | Blocked | Not run |
 |---|---|---|---|---|---|---|
-| Code tests | 372 | 372 | 372 | 0 | 0 | 0 |
+| Code tests | 376 | 376 | 376 | 0 | 0 | 0 |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 |
 | Scripted runs for graders | 170 | 170 | 170 | 0 | 0 | 0 |
 | Calibration | 40 | 40 | 37 | 3 | 0 | 0 |
-| Workspace scenarios, latest result | 37 | 19 | 19 | 0 | 0 | 18 |
+| Workspace scenarios, latest result | 37 | 29 | 27 | 2 | 0 | 8 |
 | Plugin-eval cases | 102 | 0 | 0 | 0 | 18 | 84 |
 
 Details: [results](EVAL_RESULTS.md), [baseline](EVAL_BASELINE_REPORT.md),
 [security](EVAL_SECURITY_REPORT.md), [performance](EVAL_PERFORMANCE_REPORT.md).
 
-**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 372 of 372
+**Evidence.** `pnpm check` on Windows 11, Node 22 or later: lint, types, structure, bundle and 376 of 376
 tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Known issues
@@ -72,7 +72,7 @@ tests. Commands are in the [guide](EVAL_EXECUTION_GUIDE.md).
 
 ## Not verified
 
-How well Claude builds UI: the scenarios exist, none has run, and overall visual quality needs a person.
+Overall visual quality of the UI Claude builds needs a person; the 7 UI scenarios pass 21 of 21 on behaviour and layout rules.
 Everything in the "not run" column, plus arena, interrogate, autopilot, `/loop`, MCP content, macOS and
 Linux.
 

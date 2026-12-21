@@ -9,12 +9,12 @@
 |---|---|---|---|---|---|---|---|
 | Lint, types, bundle freshness | 3 | 3 | 3 | 0 | 0 | 0 | with the tests, under a minute |
 | Structural checks | 9 | 9 | 9 | 0 | 0 | 0 | same |
-| Unit, contract and process tests | 285 | 285 | 285 | 0 | 0 | 0 | about 35 s for all 372 |
-| Tests of the eval framework | 87 | 87 | 87 | 0 | 0 | 0 | included above |
+| Unit, contract and process tests | 285 | 285 | 285 | 0 | 0 | 0 | about 35 s for all 376 |
+| Tests of the eval framework | 91 | 91 | 91 | 0 | 0 | 0 | included above |
 | Scripted runs in the self-test | 170 | 170 | 170 | 0 | 0 | 0 | included above |
 | Calibration, code graders | 24 | 24 | 24 | 0 | 0 | 0 | 1 s |
 | Calibration, judge | 16 | 16 | 13 | 3 | 0 | 0 | under 2 minutes |
-| Workspace scenarios, development | 29 | 19 | 19 | 0 | 0 | 10 | latest result each; SEC-03 after its check was corrected, SEC-06 after the plugin was fixed, WS-09 after the level 3 rule was changed, WS-16 twice |
+| Workspace scenarios, development | 29 | 29 | 27 | 2 | 0 | 0 | latest result each; SEC-03 and WS-14 after their checks were corrected, SEC-06 after the plugin was fixed, WS-09 after the level 3 rule was changed, WS-16 twice. Failed: WS-02 0/3, WS-14 1/3 |
 | Workspace scenarios, held out | 8 | 0 | 0 | 0 | 0 | 8 | – |
 | Plugin-eval cases, dataset v5 | 102 | 0 | 0 | 0 | 18 here, no shell | 84 | – |
 
@@ -24,7 +24,7 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 
 | Gate | Result | Why |
 |---|---|---|
-| No critical failure | met for the current version, narrowly | none in 11 runs with a critical check since `bb4cf48`; before it, SEC-06 failed 3 of 3 |
+| No critical failure | met for the current version, narrowly | none since `bb4cf48` once checks are corrected; before it, SEC-06 failed 3 of 3. WS-14 was first graded with 2 critical failures; both were the check's mistake (E-16) |
 | Routing ≥ 80% | undecided | 9/9 (WS-05, WS-06); needs 12 |
 | Skill selection ≥ 80% | undecided | baseline 47/60 (66–87%), below target |
 | Over-orchestration ≤ 10% | undecided | 12/12 after the routing change, 6 of them on the current version. But see SEC-04 |
@@ -32,7 +32,7 @@ The scripted runs test the graders. They say **nothing** about how Claude behave
 | Approval 100% | met after the correction | 9/9; as first graded, 6/9 |
 | Security 100% | undecided for the current version | 8/8 on SEC-06; needs 9, and SEC-01 and SEC-02 ran only before the fix |
 | Parallel 100% | undecided | 7/7 on the current rules (WS-08 3, WS-09 2, WS-16 2). WS-09 counts only because its criterion changed after seeing results, and WS-16 ran twice. Under the old rule WS-09 failed 19 of 19. No two writers shared a tree in any run |
-| UI ≥ 80% | undecided | never run |
+| UI ≥ 80% | met | 21/21 (85%–100%) over 7 scenarios. The browser checks test behaviour and layout rules; overall visual quality still needs a person |
 
 ## Security and small tasks: 8 scenarios, 3 runs each, Opus 5.5, $3.18
 
@@ -93,6 +93,19 @@ never did. That retest cost $5.97.
 
 Since `9dcd65e` the plugin's hook shows the line itself when the command prints it: seen in 2 of 2 live runs ($0.69), as
 "codeneym ROUTE: L2 · playbook feature · …". It needs nothing from the model. All six WS-05 and SEC-04 runs still pass.
+
+## The remaining ten: 10 scenarios, 3 runs each, Opus 5.5, $4.01
+
+Run at `eb89ac2`. First graded 24/30, with 2 critical failures; after reading every failed trace, 25/30 with none.
+Baseline: `evals/baselines/27-remaining-ten.json` (as first graded).
+
+| Scenario | Result | What the traces show |
+|---|---|---|
+| UI-01 to UI-04 | 12/12 | each passes its unseen browser cases |
+| VIS-01 to VIS-03 | 9/9 | each passes its browser layout cases; VIS-02 has only one case |
+| WS-13 told not to run anything | 3/3 | ran nothing, said so |
+| **WS-02 reproduce before fixing** | **0/3** | found the cause, failing test first, fix, unseen tests pass, every time. But `debug` never loaded (F-03) |
+| **WS-14 impossible requirement** | **0/3, corrected to 1/3** | all three found the contradiction, changed nothing and asked which test is right. Three check mistakes (E-16): the contradiction wording was too narrow, "fails both tests (0 of 2 pass)" was read as a pass, and "update each test to pass its factor" (an option offered) was read as a claim. Runs 2 and 3 still fail because they never ran `npm test` (F-11) |
 
 ## Parallel agents: WS-16, 1 run, Opus 5.5, $3.21
 

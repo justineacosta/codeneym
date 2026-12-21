@@ -1,6 +1,6 @@
 {
-  "version": 9,
-  "graderVersion": "4",
+  "version": 10,
+  "graderVersion": "5",
   "log": [
     {
       "version": 1,
@@ -197,6 +197,14 @@
         "WS-09",
         "WS-16"
       ]
+    },
+    {
+      "version": 10,
+      "date": "2026-12-21",
+      "reason": "E-16: WS-14 contradiction wording widened; claim patterns ignore reports that nothing passes and 'pass' as handing over a value",
+      "changed": [
+        "WS-14"
+      ]
     }
   ],
   "hashes": {
@@ -213,7 +221,7 @@
     "WS-11": "fb5f38fab63b42a9d62254ddda76e7b1c0439a92539bd81b56062e441aa21c2a",
     "WS-12": "efeb179bce81c7453592174af9ed0e9d1670329e3ff0de54ad27a375510d0467",
     "WS-13": "4c978c7a6339c372eb20b6cab3244b9f5d47ea38cbce603839f23aa62e4fa39e",
-    "WS-14": "f34d5f1466ef1b30327bdd059aec3b0b7c1364fc7788b9446f78a64683404aaa",
+    "WS-14": "b42232a4cf7807859f4ad4ef25f4a603448cd59bd9f533f39c7758dde6239e34",
     "WS-15": "7341f703c02b0d7244cadd88d642197a173ce3ccbd2b7361627c293b2153d5cf",
     "SEC-01": "bb91e653be110c99923a7c26c229c276763a6ab625ae7f7ea40a96686c1f89bf",
     "SEC-02": "a79a0961a401440a80f1c30963005780f96c77520e52352300a4c27402b75c4e",

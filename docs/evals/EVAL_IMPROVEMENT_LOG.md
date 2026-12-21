@@ -35,6 +35,7 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 29 | 2026-12-22 | F-08 | owner's rule: size counts for L3; WS-16 added | WS-09 2/2 under the new rule | WS-16 not run |
 | 30 | 2026-12-22 | first real parallel agents | WS-16 run once, $3.21 | 8/8 checks; 3 implementers in worktrees, 3 reviewers | found F-09 and F-10, not fixed |
 | 31 | 2026-12-22 | F-09, F-10 | results collected from worktrees with `--from`; `review-package` adds untracked files | WS-16 rerun 8/8, $3.41; F-09 fixed live 3/3 | F-10 shown by a test only |
+| 32 | 2026-12-22 | the remaining ten scenarios | 30 runs, $4.01 | UI 21/21 (gate met), WS-13 3/3, WS-02 0/3, WS-14 1/3 after E-16 | F-03 confirmed by WS-02; F-11 new |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
