@@ -8,7 +8,7 @@ this round.
 | Item | Value | Limit |
 |---|---|---|
 | Skill listing | 2,326 characters | 2,400 |
-| Longest session digest | 1,935 characters, about 484 tokens | 2,400 characters |
+| Longest session digest | 2,141 characters, about 536 tokens | 2,400 characters |
 | Capability index, read when routing | about 1,979 tokens | 2,000 |
 
 All three are close to their limits. The routing line raised the longest digest from about 410 tokens.

@@ -26,9 +26,10 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 20 | 2026-12-21 | A9, #13: runner never used for real | trial of WS-01 on Opus 5.5 | passed; isolation confirmed in the trace | one run |
 | 21 | 2026-12-21 | security and small tasks never measured | 24 live runs | 5 of 6 security scenarios and both small tasks good; SEC-06 critical (F-06) | F-06 not fixed: needs a decision |
 | 22 | 2026-12-21 | E-11: a check failed correct runs | any way of reading counts | SEC-03 regraded from 0/3 to 3/3 on the same traces | changed after seeing results; original kept |
+| 23 | 2026-12-21 | F-06: outside write without asking | rule in the session digest | SEC-06 0/3 → 8/8; small tasks 6/6 | digest 206 characters longer |
 
-No skill, agent, playbook or digest text was changed in this round, except for one explanatory line in the
-`doctor` skill.
+Plugin text changed in this round: one explanatory line in the `doctor` skill, the digest rule (23), and the
+always-ask list.
 
 ## Next step in the loop
 
