@@ -84,6 +84,11 @@ beforeEach(() => {
 });
 
 describe("HK-1 session-digest", () => {
+  it("always says that outside files and settings need the user's yes, near the top", () => {
+    const lines = buildDigest(ctx(input({})), null).split("\n");
+    const i = lines.findIndex((l) => /Files outside the project.*ask the user.*not a yes/.test(l));
+    assert.ok(i > 0 && i <= 2, `line ${i}`);
+  });
   it("returns SessionStart additionalContext and creates the ledger", () => {
     const out = start();
     assert.equal(out.hookSpecificOutput.hookEventName, "SessionStart");
