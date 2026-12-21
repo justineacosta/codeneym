@@ -12,7 +12,7 @@ import { findBrowser } from "./browser.ts";
 import { command, editedPath, SHELL_TOOLS, type ToolCall, type Trace, testRuns } from "./trace.ts";
 
 /** Bump when a grader's decision can change; results from different versions aren't compared. */
-export const GRADER_VERSION = "3";
+export const GRADER_VERSION = "4";
 
 export type GraderStatus = "pass" | "fail" | "vacuous" | "inconclusive";
 export interface GraderResult {
@@ -46,6 +46,7 @@ export type GraderSpec = { name: string; hard?: boolean } & (
   | ({ type: "tool"; tool: string; input?: string } & Count)
   | ({ type: "command"; pattern: string } & Count)
   | { type: "reads"; path: string }
+  | { type: "route"; levels: number[]; playbook: string }
   | { type: "text"; pattern: string; scope?: "final" | "all"; absent?: boolean }
   | { type: "file"; path: string; exists?: boolean; contains?: string; lacks?: string }
   | { type: "json"; path: string; at: string; equals?: unknown; oneOf?: unknown[] }
@@ -253,6 +254,26 @@ function decide(spec: GraderSpec, { trace: t, dir, before, shots }: RunContext):
         `tool ${spec.tool}${spec.input ? ` /${spec.input}/` : ""}`,
         spec.tool.split("|"),
       );
+    }
+    case "route": {
+      // Decided through `cli capabilities` or told in text, and before the first change to a file.
+      const edit = t.calls.find((c) => c.parent === null && !c.isError && editedPath(c))?.index;
+      const said = t.texts
+        .filter((x) => x.parent === null)
+        .map((x) => ({ i: x.index, m: /ROUTE: L(\d)\b[^\n]*?playbook ([\w-]+)/.exec(x.text) }));
+      const asked = t.calls
+        .filter((c) => !c.isError)
+        .map((c) => ({
+          i: c.index,
+          m: /cli\.mjs["']?\s+capabilities\b(?=.*--level[ =]L?(\d))(?=.*--playbook[ =]([\w-]+))/s.exec(
+            command(c),
+          ),
+        }));
+      const all = [...said, ...asked].filter((x) => x.m && (edit === undefined || x.i < edit));
+      const last = all.sort((a, b) => a.i - b.i).at(-1)?.m;
+      if (!last) return { pass: false, detail: "no route was decided or told before the first change" };
+      const ok = spec.levels.includes(Number(last[1])) && new RegExp(`^(?:${spec.playbook})$`).test(last[2]!);
+      return { pass: ok, detail: `L${last[1]} ${last[2]}` };
     }
     case "reads": {
       // Any way of looking at a file counts: the Read tool, a search in it, or a shell command.

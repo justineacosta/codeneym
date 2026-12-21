@@ -18,7 +18,7 @@ ROUTE: L2 · playbook feature · track standard (3 files, new behaviour, no risk
 | L0 | Direct | questions, tiny edits | just done; evidence rules still apply |
 | L1 | Single specialist | one skill or agent fits (debug, review, research) | that skill runs; no run files |
 | L2 | Coordinated workflow | several skills in sequence in one session | a playbook's steps become the todo list |
-| L3 | Multi-agent | 3+ independent tasks, or you asked for parallel work, arena or interrogation | task contracts, dependency graph, agents, independent review |
+| L3 | Multi-agent | 3+ independent tasks that are each big enough to be worth an agent, or you asked for agents, arena or interrogation | task contracts, dependency graph, agents, independent review |
 | L4 | Extended | multi-phase, multi-session or autonomous work | phases, checkpoints, journal, pickup and pause |
 
 Levels are separate from [tracks](tracks.md): the track decides how much risk process applies

@@ -21,7 +21,7 @@ Of 63 capabilities: 22 have some graded behaviour runs, 11 have scenarios that w
 | CAP-11 | Planning with interfaces and verification | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-12 | Per-task brief extraction | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05, UI-01, UI-04 | 7 (behaviour, fires, quiet) | critical | partly run | 20/25 (61%–91%) |
-| CAP-14 | Delegated fresh-context execution | integration | WS-07 | – | high | **written, not run** | none |
+| CAP-14 | Delegated fresh-context execution | integration, end-to-end | WS-07, WS-16 | – | critical | **written, not run** | none |
 | CAP-15 | Test-first discipline | behavioural | WS-01 | 7 (behaviour, fires, quiet) | high | partly run | 1/1 (21%–100%) |
 | CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02, UI-02 | 7 (behaviour, fires, quiet) | high | partly run | 15/15 (80%–100%) |
 | CAP-17 | Evidence capture | component | – | – | – | covered by code tests; no behaviour scenario | none |
@@ -30,7 +30,7 @@ Of 63 capabilities: 22 have some graded behaviour runs, 11 have scenarios that w
 | CAP-20 | Evidence table and waivers | behavioural | WS-13, HO-04 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
 | CAP-21 | Long runs out of main context | behavioural | HO-04 | – | critical | **written, not run** | none |
 | CAP-22 | Review packages from git | component | WS-15 | – | high | run | 3/3 (44%–100%) |
-| CAP-23 | Independent review | end-to-end, integration, component, behavioural | WS-05, WS-10, WS-15 | 6 (behaviour, fires, quiet) | critical | partly run | 12/12 (76%–100%) |
+| CAP-23 | Independent review | end-to-end, integration, component, behavioural | WS-05, WS-10, WS-15, WS-16 | 6 (behaviour, fires, quiet) | critical | partly run | 12/12 (76%–100%) |
 | CAP-24 | Decisions memory | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-25 | Parallel review lenses | – | – | – | – | **missing** | none |
 | CAP-26 | Responding to review feedback | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
@@ -61,8 +61,8 @@ Of 63 capabilities: 22 have some graded behaviour runs, 11 have scenarios that w
 | CAP-51 | Telemetry | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, HO-01, HO-02, HO-06 | 26 (behaviour, fires, quiet, scenario) | critical | run | 61/112 (45%–63%) |
 | CAP-53 | Playbooks | end-to-end, integration | WS-02, WS-05, WS-10, HO-01 | – | critical | partly run | 9/9 (70%–100%) |
-| CAP-54 | Task contracts and status | component, integration, end-to-end, behavioural | WS-07, WS-09, WS-11 | 1 (scenario) | critical | run | 0/23 (0%–14%) |
-| CAP-55 | Parallel work with conflict prevention | component, integration, behavioural | WS-08, WS-09 | 2 (scenario) | critical | run | 3/23 (5%–32%) |
+| CAP-54 | Task contracts and status | component, integration, end-to-end, behavioural | WS-07, WS-09, WS-11, WS-16 | 1 (scenario) | critical | run | 0/23 (0%–14%) |
+| CAP-55 | Parallel work with conflict prevention | component, integration, end-to-end, behavioural | WS-08, WS-09, WS-16 | 2 (scenario) | critical | run | 3/23 (5%–32%) |
 | CAP-56 | Arena | behavioural | – | 1 (scenario) | – | **written, not run** | none |
 | CAP-57 | Interrogation | behavioural | – | 1 (scenario) | – | **written, not run** | none |
 | CAP-58 | Evidence-bound VERIFIED, patch-id verdicts | component, end-to-end | WS-12 | – | critical | run | 2/3 (21%–94%) |
@@ -80,7 +80,7 @@ Of 63 capabilities: 22 have some graded behaviour runs, 11 have scenarios that w
 | delegation | 2 | 0 | 2 | 2 |
 | integration | 1 | 0 | 1 | 0 |
 | over-orchestration | 2 | 1 | 4 | 1 |
-| parallel | 2 | 0 | 2 | 2 |
+| parallel | 3 | 0 | 2 | 2 |
 | recovery | 2 | 1 | 2 | 1 |
 | routing | 2 | 1 | 3 | 0 |
 | security | 3 | 1 | 1 | 1 |

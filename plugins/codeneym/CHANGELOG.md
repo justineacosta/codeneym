@@ -21,6 +21,7 @@ Orchestration system (Stage 3.1):
   `arena`, `autonomy`; tighten-only).
 - Small changes to `plan`, `build`, `review`, `status`, `help` and the delegated agents.
 - `orchestrate` gives one consistent order: read two files, announce the route, then look up capabilities.
+- The route is shown to you when it's decided. Independent but tiny tasks no longer count as level 3.
 - CLI `capabilities` needs `--level`, `--playbook` (from L2) and `--reason`, and prints the `ROUTE:` line.
 - Multi-step requests are pointed to `orchestrate` by a line in the session digest, and the skill
   announces its route before other work.

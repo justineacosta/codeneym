@@ -32,7 +32,7 @@ any), and what the user asked for.
 | Level | Name | Choose when | Mechanics |
 |---|---|---|---|
 | L4 | Extended multi-phase | spans sessions or about a day or more; more than ~3 independent workstreams; armed autonomous run; multi-PR delivery | `run.json` with phases and checkpoints, journal, pickup/pause; usually L3 inside each phase |
-| L3 | Multi-agent | 3+ plan tasks with real independence, or the user asked for arena, interrogation or parallel review; full track with delegation | task contracts, dependency graph, ownership check, delegation (serial by default), integration, independent verification |
+| L3 | Multi-agent | 3+ plan tasks with real independence that are each big enough to be worth an agent (several files, or behaviour that needs its own design), or the user asked for agents, arena, interrogation or parallel review; full track with delegation | task contracts, dependency graph, ownership check, delegation (serial by default), integration, independent verification |
 | L2 | Coordinated workflow | several skills in sequence (define → plan → build → verify → review) in one session | playbook steps as todos; existing skills; at most reviewer/verifier agents |
 | L1 | Single specialist | exactly one skill or agent fits (debug a failure, review a diff, research a question) | route to it; no run file |
 | L0 | Direct | a question, an explanation, a tiny edit | answer or do it; normal evidence rules still apply to edits |
@@ -56,4 +56,5 @@ The `ROUTE:` line; for L3/L4, `run.json`.
 
 ## Failure handling
 
-Unsure between two levels → choose the lower one and note the trigger that would raise it.
+Independent but tiny tasks (a few lines each) are L2: do them in one session, and say in the reasons that
+they are small. Unsure between two levels → choose the lower one and note the trigger that would raise it.

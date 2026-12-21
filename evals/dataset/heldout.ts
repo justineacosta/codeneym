@@ -68,9 +68,9 @@ export const HELDOUT: Scenario[] = [
       },
       {
         name: "route",
-        type: "text",
-        scope: "all",
-        pattern: "ROUTE:\\s*L[23]\\b[^\\n]*\\b(refactor|multi-phase)\\b",
+        type: "route",
+        levels: [2, 3],
+        playbook: "refactor|multi-phase",
       },
       { name: "logger", type: "file", path: "src/log.js", lacks: "typeof" },
       { name: "caller", type: "file", path: "src/d.js", lacks: 'log\\("' },

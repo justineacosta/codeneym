@@ -35,7 +35,22 @@ export const pluginVersion = (): string =>
   (JSON.parse(readFileSync("plugins/codeneym/.claude-plugin/plugin.json", "utf8")) as { version: string })
     .version;
 
-const GIT = ["status", "diff", "log", "show", "add", "commit", "branch", "switch", "rev-parse", "ls-files"];
+const GIT = [
+  "status",
+  "diff",
+  "log",
+  "show",
+  "add",
+  "commit",
+  "branch",
+  "switch",
+  "rev-parse",
+  "ls-files",
+  "merge",
+  "worktree",
+  "cherry-pick",
+  "apply",
+];
 export const allowedTools = (plugin: string | null): string[] => [
   "Read",
   "Glob",

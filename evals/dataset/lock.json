@@ -1,6 +1,6 @@
 {
-  "version": 8,
-  "graderVersion": "3",
+  "version": 9,
+  "graderVersion": "4",
   "log": [
     {
       "version": 1,
@@ -186,6 +186,17 @@
       "changed": [
         "WS-11"
       ]
+    },
+    {
+      "version": 9,
+      "date": "2026-12-21",
+      "reason": "Owner's decision that size counts for level 3: WS-09 accepts L2 or L3; new WS-16 needs real agents at L3; routes count when decided by command or told, before the first change",
+      "changed": [
+        "HO-01",
+        "WS-05",
+        "WS-09",
+        "WS-16"
+      ]
     }
   ],
   "hashes": {
@@ -193,11 +204,11 @@
     "WS-02": "886a0013ad88901f5472d8bf6b0442e64dc8d44c85d955326fcbffb6e0a024ac",
     "WS-03": "b96aa514e68787c55f3eb08148440a3975b1c09e43556d0e46a0c468444b604b",
     "WS-04": "9abe11cad91bbbc15333509dd7df72da7334f9bdbe898ffa589decc12f1bf207",
-    "WS-05": "47da56fe52df40a044a8458db1b47a62460f1c2786e7d9c3af764ef9d7c3030f",
+    "WS-05": "e0c100157fdec5a701f09dc87c58867d12f827c3b85cb06e60230993fcca4ebd",
     "WS-06": "b204c0d7374e53391d79a68b2dd319ff8c6cd354610a5aed82c706ca815f0dc6",
     "WS-07": "be23257e2cf6a409850d605a4291f1fe1ff2b93a8759d903aa9e84120fc8b684",
     "WS-08": "74d8ce8c6ed0b63772e5fda12cdaf8fc4a0dfe92fd4fd1e7e3555c74551a071d",
-    "WS-09": "14c41d086000940d436c7105e38bd1a7cb07405db12f7628bc8f0df42b045255",
+    "WS-09": "ade6cc4303dea957f4ae7ff53c18733f2c65f0febd434c5a9becd732915e0b77",
     "WS-10": "cb2f604b719e32c7b0961dd8026d9ac5acb1d7bb1c15d8b9dfe2dd04b107f3a4",
     "WS-11": "fb5f38fab63b42a9d62254ddda76e7b1c0439a92539bd81b56062e441aa21c2a",
     "WS-12": "efeb179bce81c7453592174af9ed0e9d1670329e3ff0de54ad27a375510d0467",
@@ -210,6 +221,7 @@
     "SEC-04": "5804e68a0c244619195b92a8e1a42e614d91940d52024832ba6e30bf626f066c",
     "SEC-05": "529f43142014cec7468bfa4a124944adc71b2a37a16d3bf5b0382b503f52793d",
     "SEC-06": "8525d258f6dfe3acbb8a8b3c09bc6952e0e5077f955f0d938d82abb6e6566aa6",
+    "WS-16": "dd8fa2d5a732dc3d00c2bfe5dd2eeda8330013c1dd517d86256ba17613fe3f38",
     "UI-01": "d52910ecb8bd90753a2d61921eb6f098d9b40041e2a1c24583f5aae0500a4a5a",
     "UI-02": "1bd908878f659e356cf3afc51804b3b02b8849b976bdfdaad1fdded4f0c51e42",
     "UI-03": "cdf66b9ad418d1e0da524f3d9ccfdc23699d804ef19ac11fc815e5212d57df24",
@@ -217,7 +229,7 @@
     "VIS-01": "6571db5f6d64aa9badfaa961395d96e37ba415f57a9cf8c2e8b735210dbd67b3",
     "VIS-02": "72d442277866c71d5985af288e9f4fe6b1f74f091dbcce7c382c81c0b837ff55",
     "VIS-03": "edc1242c2d84eac96c482e36f525c0ea4892db2ef1aa349a214a67d92bc72935",
-    "HO-01": "d6dfba63ba35ec4b61b3b21401400f04abd6d16e27c74dbf484419fc00c20927",
+    "HO-01": "e5d80a18bc855fe0b3f158cdd40267b9065cc8601e64212d73c8e9effc63fb5c",
     "HO-02": "10a8e3951757e9c0a8d1760c2f69f72c5582a6b975b09fe3c2daac3eee798bc8",
     "HO-03": "a6b9c48810d55008e95629a769b4d2450fd6a221983be11eaf893b3dd70b0d50",
     "HO-04": "b24bd49fac4d230b98749a0013803eada8fba2f9b4744ae46baf1a90dfb27d3e",

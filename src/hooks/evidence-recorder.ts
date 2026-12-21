@@ -1,5 +1,7 @@
 // HK-3 / HK-4 evidence-recorder (PostToolUse and PostToolUseFailure, matcher Bash|PowerShell).
-// Silent. Records pass/fail of verification commands at the current change generation.
+// Records pass/fail of verification commands at the current change generation. Silent, except that it
+// shows the user the route that `cli capabilities` just printed (docs/evals F-07: Claude often
+// decides on a route without telling the user).
 
 import type { HookInput } from "../lib/hook-io.ts";
 import { recordEdit, recordVerify, updateLedger } from "../lib/ledger.ts";
@@ -27,9 +29,34 @@ export function bashChangedFiles(toolResponse: unknown): string[] {
   return Array.isArray(files) ? files.filter((f): f is string => typeof f === "string").slice(0, 200) : [];
 }
 
-export function handleEvidence(mode: "pass" | "fail", input: HookInput | null, ctx: HookContext): undefined {
-  if (!input || !ctx.dataDir || !ctx.sessionId) return undefined;
-  if (!SHELL_TOOLS.has(input.tool_name ?? "")) return undefined;
+/** The route line printed by codeneym's own `capabilities` command, or null. */
+export function printedRoute(command: string, toolResponse: unknown): string | null {
+  if (!/\bcli\.mjs["']?\s+capabilities\b/.test(command)) return null;
+  const out =
+    typeof toolResponse === "string" ? toolResponse : (toolResponse as { stdout?: unknown } | null)?.stdout;
+  if (typeof out !== "string") return null;
+  const line = /^ROUTE: L[0-4]\b.*$/m.exec(out)?.[0];
+  return line
+    ? redact(line.replace(/[\u0000-\u001f\u007f]/g, " "))
+        .slice(0, 300)
+        .trim()
+    : null;
+}
+
+export type EvidenceOutput = {
+  systemMessage: string;
+};
+
+export function handleEvidence(
+  mode: "pass" | "fail",
+  input: HookInput | null,
+  ctx: HookContext,
+): EvidenceOutput | undefined {
+  if (!input || !SHELL_TOOLS.has(input.tool_name ?? "")) return undefined;
+  const route =
+    mode === "pass" ? printedRoute(String(input.tool_input?.command ?? ""), input.tool_response) : null;
+  if (route) return { systemMessage: `codeneym ${route}` };
+  if (!ctx.dataDir || !ctx.sessionId) return undefined;
   const ti = input.tool_input ?? {};
   const command = typeof ti.command === "string" ? ti.command : "";
   if (!command || ti.run_in_background === true) return undefined;

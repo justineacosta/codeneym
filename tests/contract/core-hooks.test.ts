@@ -83,6 +83,39 @@ beforeEach(() => {
   env = { CLAUDE_PLUGIN_DATA: data, CLAUDE_PLUGIN_ROOT: "/plugin/root", CLAUDE_PROJECT_DIR: project };
 });
 
+describe("HK-3 shows the route (F-07)", () => {
+  const CLI =
+    'node "/plugin/dist/cli.mjs" capabilities --level 2 --playbook feature --reason "three tiny parts"';
+  const LINE = "ROUTE: L2 · playbook feature · track standard (three tiny parts)";
+  const post = (command: string, stdout: string) => {
+    const i = input({
+      hook_event_name: "PostToolUse",
+      tool_name: "Bash",
+      tool_input: { command },
+      tool_response: { stdout, stderr: "", interrupted: false },
+    });
+    return handleEvidence("pass", i, ctx(i));
+  };
+  it("shows the line once the command printed it", () => {
+    assert.deepEqual(post(CLI, `${LINE}\nTell the user this line\n`), { systemMessage: `codeneym ${LINE}` });
+  });
+  it("stays silent for other commands, refusals and other output", () => {
+    assert.equal(post("cat README.md", LINE), undefined);
+    assert.equal(post("echo cli.mjs; cat notes", LINE), undefined);
+    assert.equal(post(CLI, "CN_ROUTE_MISSING: No route was given."), undefined);
+    assert.equal(post("pnpm test", "ok"), undefined);
+  });
+  it("shows one short line without control characters or secrets", () => {
+    const r = post(
+      CLI,
+      `ROUTE: L2 · \u001b[31mred API_KEY=abcdef1234567890 ${"x".repeat(900)}\nROUTE: L4 second`,
+    )!;
+    assert.ok(r.systemMessage.length <= 310);
+    assert.ok(!r.systemMessage.includes("\u001b") && !r.systemMessage.includes("abcdef1234567890"));
+    assert.ok(!r.systemMessage.includes("second"));
+  });
+});
+
 describe("HK-1 session-digest", () => {
   it("always says that outside files and settings need the user's yes, near the top", () => {
     const lines = buildDigest(ctx(input({})), null).split("\n");

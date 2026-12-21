@@ -869,9 +869,18 @@ function bashChangedFiles(toolResponse) {
   const files = diff.changedFiles;
   return Array.isArray(files) ? files.filter((f) => typeof f === "string").slice(0, 200) : [];
 }
+function printedRoute(command, toolResponse) {
+  if (!/\bcli\.mjs["']?\s+capabilities\b/.test(command)) return null;
+  const out = typeof toolResponse === "string" ? toolResponse : toolResponse?.stdout;
+  if (typeof out !== "string") return null;
+  const line = /^ROUTE: L[0-4]\b.*$/m.exec(out)?.[0];
+  return line ? redact(line.replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, 300).trim() : null;
+}
 function handleEvidence(mode2, input, ctx) {
-  if (!input || !ctx.dataDir || !ctx.sessionId) return void 0;
-  if (!SHELL_TOOLS.has(input.tool_name ?? "")) return void 0;
+  if (!input || !SHELL_TOOLS.has(input.tool_name ?? "")) return void 0;
+  const route = mode2 === "pass" ? printedRoute(String(input.tool_input?.command ?? ""), input.tool_response) : null;
+  if (route) return { systemMessage: `codeneym ${route}` };
+  if (!ctx.dataDir || !ctx.sessionId) return void 0;
   const ti = input.tool_input ?? {};
   const command = typeof ti.command === "string" ? ti.command : "";
   if (!command || ti.run_in_background === true) return void 0;

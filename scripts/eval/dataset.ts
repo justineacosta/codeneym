@@ -4,6 +4,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { AGENTS } from "../../evals/dataset/agents.ts";
 import { DEV } from "../../evals/dataset/dev.ts";
 import { HELDOUT } from "../../evals/dataset/heldout.ts";
 import { UI } from "../../evals/dataset/ui.ts";
@@ -14,7 +15,7 @@ import { CATEGORIES, type Category, type Scenario } from "./scenario.ts";
 
 export const LOCK = "evals/dataset/lock.json";
 export const THRESHOLDS = "evals/thresholds.json";
-export const SCENARIOS: Scenario[] = [...DEV, ...UI, ...HELDOUT];
+export const SCENARIOS: Scenario[] = [...DEV, ...AGENTS, ...UI, ...HELDOUT];
 
 // ---- plugin-eval cases ------------------------------------------------------------------------
 
