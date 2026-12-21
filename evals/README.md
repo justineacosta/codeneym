@@ -8,7 +8,7 @@ scenarios), in the `claude plugin eval` format
 |---|---|---|---|
 | `fires-*` | 3 | `tool_used` Skill (with-plugin arm only) | the skill engages on requests that need it |
 | `quiet-*` | 2 | `tool_used` Skill with `min: 0, max: 0` | the skill stays out of unrelated requests |
-| `behaviour-*` | 1 | `llm` rubric on the final message + skill fired | the skill changes the outcome (e.g. a red step before green, evidence before "done") |
+| `behaviour-*` | 1 | `llm` rubric on the whole trace + skill fired | the skill changes the outcome (e.g. a red step before green, evidence before "done") |
 
 The cases are generated from `scripts/gen-evals.ts`. Edit the data there, then run `pnpm gen:evals`.
 
@@ -36,6 +36,7 @@ prepared repository are in [scenarios/](scenarios/README.md).
 pnpm evals                       # all cases, 3 runs per arm (costs model usage)
 pnpm evals -- --tag verify --runs 1
 pnpm evals -- --tag fires
+pnpm evals -- --no-shell         # no sandboxed shell here: 18 cases are listed as blocked
 ```
 
 `claude plugin eval` only reads cases from a folder below the plugin, so `scripts/run-evals.ts`
@@ -49,5 +50,14 @@ on eval evidence go into [REJECTIONS.md](REJECTIONS.md).
 
 ## Status
 
-The suite was written in Stage 3 but **has not been run** yet (live evals were out of scope for
-Stage 3). Stage 4 runs it and sets thresholds.
+Partly run in Stage 3.1; most cases have no graded run yet. Results, thresholds and gaps are in
+[docs/evals/](../docs/evals/README.md).
+
+## Other folders
+
+| Folder | Content |
+|---|---|
+| `dataset/` | workspace scenarios with prepared repositories (`pnpm eval run`), the version lock |
+| `calibration/` | labelled runs that measure the graders |
+| `baselines/` | earlier results in the common format |
+| `thresholds.json` | pass marks, fixed before the runs they apply to |

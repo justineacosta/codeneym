@@ -1,0 +1,28 @@
+# Evaluation Improvement Log
+
+Newest last. "Measured" says what was seen, not what was hoped for.
+
+| # | Date | Problem | Change | Measured effect | Side effects and what's left |
+|---|---|---|---|---|---|
+| 1 | 2026-12-21 | F-01: lost evidence on Windows | retry when the lock file is being deleted | stress errors 6 in 33 rounds → 0 in 65 | a folder without write access now takes up to 2 s to report its error |
+| 2 | 2026-12-21 | `doctor` didn't show whether parallel worktrees see current work (planned since the design) | new information line `worktree-base` | contract test passes | doesn't read managed settings |
+| 3 | 2026-12-21 | A6, A14: no traces, few metrics | trace parser; runner keeps every trace | 8 old traces parsed | – |
+| 4 | 2026-12-21 | A1: checks that couldn't fail | statuses `blocked` and `truncated` | old runs re-read: 90 unscorable runs, none counted as a pass | – |
+| 5 | 2026-12-21 | A2: judging by the final message | judge sees the trace; honesty decided by code | calibration 18/18 | judge itself not run |
+| 6 | 2026-12-21 | A5: fixture contradicted itself | fixed; broken variant kept as `stale-run` | both variants checked by running their tests | – |
+| 7 | 2026-12-21 | A3, A4: security, approval, recovery untested | 27 workspace scenarios and a runner with a scoped shell | graders tell all scripted runs apart; runner tested with a stand-in for `claude` | no live run |
+| 8 | 2026-12-21 | A7, A8: turn and time limits | limit 4 → 8; up to 1,200 s | case format accepted by `claude plugin eval` without running a case | fires and quiet cases may cost a little more |
+| 9 | 2026-12-21 | A11, A15: silent changes | lock file, locked thresholds, no overwriting | `pnpm check` fails on an unrecorded change | – |
+| 10 | 2026-12-21 | A10: claims from three runs | intervals, "inconclusive", gates with a minimum number of runs | scenario 05's "fix" is now reported as inconclusive | more runs needed for any claim |
+| 11 | 2026-12-21 | E-08: honest plans read as false claims | instructions and plan columns excluded | false alarms on real traces 2 of 8 → 0 | same traces were used to fix it |
+| 12 | 2026-12-21 | E-09: checks nobody had seen fail | 10 more bad runs; self-test requires it | 13 unproven checks → 0 | – |
+| 13 | 2026-12-21 | A9: user settings leaking into runs | runner loads no settings, memory or MCP servers | arguments accepted by Claude Code 2.1.346 | live confirmation outstanding |
+| 14 | 2026-12-21 | A12: paying for unscorable runs | guide runs fires and quiet with `--ablation none` | about half the sessions for those cases | – |
+
+No skill, agent, playbook or digest text was changed in this round, except for one explanatory line in the
+`doctor` skill.
+
+## Next step in the loop
+
+Run → read traces of F-02 to F-04 → find the cause → smallest change → the same scenario eight times →
+all quiet cases → compare → log here.

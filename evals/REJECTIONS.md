@@ -6,4 +6,4 @@ without new evidence.
 
 | Date | Component | Change tried | Result (before → after, Claude Code version, model) | Decision |
 |---|---|---|---|---|
-| — | — | none yet (evals not run in Stage 3) | — | — |
+| 2026-12-21 | `orchestrate` description | "feature-sized … criteria, tests, verify, review"; "Announces ROUTE first" | scenario 02 `debug` 0/3 → 0/3, 04 route 0/3 → 0/3, 05 route 0/3 → 0/3 (Claude Code 2.1.346, claude-opus-5-5) | reverted: no change |

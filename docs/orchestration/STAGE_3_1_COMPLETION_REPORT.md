@@ -4,6 +4,11 @@
 > Date: 2026-12-20 · Branch `claude/stage3.1-orchestration` (from Stage 3 `a821e4e`) · nothing pushed.
 > Step A (design) approved by the user; Step C (implementation) milestones O1–O7 committed locally. Nothing pushed.
 
+> **Update 2026-12-21:** the evaluation system has since been reworked; see the
+> [evaluation report](../evals/STAGE_3_1_EVAL_COMPLETION_REPORT.md). It corrects three points below:
+> "fixed" routing for scenario 05 is inconclusive at three runs per side; the flaky ledger test (§9.5) was a
+> real Windows bug and is fixed; the `doctor` check (§9.4) now exists.
+
 ## 1. Original Stage 3 status
 
 STAGE 3 — COMPLETE, AWAITING STAGE 4 (`docs/stage3/STAGE_3_COMPLETION_REPORT.md`). Stage 3's scope

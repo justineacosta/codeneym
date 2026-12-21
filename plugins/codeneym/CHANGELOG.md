@@ -20,6 +20,10 @@ Orchestration system (Stage 3.1):
 - Session digest shows an active run. Project config `orchestration` section (`maxParallel`,
   `arena`, `autonomy`; tighten-only).
 - Small changes to `plan`, `build`, `review`, `status`, `help` and the delegated agents.
+- Multi-step requests are pointed to `orchestrate` by a line in the session digest, and the skill
+  announces its route before other work.
+- `doctor` shows `worktree.baseRef`, which decides whether parallel worktree tasks see your commits.
+- Fix: on Windows, hooks running at the same time could fail to record an edit or a test run.
 - Fix: secret redaction now covers bare names such as `TOKEN=` and `API_KEY=`.
 
 ## 0.3.0 (unreleased, pre-Stage 4 validation)
