@@ -1,8 +1,8 @@
 # Stage 3.1 Completion Report
 
-> **Status: STAGE 3.1 — DESIGN COMPLETE, AWAITING USER APPROVAL**
+> **Status: STAGE 3.1 — IMPLEMENTATION IN PROGRESS** (implemented and statically verified; behavioural evals only partly run — see §8)
 > Date: 2026-12-20 · Branch `claude/stage3.1-orchestration` (from Stage 3 `a821e4e`) · nothing pushed.
-> This report covers Step A (research and design). It is updated at the end of Step C.
+> Step A (design) approved by the user; Step C (implementation) milestones O1–O7 committed locally. Nothing pushed.
 
 ## 1. Original Stage 3 status
 
@@ -81,7 +81,62 @@ Details: [ORCHESTRATION_REFERENCE_ANALYSIS.md](ORCHESTRATION_REFERENCE_ANALYSIS.
 
 Complexity: medium–high. Roughly the size of Stage 3 Phase 2.
 
-## 7. Sections completed after Step C
+## 7. Implementation (Step C)
 
-Sections 5–19 of the final report format (implemented components, files, tests, known issues,
-deferred capabilities, Stage 4 needs) are filled in after implementation.
+| Milestone | Commit | Content |
+|---|---|---|
+| O1 core | `b5d828b` | run/task/journal/verdict/check-bar CLI, schemas, templates |
+| O2 discovery | `f45c234` | capability index, `check-capabilities`, `check-playbooks` |
+| O3+O4 content, skills | `0d39f1b` | 11 modules, 13 playbooks, 5 principles, `orchestrate`, arena, interrogate, autopilot, pickup, `interrogator` |
+| O5 integration | `27a838d` | digest run line, config `orchestration`, docs, matrices |
+| O6 eval assets | `2e942c5` | 20 scenarios, ablation arm, fixtures |
+| O7 | see git log | version 0.4.0, smoke counts, eval tooling, this report |
+
+Deviations from the design: `docs/architecture/TECHNICAL_DECISIONS.md` (O-D1..O-D9). Not built: the
+`doctor` check for `worktree.baseRef` (R-O2 mitigation; serial fallback and skill warnings exist).
+
+## 8. Verification results
+
+**Deterministic (VERIFIED, Windows 11, Claude Code 2.1.346):** `pnpm check` green, 275/275 tests
+(one pre-existing ledger-concurrency test failed once in four full runs and passed on rerun and alone:
+flaky under load, not investigated). Listing 2,326/2,400 chars; capability index ~1,979/2,000 tokens;
+worst-case digest ~410/600 tokens; always-on ~1,327 tokens (was ~1,051). Isolated smoke install passed
+(22 skills, 7 agents). CLI end-to-end on the interrupted-run fixture worked (collect refused, FAILED,
+re-dispatch as attempt 2, digest shows the run).
+
+**Headless spot checks (1 run each):** multi-part feature request → `orchestrate` fired, `ROUTE: L3 ·
+playbook feature → harden · track full`; one-line question → no skill, no tool.
+
+**Evals (Claude Code 2.1.346, model claude-opus-5-5 in the plugin arm, no shell grant because this
+machine has no sandbox backend; 3 runs per arm):** partial. Two runs were cut off by the usage limit
+(≈$17 and ≈$11), so most cases have errored runs, which are *not* counted as passes.
+- Completed: audit, build, debug, define, document fires/quiet; `orchestrate` fires 8/8 completed
+  runs, quiet 6/6; scenario 01 3/3.
+- **Routing failures:** scenarios 02, 04, 05 failed in all completed runs (no `debug` skill call, no
+  `ROUTE:` line, no `test-first`, no refactor route). The coordinator did not route single-session
+  changes. Same result in the no-plugin arm for the `ROUTE:` graders, so the plugin did not fire where
+  designed. Scenario 03: 1/3 (first pass 2/3).
+- Weak fires: build fires-1 0/3, fires-2 1/3; audit fires-2 0/3.
+- **Not run (usage limit):** scenarios 06–20 (06 partially), the fires/quiet cases for orient, plan,
+  research, respond, review, test-first, verify, all behaviour cases, and the ablation arm.
+- Cases that need Bash cannot pass here; they need Linux/macOS or the Windows sandbox.
+
+Raw data: `evals/results/` (git-ignored), summariser `scripts/summarize-evals.ts`.
+
+## 9. Known issues and Stage 4 needs
+
+1. Routing: the `orchestrate` description does not make Claude announce a route for L2 work. Evidence
+   is above; tune the description/body and re-run scenarios 2, 4, 5 (R-O1 realised in part).
+2. Finish the unrun evals and the ablation (`pnpm evals -- --no-shell --only orchestrate` …,
+   `--without-orchestrate`), preferably on a machine with a shell sandbox.
+3. Live checks never run: parallel worktree agents, arena, interrogate, autopilot/`/loop`, pickup.
+4. `doctor` check for `worktree.baseRef`.
+5. Flaky ledger concurrency test.
+
+## 10. Status
+
+CAP-52..63: see `docs/stage3/IMPLEMENTATION_TRACEABILITY_MATRIX.md` (CLI rules VERIFIED; skills,
+playbooks, arena, interrogation, autonomy and pickup IMPLEMENTED — NOT VERIFIED; CAP-52 routing has
+negative eval evidence).
+
+**STAGE 3.1 — IMPLEMENTATION IN PROGRESS.** Do not proceed to Stage 4 until you decide.

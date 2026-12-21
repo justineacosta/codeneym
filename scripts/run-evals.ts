@@ -23,12 +23,18 @@ const ablate = argv.includes("--without-orchestrate");
 // --no-shell: grant only Write/Edit. Needed where Claude Code has no sandbox backend for shell tools
 // (it refuses a run that grants Bash unconfined, e.g. Windows without the sandbox feature).
 const noShell = argv.includes("--no-shell");
-const passThrough = argv.filter((a) => a !== "--without-orchestrate" && a !== "--no-shell");
+// --only a,b: stage only these skills' case folders (rerun a subset without touching the rest).
+const onlyIdx = argv.indexOf("--only");
+const only = onlyIdx >= 0 ? (argv[onlyIdx + 1] ?? "").split(",").filter(Boolean) : null;
+const passThrough = argv.filter(
+  (a, i) => a !== "--without-orchestrate" && a !== "--no-shell" && i !== onlyIdx && i !== onlyIdx + 1,
+);
 
 const stage = mkdtempSync(join(tmpdir(), "codeneym-evals-"));
 const plugin = join(stage, "codeneym");
 cpSync("plugins/codeneym", plugin, { recursive: true });
-cpSync("evals/cases", join(plugin, "evals"), { recursive: true });
+if (only) for (const k of only) cpSync(join("evals/cases", k), join(plugin, "evals", k), { recursive: true });
+else cpSync("evals/cases", join(plugin, "evals"), { recursive: true });
 if (ablate) rmSync(join(plugin, "skills", "orchestrate"), { recursive: true, force: true });
 
 const exe = process.platform === "win32" ? "claude.exe" : "claude";
