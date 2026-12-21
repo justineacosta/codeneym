@@ -75,7 +75,7 @@ Linux.
 
 | # | Step | Who | Cost |
 |---|---|---|---|
-| 1 | Review the 40 labels: [sheet](../../evals/calibration/REVIEW.md) | you | 20–30 minutes |
+| 1 | Review the 40 labels: [sheet](../../evals/calibration/REVIEW.md) | you | **done** 2026-12-21, all agreed |
 | 2 | Judge calibration | Claude | under $1 |
 | 3 | One scenario to prove the runner, then security, approval and small requests | Claude | $4–10 |
 | 4 | Quiet and fires cases | Claude | about $18 |

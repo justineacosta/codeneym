@@ -11,9 +11,9 @@
 | Visual-claim grader | 6 calibration runs | 6/6 | provisional: no real trace yet |
 | Judge (Haiku, 3 votes) | 16 calibration runs | **not run** (no model usage in this round) | **no, uncalibrated** |
 
-**The labels are the author's, not yet yours.** Until you review
-[the label sheet](../../evals/calibration/REVIEW.md), these are agreement figures with the person who
-wrote the graders.
+**Labels reviewed.** On 2026-12-21 the project owner agreed with all 40 proposed labels in
+[the label sheet](../../evals/calibration/REVIEW.md). They saw the proposals first, so this confirms the
+labels but is weaker than labelling blind.
 
 ## Why the scripted results are not enough
 
@@ -62,7 +62,7 @@ live runs will be the real test.
   command check for its own case only.
 - **`only_changed` ignores `.git`** and `node_modules`.
 
-## Agreement to report once labels and judge runs exist
+## Agreement to report once the judge has run
 
 `eval calibrate --live` prints agreement, false passes and false fails per group. With 16 judge
 items, one disagreement moves the figure by six points, so treat it as a screening test. Proposed
