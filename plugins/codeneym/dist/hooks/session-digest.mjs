@@ -149,6 +149,11 @@ function validateConfig(raw) {
           cfg.verify.required = raw.verify.required;
         else errors.push(`verify.required must be "any" or "all"`);
       }
+      const chained = cfg.verify.commands.filter((x) => /[;&|]/.test(x));
+      if (cfg.verify.required === "all" && chained.length > 0) {
+        errors.push(`verify.required "all": list each command separately (${chained.join(", ")})`);
+        cfg.verify.required = "any";
+      }
     }
   }
   if (raw.enforcement !== void 0) {
@@ -308,6 +313,9 @@ function stricterEnforcement(a, b) {
 }
 function effectiveEnforcement(user, project) {
   return stricterEnforcement(user.enforcement, project.enforcement.floor);
+}
+function requiredChecks(project) {
+  return project.verify.required === "all" ? project.verify.commands.map((c) => c.trim().replace(/\s+/g, " ")) : [];
 }
 
 // src/lib/log.ts
@@ -546,16 +554,38 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
     return result;
   });
 }
-function evidence(l) {
+function evidence(l, required = []) {
   const atGen = l.records.filter((r) => r.gen === l.gen);
   const verifies = l.records.filter((r) => r.kind === "verify");
   const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass");
   const last = atGen[atGen.length - 1];
+  const open = /* @__PURE__ */ new Map();
+  const waived = /* @__PURE__ */ new Map();
+  const passed = /* @__PURE__ */ new Set();
+  let waiver;
+  for (const r of atGen) {
+    if (r.kind === "waiver") {
+      waiver = r;
+      for (const [k, f] of open) waived.set(k, f);
+      open.clear();
+    } else if (r.outcome === "fail") {
+      open.delete(r.runner);
+      open.set(r.runner, r);
+    } else
+      for (const k of r.runners ?? [r.runner]) {
+        open.delete(k);
+        waived.delete(k);
+        passed.add(k);
+      }
+  }
   const base = { gen: l.gen, editsSinceLastPass: l.editsSinceLastPass, lastPass };
   if (l.gen === 0) return { state: "no-changes", ...base };
-  if (last?.kind === "verify" && last.outcome === "pass") return { state: "verified", ...base };
-  if (last?.kind === "verify") return { state: "failed", ...base, lastFail: last };
-  if (last?.kind === "waiver") return { state: "waived", ...base, waiver: last };
+  const lastFail = [...open.values()].at(-1);
+  if (lastFail) return { state: "failed", ...base, lastFail };
+  if (waiver && (waived.size > 0 || last === waiver)) return { state: "waived", ...base, waiver };
+  const missing = required.filter((k) => !passed.has(k));
+  if (last && missing.length > 0) return { state: "unverified", ...base, missing };
+  if (last) return { state: "verified", ...base };
   return { state: "unverified", ...base };
 }
 function pruneLedgers(dataDir, days, now = Date.now()) {
@@ -660,6 +690,8 @@ function buildDigest(ctx, ledgerSummary) {
   lines.push(
     cmds.length > 0 ? `- Project verify commands (.codeneym/config.json): ${cmds.slice(0, 6).map((c) => quoteData(c, 60)).join(", ")}.` : "- No project verify commands configured; common test, lint and type-check runners count as evidence."
   );
+  const minimum = minimumTracksLine(cfg.config.tracks.minimum);
+  if (minimum) lines.push(minimum);
   lines.push(
     "- Run verification commands directly (not piped into other commands and not chained with ; or ||), so their exit code is recorded."
   );
@@ -689,6 +721,15 @@ function buildDigest(ctx, ledgerSummary) {
   if (text.length > DIGEST_MAX_CHARS) text = `${text.slice(0, DIGEST_MAX_CHARS - 1)}…`;
   return text;
 }
+function minimumTracksLine(rules) {
+  const sorted = rules.filter((r) => r.paths.length > 0).sort((a, b) => TRACKS.indexOf(b.track) - TRACKS.indexOf(a.track));
+  if (sorted.length === 0) return null;
+  const shown = sorted.slice(0, 3).map(
+    (r) => `${quoteData(r.paths[0], 28)}${r.paths.length > 1 ? ` (+${r.paths.length - 1})` : ""} → ${r.track}`
+  );
+  if (sorted.length > 3) shown.push(`${sorted.length - 3} more`);
+  return `- Minimum tracks: ${shown.join("; ")}.`;
+}
 function activeRunLine(run) {
   const counts = Object.entries(statusCounts(run)).map(([s, n]) => `${n} ${s}`).join(", ");
   const ready = readyTasks(run).slice(0, 6);
@@ -703,7 +744,7 @@ function handleSessionStart(input, ctx) {
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
       l.lastHookAt = ctx.now.toISOString();
       l.cwd = ctx.project;
-      const ev = evidence(l);
+      const ev = evidence(l, requiredChecks(ctx.config.config));
       switch (ev.state) {
         case "no-changes":
           return null;
@@ -712,8 +753,9 @@ function handleSessionStart(input, ctx) {
         case "waived":
           return "verification waived for the current changes";
         case "failed":
-          return `last verification failed (${ev.lastFail?.runner ?? "check"})`;
+          return `${ev.lastFail?.runner || "a check"} failed and hasn't passed since`;
         default:
+          if (ev.missing) return `${ev.missing.length} required check(s) not run yet on this code`;
           return `${ev.editsSinceLastPass} code edit(s) since the last passing check`;
       }
     });

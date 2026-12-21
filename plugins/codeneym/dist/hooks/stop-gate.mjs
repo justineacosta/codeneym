@@ -149,6 +149,11 @@ function validateConfig(raw) {
           cfg.verify.required = raw.verify.required;
         else errors.push(`verify.required must be "any" or "all"`);
       }
+      const chained = cfg.verify.commands.filter((x) => /[;&|]/.test(x));
+      if (cfg.verify.required === "all" && chained.length > 0) {
+        errors.push(`verify.required "all": list each command separately (${chained.join(", ")})`);
+        cfg.verify.required = "any";
+      }
     }
   }
   if (raw.enforcement !== void 0) {
@@ -308,6 +313,9 @@ function stricterEnforcement(a, b) {
 }
 function effectiveEnforcement(user, project) {
   return stricterEnforcement(user.enforcement, project.enforcement.floor);
+}
+function requiredChecks(project) {
+  return project.verify.required === "all" ? project.verify.commands.map((c) => c.trim().replace(/\s+/g, " ")) : [];
 }
 
 // src/lib/log.ts
@@ -524,16 +532,38 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
     return result;
   });
 }
-function evidence(l) {
+function evidence(l, required = []) {
   const atGen = l.records.filter((r) => r.gen === l.gen);
   const verifies = l.records.filter((r) => r.kind === "verify");
   const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass");
   const last = atGen[atGen.length - 1];
+  const open = /* @__PURE__ */ new Map();
+  const waived = /* @__PURE__ */ new Map();
+  const passed = /* @__PURE__ */ new Set();
+  let waiver;
+  for (const r of atGen) {
+    if (r.kind === "waiver") {
+      waiver = r;
+      for (const [k, f] of open) waived.set(k, f);
+      open.clear();
+    } else if (r.outcome === "fail") {
+      open.delete(r.runner);
+      open.set(r.runner, r);
+    } else
+      for (const k of r.runners ?? [r.runner]) {
+        open.delete(k);
+        waived.delete(k);
+        passed.add(k);
+      }
+  }
   const base = { gen: l.gen, editsSinceLastPass: l.editsSinceLastPass, lastPass };
   if (l.gen === 0) return { state: "no-changes", ...base };
-  if (last?.kind === "verify" && last.outcome === "pass") return { state: "verified", ...base };
-  if (last?.kind === "verify") return { state: "failed", ...base, lastFail: last };
-  if (last?.kind === "waiver") return { state: "waived", ...base, waiver: last };
+  const lastFail = [...open.values()].at(-1);
+  if (lastFail) return { state: "failed", ...base, lastFail };
+  if (waiver && (waived.size > 0 || last === waiver)) return { state: "waived", ...base, waiver };
+  const missing = required.filter((k) => !passed.has(k));
+  if (last && missing.length > 0) return { state: "unverified", ...base, missing };
+  if (last) return { state: "verified", ...base };
   return { state: "unverified", ...base };
 }
 
@@ -563,7 +593,7 @@ function handleStop(input, ctx) {
   if (!existing) return void 0;
   return updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     l.lastHookAt = ctx.now.toISOString();
-    const ev = evidence(l);
+    const ev = evidence(l, requiredChecks(ctx.config.config));
     if (l.stopGate.gen !== l.gen) l.stopGate = { gen: l.gen, blocks: 0, advisedGen: l.stopGate.advisedGen };
     if (ev.state === "no-changes" || ev.state === "verified") return void 0;
     if (ev.state === "waived") {
@@ -575,8 +605,8 @@ function handleStop(input, ctx) {
       };
     }
     const runner = ev.lastFail?.runner || ev.lastPass?.runner;
-    const what = ev.state === "failed" ? `the last check failed (${ev.lastFail.runner || "verification"}, exit ${ev.lastFail.exit})` : `${plural(ev.editsSinceLastPass || 1, "code edit")} since the last passing check`;
-    const cmds = suggestedCommands(ctx, runner);
+    const what = ev.state === "failed" ? `${ev.lastFail.runner || "verification"} failed (exit ${ev.lastFail.exit}) and hasn't passed since` : ev.missing ? `not run yet on this code: ${ev.missing.join(", ")}` : `${plural(ev.editsSinceLastPass || 1, "code edit")} since the last passing check`;
+    const cmds = ev.missing ? ev.missing.slice(0, 3).join(", ") : suggestedCommands(ctx, runner);
     const advise = () => {
       if (l.stopGate.advisedGen === l.gen) return void 0;
       l.stopGate.advisedGen = l.gen;

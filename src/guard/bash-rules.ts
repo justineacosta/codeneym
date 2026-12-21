@@ -124,11 +124,12 @@ function broadTarget(raw: string, env: GuardEnv): string | null {
   const expanded = expandHome(t, env);
   if (/[*?]/.test(expanded) && !expanded.includes("/") && !expanded.includes("\\")) return null; // `*.log` in cwd
   const isAbs = /^([A-Za-z]:[\\/]|\/|\\\\)/.test(expanded);
-  if (isAbs || expanded.startsWith("..")) {
+  // Any `..` can lead out of the project: `./..`, `src/../..`.
+  if (isAbs || expanded.split(/[\\/]/).includes("..")) {
     const abs = isAbs ? expanded : resolve(env.cwd, expanded);
     const rel = relativeInside(env.project, abs);
     if (rel === null) return t; // outside the project
-    if (rel === "") return t; // the project root itself
+    if (rel === "" || rel === "*") return t; // the project root itself
   }
   return null;
 }
@@ -231,7 +232,7 @@ function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
     }
     case "checkout":
     case "restore":
-      if (args.includes(".") && (sub === "restore" || args.includes("--")) && env.isDirty() !== false) {
+      if (args.some((a) => a === "." || a === "./") && env.isDirty() !== false) {
         return ask("git-discard-changes", `\`git ${sub} .\` discards uncommitted changes.`);
       }
       return null;

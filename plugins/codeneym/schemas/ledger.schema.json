@@ -38,6 +38,11 @@
               "gen": { "type": "integer" },
               "cmd": { "type": "string", "description": "Redacted command text, at most 300 characters." },
               "runner": { "type": "string" },
+              "runners": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Every runner a passing `a && b` line covered; absent when it is only `runner`."
+              },
               "outcome": { "enum": ["pass", "fail"] },
               "exit": { "type": ["integer", "null"] },
               "agentType": { "type": ["string", "null"] },

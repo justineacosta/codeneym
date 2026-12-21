@@ -14,6 +14,8 @@ export interface Classification {
   isVerification: boolean;
   /** The matched runner, e.g. "pnpm test". */
   runner?: string;
+  /** All runners that passed if the line exits 0: `runner` and those before it joined by `&&`. */
+  runners?: string[];
   /** When a runner was found but its exit code can't be trusted. */
   unreliable?: "or-operator" | "piped" | "followed";
 }
@@ -99,6 +101,25 @@ function toolMatch(p: string, a: string[]): string | null {
   }
 }
 
+// Flags that make a runner print something and stop, so its exit code 0 proves nothing.
+const INFO_FLAGS = new Set([
+  "-h",
+  "--help",
+  "--version",
+  "--listtests",
+  "--list-tests",
+  "--collect-only",
+  "--co",
+  "--list",
+  "-list",
+  "--showconfig",
+  "--show-config",
+  "--print-config",
+  "--dry-run",
+]);
+const checksNothing = (args: readonly string[]) =>
+  args.some((a) => INFO_FLAGS.has(a.toLowerCase().split("=")[0]!) && a !== "-H");
+
 function normalise(s: string): string {
   return s.trim().replace(/\s+/g, " ");
 }
@@ -108,14 +129,16 @@ function matchSegment(seg: Segment, configured: readonly string[] | null): strin
   if (words.length === 0) return null;
   if (configured && configured.length > 0) {
     const text = normalise(words.join(" "));
-    for (const c of configured) {
-      const cmd = normalise(c);
-      if (cmd && (text === cmd || text.startsWith(`${cmd} `))) return cmd;
-    }
-    return null;
+    // The longest match, so that `pnpm test --ci` isn't recorded as `pnpm test`.
+    const cmd = configured
+      .map(normalise)
+      .filter((c) => c && (text === c || text.startsWith(`${c} `)))
+      .sort((a, b) => b.length - a.length)[0];
+    return cmd && !checksNothing(text.slice(cmd.length).split(" ")) ? cmd : null;
   }
   const prog = programName(words[0]!);
   const args = words.slice(1);
+  if (checksNothing(args)) return null;
   for (const m of builtinMatchers) {
     const hit = m(prog, args);
     if (hit) return hit;
@@ -152,5 +175,12 @@ export function classifyCommand(
   if (after[0]?.op === "|") return { isVerification: false, runner, unreliable: "piped" };
   if (after.some((s) => s.op === ";" || s.op === "&" || s.op === "|"))
     return { isVerification: false, runner, unreliable: "followed" };
-  return { isVerification: true, runner };
+  const runners = [runner];
+  for (let i = idx; segments[i]!.op === "&&"; i--) {
+    const prev = segments[i - 1];
+    if (!prev || prev.op === "|" || prev.op === "sub") break;
+    const r = matchSegment(prev, configured);
+    if (r && !runners.includes(r)) runners.unshift(r);
+  }
+  return { isVerification: true, runner, runners };
 }

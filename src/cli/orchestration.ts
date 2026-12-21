@@ -7,13 +7,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { scanDiff } from "../lib/bar-check.ts";
 import { buildIndex, INDEX_TOKEN_BUDGET, indexTokens, renderIndex } from "../lib/capabilities.ts";
-import { loadProjectConfig, TRACKS } from "../lib/config.ts";
+import { loadProjectConfig, requiredChecks, TRACKS } from "../lib/config.ts";
 import { CnError } from "../lib/errors.ts";
 import { writeFileAtomic } from "../lib/fsx.ts";
-import { git, gitRoot, resolveRef } from "../lib/git.ts";
+import { git, gitRoot, rangeDiff, resolveRef } from "../lib/git.ts";
 import { appendJournal, readJournal } from "../lib/journal.ts";
 import { evidence, readLedger } from "../lib/ledger.ts";
-import { patchId } from "../lib/patch-id.ts";
+import { patchId, taskPatchId } from "../lib/patch-id.ts";
 import { relativeInside, toPosix, workDir } from "../lib/paths.ts";
 import { parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
@@ -39,6 +39,7 @@ import {
   writeRun,
 } from "../lib/run.ts";
 import {
+  ARENA_RE,
   defaultBody,
   ISOLATION,
   type Isolation,
@@ -98,6 +99,7 @@ function runTaskFrom(t: TaskContract, prev?: RunTask): RunTask {
     depends_on: t.depends_on,
     files_owned: t.files_owned,
     isolation: t.isolation,
+    ...(t.arena ? { arena: t.arena } : {}),
     attempt: prev?.attempt ?? t.attempt,
     dispatch: prev?.dispatch ?? null,
     verified: prev?.verified ?? null,
@@ -454,7 +456,7 @@ export function task(p: Parsed): Result {
     case "validate":
       return taskValidate(p, root, work, r);
     case "dispatch":
-      return taskDispatch(p, root, work, r);
+      return taskDispatch(p, root, work);
     case "collect":
       return taskCollect(p, root, work, r);
     case "set-status":
@@ -482,6 +484,7 @@ function buildContract(
     files?: string[];
     read?: string[];
     isolation?: string;
+    arena?: string;
     skills?: string[];
   },
 ): TaskContract {
@@ -498,6 +501,7 @@ function buildContract(
     files_owned: f.files ?? [],
     files_read: f.read ?? [],
     isolation,
+    ...(f.arena === undefined ? {} : { arena: f.arena }),
     skills: f.skills ?? [],
     permissions: { commits: false, installs: false, network: false },
     approval_required: [],
@@ -545,6 +549,11 @@ function addContracts(
 
 function taskNew(p: Parsed, root: string, work: string, r: RunState): Result {
   const id = taskId(p);
+  const arena = str(p, "arena");
+  if (arena !== undefined && !ARENA_RE.test(arena))
+    throw new CnError("CN_ARG_INVALID", "--arena must be lowercase letters, digits and hyphens", 2);
+  if (arena !== undefined && loadProjectConfig(root).config.orchestration.arena === "off")
+    throw new CnError("CN_POLICY_DISABLED", "orchestration.arena is off", 8);
   const c = buildContract(r, {
     id,
     title: req(p, "title"),
@@ -553,6 +562,7 @@ function taskNew(p: Parsed, root: string, work: string, r: RunState): Result {
     files: csv(str(p, "files")),
     read: csv(str(p, "read")),
     isolation: str(p, "isolation"),
+    arena,
     skills: csv(str(p, "skills")),
   });
   const body = defaultBody(c, work, str(p, "objective"), str(p, "verify"));
@@ -670,73 +680,85 @@ function taskValidate(p: Parsed, root: string, work: string, r: RunState): Resul
   return ok("task", `${ids.length} contract(s) valid.`, { problems: {} });
 }
 
-function taskDispatch(p: Parsed, root: string, work: string, r: RunState): Result {
+function taskDispatch(p: Parsed, root: string, work: string): Result {
   const id = taskId(p);
   const c = loadContract(root, work, id);
   if (c.errors.length) throw new CnError("CN_TASK_INVALID", `${id}: ${c.errors.join("; ")}`, 9);
-  const t = r.tasks[id];
-  if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
-  if (t.status === "IN_PROGRESS")
-    throw new CnError(
-      "CN_TASK_TRANSITION",
-      `${id} is already IN_PROGRESS (collect its result first; dispatch is never doubled)`,
-      8,
-    );
-  if (!TRANSITIONS[t.status].includes("IN_PROGRESS"))
-    throw new CnError("CN_TASK_TRANSITION", `${id}: ${t.status} → IN_PROGRESS`, 8);
-  const unmet = c.task.depends_on.filter((d) => r.tasks[d]?.status !== "VERIFIED");
-  if (unmet.length)
-    throw new CnError(
-      "CN_TASK_DEPENDENCIES",
-      `${id} waits for ${unmet.map((d) => `${d} (${r.tasks[d]?.status ?? "missing"})`).join(", ")}`,
-      8,
-    );
-  const retry = t.dispatch !== null;
-  const attempt = retry ? t.attempt + 1 : t.attempt;
-  if (attempt > MAX_ATTEMPTS)
-    throw new CnError("CN_TASK_ATTEMPTS", `${id} used ${t.attempt} of ${MAX_ATTEMPTS}`, 8);
-  const running = Object.entries(r.tasks).filter(([k, x]) => k !== id && x.status === "IN_PROGRESS");
-  const maxParallel = loadProjectConfig(root).config.orchestration.maxParallel;
-  if (running.length >= maxParallel)
-    throw new CnError(
-      "CN_TASK_SERIAL",
-      `project limit orchestration.maxParallel = ${maxParallel}; in progress: ${running.map(([k]) => k).join(", ")}`,
-      8,
-    );
-  if (running.length) {
-    if (!r.throughput?.allowed)
-      throw new CnError("CN_TASK_SERIAL", `in progress: ${running.map(([k]) => k).join(", ")}`, 8);
-    const notIsolated = [
-      [id, c.task.isolation] as const,
-      ...running.map(([k, x]) => [k, x.isolation] as const),
-    ].filter(([, iso]) => iso !== "worktree");
-    if (notIsolated.length)
+  const lg = ledgerGen(p, root);
+  const { maxParallel, arena } = loadProjectConfig(root).config.orchestration;
+  // Checked and recorded under one lock: two dispatches started together must see each other.
+  const { attempt, retry } = updateRun(root, work, (x) => {
+    const t = x.tasks[id];
+    if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
+    if (t.status === "IN_PROGRESS")
       throw new CnError(
-        "CN_TASK_SERIAL",
-        `parallel writers need isolation: worktree (${notIsolated.map(([k]) => k).join(", ")} ${notIsolated.length > 1 ? "have" : "has"} none)`,
+        "CN_TASK_TRANSITION",
+        `${id} is already IN_PROGRESS (collect its result first; dispatch is never doubled)`,
         8,
       );
-    for (const [k, x] of running) {
-      const o = ownershipOverlaps(c.task.files_owned, x.files_owned);
-      if (o.length)
+    if (!TRANSITIONS[t.status].includes("IN_PROGRESS"))
+      throw new CnError("CN_TASK_TRANSITION", `${id}: ${t.status} → IN_PROGRESS`, 8);
+    const unmet = c.task.depends_on.filter((d) => x.tasks[d]?.status !== "VERIFIED");
+    if (unmet.length)
+      throw new CnError(
+        "CN_TASK_DEPENDENCIES",
+        `${id} waits for ${unmet.map((d) => `${d} (${x.tasks[d]?.status ?? "missing"})`).join(", ")}`,
+        8,
+      );
+    const retry = t.dispatch !== null;
+    const attempt = retry ? t.attempt + 1 : t.attempt;
+    if (attempt > MAX_ATTEMPTS)
+      throw new CnError("CN_TASK_ATTEMPTS", `${id} used ${t.attempt} of ${MAX_ATTEMPTS}`, 8);
+    const running = Object.entries(x.tasks).filter(([k, o]) => k !== id && o.status === "IN_PROGRESS");
+    if (running.length >= maxParallel)
+      throw new CnError(
+        "CN_TASK_SERIAL",
+        `project limit orchestration.maxParallel = ${maxParallel}; in progress: ${running.map(([k]) => k).join(", ")}`,
+        8,
+      );
+    if (running.length) {
+      if (!x.throughput?.allowed)
+        throw new CnError("CN_TASK_SERIAL", `in progress: ${running.map(([k]) => k).join(", ")}`, 8);
+      const notIsolated = [
+        [id, c.task.isolation] as const,
+        ...running.map(([k, o]) => [k, o.isolation] as const),
+      ].filter(([, iso]) => iso !== "worktree");
+      if (notIsolated.length)
         throw new CnError(
-          "CN_TASK_OVERLAP",
-          `${id} and ${k}: ${o.map(([a, b]) => `${a} ~ ${b}`).join(", ")}`,
+          "CN_TASK_SERIAL",
+          `parallel writers need isolation: worktree (${notIsolated.map(([k]) => k).join(", ")} ${notIsolated.length > 1 ? "have" : "has"} none)`,
           8,
         );
+      for (const [k, other] of running) {
+        // Arena candidates solve the same problem in their own worktrees, and only one is merged.
+        if (arena !== "off" && c.task.arena && c.task.arena === other.arena) continue;
+        const unknown = [[id, c.task] as const, [k, other] as const].find(
+          ([, o]) => /implementer/.test(o.owner) && o.files_owned.length === 0,
+        );
+        if (unknown)
+          throw new CnError(
+            "CN_TASK_OVERLAP",
+            `${id} and ${k}: ${unknown[0]} has no files_owned, so overlaps can't be ruled out; list its files or run it alone`,
+            8,
+          );
+        const o = ownershipOverlaps(c.task.files_owned, other.files_owned);
+        if (o.length)
+          throw new CnError(
+            "CN_TASK_OVERLAP",
+            `${id} and ${k}: ${o.map(([a, b]) => `${a} ~ ${b}`).join(", ")}`,
+            8,
+          );
+      }
     }
-  }
-  const lg = ledgerGen(p, root);
-  updateRun(root, work, (x) => {
-    const prev = x.tasks[id]!;
     x.tasks[id] = {
-      ...runTaskFrom(c.task, prev),
+      ...runTaskFrom(c.task, t),
       status: "IN_PROGRESS",
       attempt,
       dispatch: { gen: lg.gen, session: lg.session, at: new Date().toISOString() },
       verified: null,
       scopeViolations: [],
     };
+    return { attempt, retry };
   });
   syncContract(root, work, id, "IN_PROGRESS", attempt);
   appendJournal(root, work, {
@@ -872,41 +894,54 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
     const sid = sessionId(p, root);
     const l = readLedger(dir, sid);
     if (!l) throw new CnError("CN_TASK_UNVERIFIED", "no ledger for this session (hooks inactive?)", 8);
-    const ev = evidence(l);
+    const ev = evidence(l, requiredChecks(loadProjectConfig(root).config));
     if (ev.state !== "verified" && ev.state !== "waived")
-      throw new CnError("CN_TASK_UNVERIFIED", `ledger evidence is ${ev.state} at generation ${l.gen}`, 8);
+      throw new CnError(
+        "CN_TASK_UNVERIFIED",
+        `ledger evidence is ${ev.state} at generation ${l.gen}${ev.missing ? ` (not run yet: ${ev.missing.join(", ")})` : ""}`,
+        8,
+      );
     if (t.dispatch?.session === sid && t.dispatch.gen !== null && l.gen < t.dispatch.gen)
       throw new CnError("CN_TASK_UNVERIFIED", "ledger generation is older than the dispatch", 8);
     if (r.level >= 3) {
       const since = t.dispatch?.at ?? "";
-      const approving = r.verdicts.filter((v) => v.task === id && v.result === "approve" && v.at >= since);
-      if (approving.length && approving.every((v) => v.by === t.owner))
+      const verdicts = r.verdicts.filter((v) => v.task === id && v.at >= since);
+      // The author's verdicts never count; among the others the latest one decides.
+      const latest = verdicts.filter((v) => v.by !== t.owner).at(-1);
+      if (!latest && verdicts.some((v) => v.result === "approve"))
         throw new CnError(
           "CN_TASK_REVIEW_REQUIRED",
           `L${r.level}: the approving verdict is by the task's own author (${t.owner}); the verifier must be someone else`,
           8,
         );
-      if (!approving.length)
+      if (latest && latest.result !== "approve")
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${r.level}: the latest verdict is ${latest.result} by ${latest.by}; fix it and record a new approving verdict`,
+          8,
+        );
+      if (!latest)
         throw new CnError(
           "CN_TASK_REVIEW_REQUIRED",
           `L${r.level}: record one with \`verdict add --task ${id} --kind review --result approve --base <ref>\``,
           8,
         );
+      if (latest.taskPatchId !== taskPatchId(root, latest.base, null, t.files_owned))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${r.level}: ${id}'s files aren't what ${latest.by} approved (changed since, or not merged here yet); merge or review them again`,
+          8,
+        );
     }
     verified = { gen: l.gen, session: sid, state: ev.state, at: new Date().toISOString() };
   }
-  const reset = to === "NOT_STARTED";
   updateRun(root, work, (x) => {
     const cur = x.tasks[id]!;
     cur.status = to;
     if (verified) cur.verified = verified;
-    if (reset) {
-      cur.dispatch = null;
-      cur.attempt = 1;
-    }
     cur.updatedAt = new Date().toISOString();
   });
-  syncContract(root, work, id, to, reset ? 1 : t.attempt);
+  syncContract(root, work, id, to, t.attempt);
   appendJournal(root, work, {
     actor: "main",
     task: id,
@@ -1019,6 +1054,7 @@ export function verdict(p: Parsed): Result {
       kind,
       result,
       patchId: pid,
+      ...(taskArg ? { taskPatchId: taskPatchId(root, base, head, r.tasks[taskArg]!.files_owned) } : {}),
       base,
       head,
       task: taskArg,
@@ -1064,8 +1100,7 @@ export function checkBar(p: Parsed): Result {
   const base = resolveRef(root, baseRef);
   const headRef = str(p, "head");
   const head = headRef ? resolveRef(root, headRef) : null;
-  const diff = git(root, ["diff", "--no-color", "--no-ext-diff", "-U0", base, ...(head ? [head] : [])]);
-  const findings = scanDiff(diff);
+  const findings = scanDiff(rangeDiff(root, base, head, ["-U0"]));
   if (!findings.length)
     return ok(
       "check-bar",

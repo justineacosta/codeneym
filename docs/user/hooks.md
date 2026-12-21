@@ -30,6 +30,7 @@ count; `pnpm test | tail`, `pnpm test; echo done`, `pnpm test || true` and backg
 - **off**: the stop gate does nothing (edits and checks are still recorded).
 - **advise** (default): when Claude stops with code changes that no passing check covers, you see
   one note like `codeneym: 2 code edits since the last passing check…`, once per change generation.
+  A failed check is named until that same check passes; another one passing doesn't clear it.
 - **enforce**: Claude is told to run the checks (or record a waiver) before finishing, at most
   `stopGate.maxBlocks` (default 2) times per change; after that you get the note instead. Claude
   Code shows the block as stop-hook feedback. It doesn't block while a background shell task runs.

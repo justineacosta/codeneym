@@ -14,6 +14,8 @@ export interface VerifyRecord {
   gen: number;
   cmd: string;
   runner: string;
+  /** Every runner a passing `a && b` line covered; absent when it is only `runner`. */
+  runners?: string[];
   outcome: "pass" | "fail";
   exit: number | null;
   agentType: string | null;
@@ -98,7 +100,7 @@ export function recordEdit(l: Ledger, path: string, agentType: string | null, no
 
 export function recordVerify(
   l: Ledger,
-  r: { cmd: string; runner: string; outcome: "pass" | "fail"; exit: number | null; agentType: string | null },
+  r: Omit<VerifyRecord, "kind" | "gen" | "at">,
   now = new Date(),
 ): void {
   l.records.push({ kind: "verify", gen: l.gen, ...r, at: now.toISOString() });
@@ -118,24 +120,49 @@ export interface Evidence {
   lastPass?: VerifyRecord;
   lastFail?: VerifyRecord;
   waiver?: WaiverRecord;
+  /** Required checks without a pass at this generation, when only they keep it from being verified. */
+  missing?: string[];
 }
 
 /**
- * Verified = a `pass` record at the current generation (ARCHITECTURE §3.2). `failed` = the most
- * recent verification at this generation failed. A waiver for the current generation counts.
+ * Verified = a `pass` record at the current generation (ARCHITECTURE §3.2) and no open failure.
+ * A failure stays open until the same runner passes: another check passing says nothing about it.
+ * A waiver covers the failures before it, and the state stays `waived` while one of them is open.
+ * With `required`, each of those checks needs its own pass (`verify.required: "all"`).
  */
-export function evidence(l: Ledger): Evidence {
+export function evidence(l: Ledger, required: readonly string[] = []): Evidence {
   const atGen = l.records.filter((r) => r.gen === l.gen);
   const verifies = l.records.filter((r): r is VerifyRecord => r.kind === "verify");
   const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass");
-  // The most recent record at the current generation decides (a waiver after a failure wins,
-  // a passing run after a waiver wins).
   const last = atGen[atGen.length - 1];
+  const open = new Map<string, VerifyRecord>();
+  const waived = new Map<string, VerifyRecord>();
+  const passed = new Set<string>();
+  let waiver: WaiverRecord | undefined;
+  for (const r of atGen) {
+    if (r.kind === "waiver") {
+      waiver = r;
+      for (const [k, f] of open) waived.set(k, f);
+      open.clear();
+    } else if (r.outcome === "fail") {
+      // Re-inserted, so the most recent failure is the last entry.
+      open.delete(r.runner);
+      open.set(r.runner, r);
+    } else
+      for (const k of r.runners ?? [r.runner]) {
+        open.delete(k);
+        waived.delete(k);
+        passed.add(k);
+      }
+  }
   const base = { gen: l.gen, editsSinceLastPass: l.editsSinceLastPass, lastPass };
   if (l.gen === 0) return { state: "no-changes", ...base };
-  if (last?.kind === "verify" && last.outcome === "pass") return { state: "verified", ...base };
-  if (last?.kind === "verify") return { state: "failed", ...base, lastFail: last };
-  if (last?.kind === "waiver") return { state: "waived", ...base, waiver: last };
+  const lastFail = [...open.values()].at(-1);
+  if (lastFail) return { state: "failed", ...base, lastFail };
+  if (waiver && (waived.size > 0 || last === waiver)) return { state: "waived", ...base, waiver };
+  const missing = required.filter((k) => !passed.has(k));
+  if (last && missing.length > 0) return { state: "unverified", ...base, missing };
+  if (last) return { state: "verified", ...base };
   return { state: "unverified", ...base };
 }
 

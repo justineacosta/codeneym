@@ -35,6 +35,7 @@ export const WORKER_CLAIMS: readonly TaskStatus[] = ["IMPLEMENTED_NOT_VERIFIED",
 
 export const MAX_ATTEMPTS = 3;
 export const TASK_ID_RE = /^T\d{1,3}(?:\.\d{1,3})?$/;
+export const ARENA_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 export const ISOLATION = ["none", "worktree"] as const;
 export type Isolation = (typeof ISOLATION)[number];
 
@@ -54,6 +55,8 @@ export interface TaskContract {
   files_owned: string[];
   files_read: string[];
   isolation: Isolation;
+  /** Arena this task is a candidate of, if any. */
+  arena?: string;
   skills: string[];
   permissions: Permissions;
   approval_required: string[];
@@ -124,6 +127,9 @@ export function parseTask(md: string): ParsedTask {
       errors.push(`files_owned entry ${JSON.stringify(f)} must be a repository-relative glob`);
   const isolation = String(d.isolation ?? "none") as Isolation;
   if (!ISOLATION.includes(isolation)) errors.push("isolation must be none or worktree");
+  const arena = d.arena === undefined ? undefined : String(d.arena);
+  if (arena !== undefined && !ARENA_RE.test(arena))
+    errors.push("arena must be lowercase letters, digits and hyphens");
   const perm = (
     typeof d.permissions === "object" && !Array.isArray(d.permissions) ? d.permissions : {}
   ) as Record<string, unknown>;
@@ -152,6 +158,7 @@ export function parseTask(md: string): ParsedTask {
       files_owned,
       files_read: list(d.files_read),
       isolation,
+      ...(arena === undefined ? {} : { arena }),
       skills: list(d.skills),
       permissions: {
         commits: perm.commits === true,
@@ -191,6 +198,7 @@ export function renderHeader(t: TaskContract): string {
     `files_owned: ${yamlList(t.files_owned)}`,
     `files_read: ${yamlList(t.files_read)}`,
     `isolation: ${t.isolation}`,
+    ...(t.arena ? [`arena: ${t.arena}`] : []),
     `skills: ${yamlList(t.skills)}`,
     "permissions:",
     `  commits: ${t.permissions.commits}`,
@@ -286,18 +294,45 @@ function hasWildcard(glob: string): boolean {
   return /[*?[]/.test(glob);
 }
 
+/** One spelling per path: forward slashes, no leading `./`, no trailing `/`; the project itself is "". */
+function normalisePath(p: string): string {
+  const s = p
+    .replace(/\\/g, "/")
+    .replace(/^(?:\.\/+)+/, "")
+    .replace(/\/+$/, "");
+  return s === "." ? "" : s;
+}
+
+/** Is `path` the literal path `owner`, or inside it when that is a folder? */
+function covers(owner: string, path: string): boolean {
+  return owner === "" || path === owner || path.startsWith(`${owner}/`);
+}
+
+/** Could a glob match something inside `path`, if that is a folder? Files (with an extension) are not. */
+function reachesInto(glob: string, path: string): boolean {
+  const inside = path.split("/");
+  if (/.\.[^.]+$/.test(inside.at(-1)!)) return false;
+  const g = glob.split("/");
+  for (const [i, name] of inside.entries()) {
+    if (g[i] === undefined) return false;
+    if (g[i]!.includes("**")) return true;
+    if (!globToRegExp(g[i]!).test(name)) return false;
+  }
+  return g.length > inside.length;
+}
+
 /**
  * Could two globs match a common path? Conservative: says yes when unsure (a false "overlap"
  * only serialises work; a false "no overlap" could let two workers edit one file).
  */
 export function globsOverlap(a: string, b: string): boolean {
   const ci = process.platform === "win32";
-  const A = ci ? a.toLowerCase() : a;
-  const B = ci ? b.toLowerCase() : b;
+  const [A, B] = [a, b].map((x) => normalisePath(ci ? x.toLowerCase() : x)) as [string, string];
   if (A === B) return true;
-  if (!hasWildcard(A) && !hasWildcard(B)) return false;
-  if (!hasWildcard(A)) return globToRegExp(B).test(A);
-  if (!hasWildcard(B)) return globToRegExp(A).test(B);
+  if (A === "" || B === "") return true;
+  if (!hasWildcard(A) && !hasWildcard(B)) return covers(A, B) || covers(B, A);
+  if (!hasWildcard(A)) return globToRegExp(B).test(A) || reachesInto(B, A);
+  if (!hasWildcard(B)) return globToRegExp(A).test(B) || reachesInto(A, B);
   const pa = staticPrefix(A);
   const pb = staticPrefix(B);
   return pa.startsWith(pb) || pb.startsWith(pa);
@@ -309,7 +344,13 @@ export function ownershipOverlaps(a: readonly string[], b: readonly string[]): A
   return out;
 }
 
-/** Files a result reports that no `files_owned` glob covers. */
+/** Files a result reports that no `files_owned` entry covers; a plain path also covers the folder's contents. */
 export function scopeViolations(changed: readonly string[], owned: readonly string[]): string[] {
-  return changed.filter((f) => !owned.some((g) => globToRegExp(g).test(f.replace(/\\/g, "/"))));
+  const ci = process.platform === "win32";
+  const norm = (p: string) => normalisePath(ci ? p.toLowerCase() : p);
+  const globs = owned.map(norm);
+  return changed.filter((f) => {
+    const path = norm(f);
+    return !globs.some((g) => (hasWildcard(g) ? globToRegExp(g).test(path) : covers(g, path)));
+  });
 }

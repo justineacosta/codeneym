@@ -2,7 +2,7 @@
 // additionalContext, initialises/keeps the session ledger, writes a heartbeat, prunes old ledgers.
 
 import { existsSync, writeFileSync } from "node:fs";
-import { effectiveEnforcement } from "../lib/config.ts";
+import { effectiveEnforcement, requiredChecks, TRACKS } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { evidence, pruneLedgers, updateLedger } from "../lib/ledger.ts";
 import { codeneymDir } from "../lib/paths.ts";
@@ -37,6 +37,8 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
           .join(", ")}.`
       : "- No project verify commands configured; common test, lint and type-check runners count as evidence.",
   );
+  const minimum = minimumTracksLine(cfg.config.tracks.minimum);
+  if (minimum) lines.push(minimum);
   lines.push(
     "- Run verification commands directly (not piped into other commands and not chained with ; or ||), so their exit code is recorded.",
   );
@@ -70,6 +72,22 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
   return text;
 }
 
+/** The project's minimum tracks, strictest first; short, because the digest has a hard cap. */
+function minimumTracksLine(rules: HookContext["config"]["config"]["tracks"]["minimum"]): string | null {
+  const sorted = rules
+    .filter((r) => r.paths.length > 0)
+    .sort((a, b) => TRACKS.indexOf(b.track) - TRACKS.indexOf(a.track));
+  if (sorted.length === 0) return null;
+  const shown = sorted
+    .slice(0, 3)
+    .map(
+      (r) =>
+        `${quoteData(r.paths[0]!, 28)}${r.paths.length > 1 ? ` (+${r.paths.length - 1})` : ""} → ${r.track}`,
+    );
+  if (sorted.length > 3) shown.push(`${sorted.length - 3} more`);
+  return `- Minimum tracks: ${shown.join("; ")}.`;
+}
+
 /** One line for an orchestration run (Stage 3.1): level, playbook, statuses, how to continue. */
 export function activeRunLine(run: NonNullable<ReturnType<typeof readRun>>): string {
   const counts = Object.entries(statusCounts(run))
@@ -91,7 +109,7 @@ export function handleSessionStart(
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
       l.lastHookAt = ctx.now.toISOString();
       l.cwd = ctx.project;
-      const ev = evidence(l);
+      const ev = evidence(l, requiredChecks(ctx.config.config));
       switch (ev.state) {
         case "no-changes":
           return null;
@@ -100,8 +118,9 @@ export function handleSessionStart(
         case "waived":
           return "verification waived for the current changes";
         case "failed":
-          return `last verification failed (${ev.lastFail?.runner ?? "check"})`;
+          return `${ev.lastFail?.runner || "a check"} failed and hasn't passed since`;
         default:
+          if (ev.missing) return `${ev.missing.length} required check(s) not run yet on this code`;
           return `${ev.editsSinceLastPass} code edit(s) since the last passing check`;
       }
     });

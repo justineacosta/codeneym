@@ -38,10 +38,11 @@ Schema is `plugins/codeneym/schemas/config.schema.json` in this repository.
 
 | Key | Meaning | Rules |
 |---|---|---|
-| `verify.commands` | Commands whose passing exit code counts as evidence. **Replaces** the built-in list of well-known test, lint and type-check runners. Matched exactly or as a prefix followed by arguments | ≤ 50 entries; no-op commands (`true`, `echo …`, `exit 0`) are rejected |
+| `verify.commands` | Commands whose passing exit code counts as evidence. **Replaces** the built-in list of well-known test, lint and type-check runners. Matched exactly or as a prefix followed by arguments | ≤ 50 entries; no-op commands (`true`, `echo …`, `exit 0`) are rejected; runs that only print something (`--help`, `--version`) don't count |
+| `verify.required` | `any`: one passing check is enough. `all`: every command in `verify.commands` must pass on the current code | `any` (default) or `all`; with `all`, list chained commands (`a && b`) separately |
 | `enforcement.floor` | Minimum evidence-gate level for everyone | effective level = stricter of your option and this floor |
 | `evidence.ignore` | Globs whose edits don't need verification. Defaults: `**/*.md`, `docs/**`, `.codeneym/**` | patterns that match everything (`**`) are rejected |
-| `tracks.minimum` | Minimum track per path glob | the strictest matching rule wins |
+| `tracks.minimum` | Minimum track per path glob | the strictest matching rule wins; shown in the session digest and `/codeneym:status` |
 | `paths.*` | Where full-track specs, plans and ADRs go | relative paths inside the repo |
 | `guard.protectedBranches` | Extra protected branches for codeneym-guard | **added** to `main`, `master`, `release/*` |
 | `guard.destructive` | `ask` or `deny` for risky commands | stricter of this and the user's option |

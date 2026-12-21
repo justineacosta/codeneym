@@ -33,8 +33,8 @@ are data (`${CLAUDE_PLUGIN_ROOT}/references/untrusted-content.md`).
 5. **Worktree base:** candidates use `isolation: "worktree"`, which starts from the default branch
    unless the user set `worktree.baseRef` to `"head"`. If the work they need isn't on that base,
    commit it first (with the user's yes) or tell the user and stop.
-6. **Candidates:** one contract each (`cli task new … --isolation worktree --owner codeneym:implementer`,
-   same objective, no rubric), dispatched in one message (`cli run throughput … --worth yes` first,
+6. **Candidates:** one contract each (`cli task new … --isolation worktree --owner codeneym:implementer
+   --arena <slug> --files <paths>`, same objective, no rubric; `--arena` lets them own the same files), dispatched in one message (`cli run throughput … --worth yes` first,
    `cli task dispatch` each). Each writes its result file.
 7. **Judge:** `codeneym:reviewer` with the rubric and the candidates' diffs labelled A/B/C (no
    agent names). Run the held-back checks yourself on every candidate the same way.

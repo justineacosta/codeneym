@@ -25,7 +25,8 @@ The task graph, the throughput checkpoint, git state, the user's worktree settin
    may run together any time. For lens reviews, the existing `review-lenses` workflow does it.
 2. **Parallel writers** need all of these, or stay serial:
    1. `cli run throughput …` recorded `allowed` (`orchestration/decompose.md` step 6).
-   2. Each task's `files_owned` is disjoint from every running task (the CLI refuses overlaps).
+   2. Each task's `files_owned` is listed and disjoint from every running task (the CLI refuses overlaps
+      and implementers without files; only candidates of one `--arena` may share files).
    3. Each task has `isolation: worktree`.
    4. **The worktree base contains the current work.** Claude Code creates agent worktrees from the
       default branch unless the user set `worktree.baseRef` to `"head"` in their settings. So:

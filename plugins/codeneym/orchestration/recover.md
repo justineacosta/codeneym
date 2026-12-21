@@ -24,7 +24,7 @@ The failure (output, result file, journal), the run state, attempt counts.
 
 | Failure | Response | Limit |
 |---|---|---|
-| Task verification fails | `cli task set-status --status FAILED --reason "<failure>"`, re-dispatch with the failure summary to a **fresh** agent | 3 attempts (CLI-enforced), then BLOCKED + user |
+| Task verification fails | `cli task set-status --status FAILED --reason "<failure>"`, re-dispatch with the failure summary to a **fresh** agent | 3 attempts (CLI-enforced; deferring doesn't reset them), then BLOCKED + user, who may agree to a new task |
 | Agent error or no result | retry once; then main thread, labelled "not independent" | 1 retry |
 | Capability unavailable (agent, tool, web, `gh`) | use the fallback from `orchestration/routing.md`; mark NOT CHECKED where nothing substitutes | no loops |
 | Integration conflict | serialise the two tasks; re-dispatch the later one with the conflict | 1 re-dispatch, then user |

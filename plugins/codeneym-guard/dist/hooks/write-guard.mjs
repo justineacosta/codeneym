@@ -147,6 +147,11 @@ function validateConfig(raw) {
           cfg.verify.required = raw.verify.required;
         else errors.push(`verify.required must be "any" or "all"`);
       }
+      const chained = cfg.verify.commands.filter((x) => /[;&|]/.test(x));
+      if (cfg.verify.required === "all" && chained.length > 0) {
+        errors.push(`verify.required "all": list each command separately (${chained.join(", ")})`);
+        cfg.verify.required = "any";
+      }
     }
   }
   if (raw.enforcement !== void 0) {

@@ -45,6 +45,7 @@
           "depends_on": { "type": "array", "items": { "type": "string" } },
           "files_owned": { "type": "array", "items": { "type": "string" } },
           "isolation": { "enum": ["none", "worktree"] },
+          "arena": { "type": "string" },
           "attempt": { "type": "integer", "minimum": 1, "maximum": 3 },
           "dispatch": { "type": ["object", "null"] },
           "verified": { "type": ["object", "null"] },
@@ -116,6 +117,10 @@
           "kind": { "enum": ["review", "interrogate", "arena"] },
           "result": { "enum": ["approve", "changes", "reject"] },
           "patchId": { "type": "string" },
+          "taskPatchId": {
+            "type": ["string", "null"],
+            "description": "patch-id of the task's own files in the reviewed diff; present when task is set."
+          },
           "base": { "type": "string" },
           "head": { "type": ["string", "null"] },
           "task": { "type": ["string", "null"] },

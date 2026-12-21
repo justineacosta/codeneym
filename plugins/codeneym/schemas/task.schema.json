@@ -35,10 +35,15 @@
     "files_owned": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Repository-relative globs this task may modify."
+      "description": "Repository-relative paths or globs this task may modify. A folder covers everything in it."
     },
     "files_read": { "type": "array", "items": { "type": "string" } },
     "isolation": { "enum": ["none", "worktree"], "default": "none" },
+    "arena": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "Arena this task is a candidate of; candidates of one arena may own the same files."
+    },
     "skills": { "type": "array", "items": { "type": "string" } },
     "permissions": {
       "type": "object",

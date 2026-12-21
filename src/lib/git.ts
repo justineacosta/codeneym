@@ -1,15 +1,24 @@
 // git via execFile with argument arrays (no shell), HOOKS design §4.2.
 
 import { execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { CnError } from "./errors.ts";
 
-export function git(cwd: string, args: string[], maxBuffer = 32 * 1024 * 1024): string {
+export function git(
+  cwd: string,
+  args: string[],
+  o: { env?: NodeJS.ProcessEnv; input?: string } = {},
+): string {
   try {
     return execFileSync("git", args, {
       cwd,
       encoding: "utf8",
-      maxBuffer,
-      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: [o.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      ...(o.input === undefined ? {} : { input: o.input }),
+      ...(o.env ? { env: { ...process.env, ...o.env } } : {}),
       windowsHide: true,
       timeout: 30_000,
     });
@@ -41,5 +50,72 @@ export function resolveRef(cwd: string, ref: string): string {
     return git(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).trim();
   } catch {
     throw new CnError("CN_GIT_INVALID_RANGE", `cannot resolve ${JSON.stringify(ref)}`, 3);
+  }
+}
+
+/** Untracked, not-ignored files (optionally limited to `-- paths`), without codeneym's and Claude Code's own. */
+export function untrackedFiles(cwd: string, pathArgs: string[] = []): string[] {
+  return git(cwd, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs])
+    .split("\0")
+    .filter(Boolean)
+    .filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"));
+}
+
+/**
+ * The diff base..head, or base..working tree when head is null. `git diff <base>` leaves out files git
+ * doesn't track yet, so those are marked "intent to add" in a throwaway copy of the index: the result is
+ * the diff they will have once committed, and the user's own index stays as it is.
+ */
+export function rangeDiff(cwd: string, base: string, head: string | null, flags: string[] = []): string {
+  return withRange(cwd, base, head, (diff) => diff(flags));
+}
+
+/** Like rangeDiff, limited to the files `keep` accepts. A rename counts as a deletion and a new file. */
+export function filteredDiff(
+  cwd: string,
+  base: string,
+  head: string | null,
+  keep: (file: string) => boolean,
+): string {
+  return withRange(cwd, base, head, (diff) => {
+    const names = diff(["--no-renames", "--name-only", "-z"]).split("\0").filter(Boolean);
+    // One section per file, in the same order; content lines never start with "diff --git".
+    const parts = diff(["--no-renames"])
+      .split(/^(?=diff --git )/m)
+      .filter(Boolean);
+    // If git printed something else in between, compare everything: stricter, never looser.
+    if (parts.length !== names.length) return parts.join("");
+    return parts.filter((_, i) => keep(names[i]!)).join("");
+  });
+}
+
+function withRange(
+  cwd: string,
+  base: string,
+  head: string | null,
+  use: (diff: (flags: string[]) => string) => string,
+): string {
+  const args = (flags: string[]) => [
+    "diff",
+    "--no-color",
+    "--no-ext-diff",
+    ...flags,
+    base,
+    ...(head ? [head] : []),
+  ];
+  const files = head ? [] : untrackedFiles(cwd);
+  if (files.length === 0) return use((flags) => git(cwd, args(flags)));
+  const dir = mkdtempSync(join(tmpdir(), "codeneym-index-"));
+  try {
+    const own = resolve(cwd, git(cwd, ["rev-parse", "--git-path", "index"]).trim());
+    const env = { GIT_INDEX_FILE: join(dir, "index"), GIT_LITERAL_PATHSPECS: "1" };
+    if (existsSync(own)) copyFileSync(own, env.GIT_INDEX_FILE);
+    git(cwd, ["add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"], {
+      env,
+      input: files.join("\0"),
+    });
+    return use((flags) => git(cwd, args(flags), { env }));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 }

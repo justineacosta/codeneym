@@ -79,6 +79,13 @@ describe("classifyCommand: exit-code reliability", () => {
     assert.equal(c.isVerification, true);
     assert.equal(c.runner, "pnpm test");
   });
+  it("lists every runner that must have passed, and only those", () => {
+    const runners = (c: string) => classifyCommand(c).runners;
+    assert.deepEqual(runners("pnpm test"), ["pnpm test"]);
+    assert.deepEqual(runners("pnpm lint && cd app && pnpm test"), ["pnpm lint", "pnpm test"]);
+    assert.deepEqual(runners("pnpm lint; pnpm test"), ["pnpm test"]);
+    assert.deepEqual(runners("pnpm lint | tail && pnpm test"), ["pnpm test"]);
+  });
   it("is not fooled by quoted text", () => {
     assert.equal(classifyCommand('echo "pnpm test"').isVerification, false);
     assert.equal(classifyCommand("git commit -m 'run pytest later'").isVerification, false);
@@ -88,7 +95,33 @@ describe("classifyCommand: exit-code reliability", () => {
   });
 });
 
+describe("classifyCommand: runs that check nothing", () => {
+  for (const c of [
+    "eslint --version",
+    "pytest --help",
+    "pytest --collect-only",
+    "jest --listTests",
+    "npx playwright test --list",
+    "pnpm test --help",
+    "npm test -- --help",
+    "node --test --help",
+    "go test -list .",
+    "cargo test -h",
+    "npx tsc --noEmit --showConfig",
+  ])
+    it(`ignores ${c}`, () => assert.equal(classifyCommand(c).isVerification, false));
+  for (const c of ["pytest -v", "mvn -V test", "pnpm test && eslint --version", "go test -v ./..."])
+    it(`still counts ${c}`, () => assert.equal(classifyCommand(c).isVerification, true));
+  it("applies to what follows a configured command, not to the command itself", () => {
+    assert.equal(classifyCommand("make verify --help", ["make verify"]).isVerification, false);
+    assert.equal(classifyCommand("tool --list", ["tool --list"]).isVerification, true);
+  });
+});
+
 describe("classifyCommand: configured commands replace built-ins", () => {
+  it("prefers the longest configured match", () => {
+    assert.equal(classifyCommand("pnpm test --ci", ["pnpm test", "pnpm test --ci"]).runner, "pnpm test --ci");
+  });
   const cfg = ["make verify", "./scripts/ci.sh"];
   it("matches exact and prefix with arguments", () => {
     assert.equal(classifyCommand("make verify", cfg).runner, "make verify");

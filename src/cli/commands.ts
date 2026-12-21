@@ -19,12 +19,13 @@ import {
   effectiveEnforcement,
   loadProjectConfig,
   readCoreOptions,
+  requiredChecks,
   TRACKS,
   type Track,
 } from "../lib/config.ts";
 import { CnError } from "../lib/errors.ts";
 import { readJson, writeFileAtomic } from "../lib/fsx.ts";
-import { git, gitRoot, resolveRef } from "../lib/git.ts";
+import { git, gitRoot, resolveRef, untrackedFiles } from "../lib/git.ts";
 import { evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
 import { ledgerPath, relativeInside, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
 import { buildBrief, parseTasks } from "../lib/plan.ts";
@@ -196,10 +197,7 @@ const MAX_DIFF = 400_000;
 
 /** New-file diffs for untracked, not-ignored files (optionally limited to `-- paths`). */
 function untrackedDiff(root: string, pathArgs: string[]): { files: string[]; diff: string } {
-  const files = git(root, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs])
-    .split("\0")
-    .filter(Boolean)
-    .filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"));
+  const files = untrackedFiles(root, pathArgs);
   const parts: string[] = [];
   for (const f of files) {
     let buf: Buffer;
@@ -369,7 +367,7 @@ export function ledger(p: Parsed): Result {
   if (sub === "show" || sub === undefined) {
     const l = readLedger(dir, sid);
     if (!l) throw new CnError("CN_LEDGER_UNAVAILABLE", `(${toPosix(ledgerPath(dir, sid))})`, 4);
-    const ev = evidence(l);
+    const ev = evidence(l, requiredChecks(loadProjectConfig(root).config));
     const recent = l.records
       .slice(-8)
       .map((r) =>
@@ -380,10 +378,13 @@ export function ledger(p: Parsed): Result {
       .join("\n");
     const text = [
       `Evidence: ${ev.state} (generation ${l.gen}, ${ev.editsSinceLastPass} edit(s) since last pass)`,
+      ev.missing ? `Not run yet on this code: ${ev.missing.join(", ")}` : "",
       l.lastEdit ? `Last edit: ${l.lastEdit.path} at gen ${l.lastEdit.gen}` : "Last edit: none",
       `Records (latest ${Math.min(8, l.records.length)} of ${l.records.length}):`,
       recent || "  none",
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
     return ok("ledger", text, { evidence: ev, ledger: l });
   }
   if (sub === "waive") {
@@ -417,7 +418,7 @@ export function status(p: Parsed): Result {
     try {
       const l = readLedger(resolve(d), sessionId(p, root));
       if (l) {
-        ev = evidence(l);
+        ev = evidence(l, requiredChecks(cfg.config));
         evNote = `Evidence: ${ev.state} (${ev.editsSinceLastPass} edit(s) since last pass${ev.lastPass ? `; last pass: ${ev.lastPass.runner}` : ""})`;
       }
     } catch {
@@ -429,6 +430,11 @@ export function status(p: Parsed): Result {
     `Project: ${toPosix(root)}`,
     `Enforcement: ${level}${cfg.exists ? (cfg.ok ? " (project config valid)" : ` (project config has ${cfg.errors.length} problem(s))`) : " (no project config)"}`,
     evNote,
+    ...(cfg.config.tracks.minimum.length
+      ? [
+          `Minimum tracks: ${cfg.config.tracks.minimum.map((m) => `${m.paths.map((x) => redact(x.replace(/\s+/g, " "))).join(", ")} → ${m.track}`).join("; ")}`,
+        ]
+      : []),
     active.length ? "Active work:" : "Active work: none",
     ...active.map((w) => {
       const t = w.tasks.total ? ` · tasks ${w.tasks.done.length}/${w.tasks.total}` : "";
@@ -437,7 +443,12 @@ export function status(p: Parsed): Result {
   ];
   const others = items.length - active.length;
   if (others > 0) lines.push(`(${others} finished or abandoned item(s); see \`workspace list\`)`);
-  return ok("status", lines.join("\n"), { enforcement: level, evidence: ev, work: items });
+  return ok("status", lines.join("\n"), {
+    enforcement: level,
+    evidence: ev,
+    minimumTracks: cfg.config.tracks.minimum,
+    work: items,
+  });
 }
 
 // ---- doctor -----------------------------------------------------------------------------------
@@ -620,7 +631,7 @@ Orchestration (Stage 3.1):
   run handoff --work <id> --playbook <name> [--reason <text>]
   run decline --work <id> --action <text>
   run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done
-  task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--skills a,b] [--objective <text>] [--verify <cmd>]
+  task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--arena <name>] [--skills a,b] [--objective <text>] [--verify <cmd>]
   task import --work <id> --plan <path>
   task validate --work <id> [--id T<n>]
   task dispatch --work <id> --id T<n> [--data-dir <dir>] [--session <id>]

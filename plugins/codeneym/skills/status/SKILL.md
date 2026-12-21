@@ -30,6 +30,7 @@ Summarise where the work stands, from files and the evidence ledger rather than 
 
 ```text
 Enforcement: <level> · Evidence: <state> (<edits> edit(s) since last pass; last pass: <runner>)
+Minimum tracks: <paths> → <track>   (only when the project sets them)
 Active work: <id> · <track> · phase <phase> · tasks <done>/<total>
 Run: L<n> · playbook <name> · T1 VERIFIED, T2 IN_PROGRESS, … · ready: <ids>   (only when a run exists)
 Next: <first unfinished task or suggested skill>

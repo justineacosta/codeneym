@@ -146,6 +146,33 @@ describe("file ownership", () => {
     assert.equal(globsOverlap("src/api/**", "src/ui/**"), false);
     assert.equal(globsOverlap("**/*.ts", "docs/**"), true, "unsure → overlap");
   });
+  it("a folder covers everything in it, however it's written", () => {
+    for (const [a, b] of [
+      ["src/auth", "src/auth/login.ts"],
+      ["src/auth/", "src/auth/login.ts"],
+      ["src/auth/", "src/auth"],
+      ["./src/a.ts", "src/a.ts"],
+      ["src/auth", "src/auth/*.ts"],
+      ["src/auth", "src/*/login.ts"],
+      ["src/auth", "**/*.ts"],
+      [".", "src/a.ts"],
+    ] as const) {
+      assert.equal(globsOverlap(a, b), true, `${a} ~ ${b}`);
+      assert.equal(globsOverlap(b, a), true, `${b} ~ ${a}`);
+    }
+    for (const [a, b] of [
+      ["src/auth", "src/authors.ts"],
+      ["src/auth", "src/*.ts"],
+      ["src/a.ts", "**/*.test.ts"],
+    ] as const)
+      assert.equal(globsOverlap(a, b), false, `${a} ~ ${b}`);
+  });
+  it("files in an owned folder are in scope", () => {
+    assert.deepEqual(
+      scopeViolations(["src/auth/x/y.ts", "./src/b.ts", "src/authors.ts"], ["./src/auth/", "src/b.ts"]),
+      ["src/authors.ts"],
+    );
+  });
   it("lists overlapping pairs", () => {
     assert.deepEqual(ownershipOverlaps(["src/a.ts", "docs/x.md"], ["src/**"]), [["src/a.ts", "src/**"]]);
   });

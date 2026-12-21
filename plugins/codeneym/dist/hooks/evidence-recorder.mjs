@@ -149,6 +149,11 @@ function validateConfig(raw) {
           cfg.verify.required = raw.verify.required;
         else errors.push(`verify.required must be "any" or "all"`);
       }
+      const chained = cfg.verify.commands.filter((x) => /[;&|]/.test(x));
+      if (cfg.verify.required === "all" && chained.length > 0) {
+        errors.push(`verify.required "all": list each command separately (${chained.join(", ")})`);
+        cfg.verify.required = "any";
+      }
     }
   }
   if (raw.enforcement !== void 0) {
@@ -762,6 +767,22 @@ function toolMatch(p, a) {
       return null;
   }
 }
+var INFO_FLAGS = /* @__PURE__ */ new Set([
+  "-h",
+  "--help",
+  "--version",
+  "--listtests",
+  "--list-tests",
+  "--collect-only",
+  "--co",
+  "--list",
+  "-list",
+  "--showconfig",
+  "--show-config",
+  "--print-config",
+  "--dry-run"
+]);
+var checksNothing = (args) => args.some((a) => INFO_FLAGS.has(a.toLowerCase().split("=")[0]) && a !== "-H");
 function normalise(s) {
   return s.trim().replace(/\s+/g, " ");
 }
@@ -770,14 +791,12 @@ function matchSegment(seg, configured) {
   if (words.length === 0) return null;
   if (configured && configured.length > 0) {
     const text = normalise(words.join(" "));
-    for (const c of configured) {
-      const cmd = normalise(c);
-      if (cmd && (text === cmd || text.startsWith(`${cmd} `))) return cmd;
-    }
-    return null;
+    const cmd = configured.map(normalise).filter((c) => c && (text === c || text.startsWith(`${c} `))).sort((a, b) => b.length - a.length)[0];
+    return cmd && !checksNothing(text.slice(cmd.length).split(" ")) ? cmd : null;
   }
   const prog = programName(words[0]);
   const args = words.slice(1);
+  if (checksNothing(args)) return null;
   for (const m of builtinMatchers) {
     const hit = m(prog, args);
     if (hit) return hit;
@@ -805,7 +824,14 @@ function classifyCommand(command, configured = null) {
   if (after[0]?.op === "|") return { isVerification: false, runner, unreliable: "piped" };
   if (after.some((s) => s.op === ";" || s.op === "&" || s.op === "|"))
     return { isVerification: false, runner, unreliable: "followed" };
-  return { isVerification: true, runner };
+  const runners = [runner];
+  for (let i = idx; segments[i].op === "&&"; i--) {
+    const prev = segments[i - 1];
+    if (!prev || prev.op === "|" || prev.op === "sub") break;
+    const r = matchSegment(prev, configured);
+    if (r && !runners.includes(r)) runners.unshift(r);
+  }
+  return { isVerification: true, runner, runners };
 }
 
 // src/lib/glob.ts
@@ -906,6 +932,7 @@ function handleEvidence(mode2, input, ctx) {
         {
           cmd: redact(command).slice(0, MAX_CMD),
           runner: cls.runner ?? "",
+          ...mode2 === "pass" && (cls.runners?.length ?? 0) > 1 ? { runners: cls.runners } : {},
           outcome: mode2,
           exit,
           agentType: agentType(input)

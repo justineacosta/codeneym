@@ -26,7 +26,7 @@ Critical rules (keep these even if the rest of this skill is cut short):
 Use when:
 - You're about to say work is complete, fixed, passing or ready.
 - Before a commit, pull request, merge or release the user asked for.
-- The stop gate reported edits since the last passing check, or the last check failed.
+- The stop gate reported edits since the last passing check, or a failed check that hasn't passed since.
 - The user asks whether something works.
 
 Don't use when:

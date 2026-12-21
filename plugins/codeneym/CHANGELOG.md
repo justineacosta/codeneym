@@ -30,6 +30,18 @@ Orchestration system (Stage 3.1):
 - `doctor` shows `worktree.baseRef`, which decides whether parallel worktree tasks see your commits.
 - Workers in a worktree write their result inside it; `task collect --from <worktree>` brings it in.
 - `review-package` against the working tree includes new files that git doesn't track yet.
+- Fix: a passing check no longer hides a different one that failed; the failed check has to pass again.
+- Fix: at L3+, a later `changes` or `reject` verdict overrides an earlier approval of a task.
+- Fix: `verdict` and `check-bar` against the working tree now see new files that git doesn't track yet.
+- Fix: a folder in `files_owned` covers everything in it, in overlap and scope checks.
+- Fix: at L3+, an approval counts only while the task's own files are as they were reviewed.
+- Fix: two overlapping tasks dispatched at the same moment can no longer both start.
+- Implementers without `files_owned` can't run beside other tasks. Arena candidates are marked with
+  `task new --arena <name>` and may own the same files as each other.
+- Fix: runs such as `eslint --version` or `pytest --help` no longer count as passing checks.
+- `verify.required: "all"` now works: every configured command must pass on the current code.
+- The session digest and `status` show the project's minimum tracks.
+- Fix: deferring a task no longer resets its attempts; a declined action with a comma stays whole.
 - Fix: on Windows, hooks running at the same time could fail to record an edit or a test run.
 - Fix: secret redaction now covers bare names such as `TOKEN=` and `API_KEY=`.
 

@@ -20,6 +20,8 @@ export interface RunTask {
   depends_on: string[];
   files_owned: string[];
   isolation: "none" | "worktree";
+  /** Arena this task is a candidate of; candidates of one arena may own the same files. */
+  arena?: string;
   attempt: number;
   dispatch: { gen: number | null; session: string | null; at: string } | null;
   verified: { gen: number; session: string; state: "verified" | "waived"; at: string } | null;
@@ -71,6 +73,8 @@ export interface Verdict {
   kind: (typeof VERDICT_KINDS)[number];
   result: (typeof VERDICT_RESULTS)[number];
   patchId: string;
+  /** patch-id of the task's own files in the reviewed diff (null: none changed); set when `task` is. */
+  taskPatchId?: string | null;
   base: string;
   head: string | null;
   task: string | null;

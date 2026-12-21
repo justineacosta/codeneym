@@ -144,6 +144,11 @@ function validateConfig(raw) {
           cfg.verify.required = raw.verify.required;
         else errors.push(`verify.required must be "any" or "all"`);
       }
+      const chained = cfg.verify.commands.filter((x) => /[;&|]/.test(x));
+      if (cfg.verify.required === "all" && chained.length > 0) {
+        errors.push(`verify.required "all": list each command separately (${chained.join(", ")})`);
+        cfg.verify.required = "any";
+      }
     }
   }
   if (raw.enforcement !== void 0) {
@@ -592,11 +597,11 @@ function broadTarget(raw, env) {
   const expanded = expandHome(t, env);
   if (/[*?]/.test(expanded) && !expanded.includes("/") && !expanded.includes("\\")) return null;
   const isAbs = /^([A-Za-z]:[\\/]|\/|\\\\)/.test(expanded);
-  if (isAbs || expanded.startsWith("..")) {
+  if (isAbs || expanded.split(/[\\/]/).includes("..")) {
     const abs = isAbs ? expanded : resolve3(env.cwd, expanded);
     const rel = relativeInside(env.project, abs);
     if (rel === null) return t;
-    if (rel === "") return t;
+    if (rel === "" || rel === "*") return t;
   }
   return null;
 }
@@ -691,7 +696,7 @@ function gitRules(seg, env) {
     }
     case "checkout":
     case "restore":
-      if (args.includes(".") && (sub === "restore" || args.includes("--")) && env.isDirty() !== false) {
+      if (args.some((a) => a === "." || a === "./") && env.isDirty() !== false) {
         return ask("git-discard-changes", `\`git ${sub} .\` discards uncommitted changes.`);
       }
       return null;

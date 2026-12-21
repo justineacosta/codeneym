@@ -10,8 +10,8 @@ in this session, at the current state of the code, with its outcome.
 | **Proposed** | Described or planned, not written | "I propose…", "the plan is…" |
 | **Implemented** | Code written, not yet checked | "implemented, not yet verified" |
 | **Tested** | A check ran | "ran `pnpm test`" plus the outcome |
-| **Verified** | A check passed after the last edit | "verified: `pnpm test` passed (gen 4)" |
-| **Failed** | The latest check failed | "failing: 2 tests in `auth.test.ts`" |
+| **Verified** | A check passed after the last edit and none is failing | "verified: `pnpm test` passed (gen 4)" |
+| **Failed** | A check failed and hasn't passed since | "failing: 2 tests in `auth.test.ts`" |
 | **Waived** | Verification impossible, reason recorded | "not verified (waived: <reason>)" |
 | **Not checked** | Nothing ran for this claim | `NOT CHECKED: <what and why>` |
 
@@ -47,8 +47,9 @@ Read it with:
 node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" ledger show --data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"
 ```
 
-States: `no-changes`, `verified` (a pass at the current generation), `failed`, `waived`,
-`unverified`. Exit code 4 means no ledger: hooks are inactive (Node missing, hooks disabled by
+States: `no-changes`, `verified` (a pass at the current generation and no open failure), `failed`
+(a check failed at this generation and the same check hasn't passed since; a different one passing
+doesn't clear it), `waived`, `unverified`. Exit code 4 means no ledger: hooks are inactive (Node missing, hooks disabled by
 policy). Then evidence is **self-reported**: quote the command and the relevant output lines.
 
 ## Making commands count
@@ -59,6 +60,9 @@ The hooks can only trust an exit code that belongs to the verification command:
   command's exit code) and not `pnpm test; echo done` or `pnpm test || true`.
 - Background runs (`run_in_background`) aren't recorded; run checks in the foreground.
 - Chaining with `&&` is fine: `cd api && pnpm test`.
+- Runs that only print something (`--help`, `--version`, `--list`, `--dry-run`) don't count.
+- With `verify.required: "all"` in the project config, every configured command needs its own pass;
+  `ledger show` names the ones still missing.
 
 ## Waivers
 
@@ -70,7 +74,8 @@ node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" ledger waive --data-dir "${CLAUDE_PLUG
 ```
 
 Waivers are always shown to the user at the next stop. "No time" or "it's simple" are not
-reasons. A later passing check replaces the waiver.
+reasons. A later passing check replaces the waiver; if the waiver covered a failing
+check, only that check does.
 
 ## Proportional re-verification
 

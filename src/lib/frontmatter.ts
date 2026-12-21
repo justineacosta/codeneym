@@ -24,6 +24,28 @@ function scalar(raw: string): string | boolean | number {
   return v;
 }
 
+/** Split `a, "b, c"` at commas outside quotes. A quote counts only at the start of an item. */
+function splitList(s: string): string[] {
+  const out: string[] = [];
+  let item = "";
+  let quote = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (quote) {
+      item += c;
+      if (c === "\\" && quote === '"') item += s[++i] ?? "";
+      else if (c === quote) quote = "";
+    } else if (c === ",") {
+      out.push(item);
+      item = "";
+    } else {
+      if ((c === '"' || c === "'") && !item.trim()) quote = c;
+      item += c;
+    }
+  }
+  return [...out, item];
+}
+
 export function parseFrontmatter(text: string): Frontmatter {
   const src = text.replace(/^﻿/, "").replace(/\r\n/g, "\n");
   if (!src.startsWith("---\n")) return { data: {}, body: src, errors: [], hasFrontmatter: false };
@@ -81,9 +103,7 @@ export function parseFrontmatter(text: string): Frontmatter {
       continue;
     }
     if (rest.startsWith("[") && rest.endsWith("]")) {
-      data[key] = rest
-        .slice(1, -1)
-        .split(",")
+      data[key] = splitList(rest.slice(1, -1))
         .map((s) => String(scalar(s)))
         .filter((s) => s.length > 0);
     } else data[key] = scalar(rest);

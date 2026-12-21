@@ -41,6 +41,7 @@ writeFileSync(
     version: 1,
     enforcement: { floor: "enforce" },
     verify: { commands: Array(50).fill("x".repeat(200)) },
+    tracks: { minimum: Array(50).fill({ paths: Array(2).fill("y".repeat(200)), track: "standard" }) },
   }),
 );
 writeFileSync(
@@ -92,6 +93,10 @@ const digest = buildDigest(
 );
 const digestTokens = Math.ceil(digest.length / 4);
 if (digestTokens > 600) errors.push(`digest ~${digestTokens} tokens > 600`);
+// The digest cuts itself off at its cap, so the size alone can never fail: look for what must be in it.
+if (digest.endsWith("…")) errors.push("the worst-case digest is cut off");
+for (const part of ["Minimum tracks", "Active run", "- Tracks:"])
+  if (!digest.includes(part)) errors.push(`the worst-case digest lacks "${part}"`);
 
 const summary = `listing ${listing}/2400 chars · agent descriptions ${agentChars} chars · worst-case digest ${digest.length} chars (~${digestTokens} tokens, ~${estimateTokens(digest)} conservative)`;
 if (errors.length) {

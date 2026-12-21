@@ -3,12 +3,26 @@
 
 import { execFileSync } from "node:child_process";
 import { CnError } from "./errors.ts";
-import { git } from "./git.ts";
+import { filteredDiff, rangeDiff } from "./git.ts";
+import { scopeViolations } from "./task.ts";
 
-/** patch-id of the diff base..head (or base..working tree when head is null); null for an empty diff. */
+/** patch-id of the diff base..head (or base..working tree, new files included, when head is null); null when empty. */
 export function patchId(cwd: string, base: string, head: string | null): string | null {
-  const diff = git(cwd, ["diff", "--no-color", "--no-ext-diff", base, ...(head ? [head] : [])]);
-  return patchIdOfDiff(cwd, diff);
+  return patchIdOfDiff(cwd, rangeDiff(cwd, base, head));
+}
+
+/** patch-id of the part of a diff that touches a task's own files; of the whole diff when it declares none. */
+export function taskPatchId(
+  cwd: string,
+  base: string,
+  head: string | null,
+  owned: readonly string[],
+): string | null {
+  if (owned.length === 0) return patchId(cwd, base, head);
+  return patchIdOfDiff(
+    cwd,
+    filteredDiff(cwd, base, head, (f) => scopeViolations([f], owned).length === 0),
+  );
 }
 
 export function patchIdOfDiff(cwd: string, diff: string): string | null {

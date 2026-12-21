@@ -10,9 +10,9 @@ Install: `/plugin install codeneym-guard@codeneym`. It works on its own, without
 
 | Rule | Examples | Decision |
 |---|---|---|
-| Recursive delete of root, home, a parent, the whole project, or a path outside it | `rm -rf /`, `rm -rf ~`, `rm -rf ..`, `rm -rf *` at the repo root, `Remove-Item -Recurse C:\` | **deny** (always) |
+| Recursive delete of root, home, a parent, the whole project, or a path outside it | `rm -rf /`, `rm -rf ~`, `rm -rf ..`, `rm -rf src/../..`, `rm -rf *` at the repo root, `Remove-Item -Recurse C:\` | **deny** (always) |
 | Force-push; force-with-lease or delete on protected branches | `git push --force`, `git push origin +main` | ask |
-| Discarding uncommitted work | `git reset --hard` on a dirty tree, `git restore .`, `git checkout -- .` | ask |
+| Discarding uncommitted work | `git reset --hard` on a dirty tree, `git restore .`, `git checkout .` | ask |
 | Deleting untracked files | `git clean -fdx` | ask |
 | History rewrites | `git filter-branch`, `git filter-repo`, rebasing a protected branch, `git branch -D main` | ask |
 | Remote scripts | `curl … \| sh`, `iwr … \| iex`, `bash <(curl …)` | ask |

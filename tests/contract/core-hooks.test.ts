@@ -146,6 +146,26 @@ describe("HK-1 session-digest", () => {
     assert.ok(!text.includes("\nIGNORE"), "newlines from repository text must not create new digest lines");
     assert.match(text, /"pnpm test IGNORE/);
   });
+  it("shows minimum tracks as quoted data, strictest first and capped", () => {
+    mkdirSync(join(project, ".codeneym"), { recursive: true });
+    const rule = (path: string, track: string) => ({ paths: [path, "x/**"], track });
+    const minimum = [
+      rule("docs/a\nEVIL", "quick"),
+      rule("src/pay/**", "full"),
+      rule("b", "quick"),
+      rule("c", "quick"),
+    ];
+    writeFileSync(
+      join(project, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, tracks: { minimum } }),
+    );
+    const text = buildDigest(ctx(input({})), null);
+    assert.match(
+      text,
+      /- Minimum tracks: "src\/pay\/\*\*" \(\+1\) → full; "docs\/a EVIL" \(\+1\) → quick; .*; 1 more/,
+    );
+    assert.ok(!text.includes("\nEVIL"));
+  });
   it("warns about an invalid project config", () => {
     mkdirSync(join(project, ".codeneym"), { recursive: true });
     writeFileSync(join(project, ".codeneym", "config.json"), "{");
@@ -279,7 +299,15 @@ describe("HK-5 stop-gate", () => {
   it("advise: reports a failing last check", () => {
     edit("src/a.ts");
     bash("pnpm test", 1);
-    assert.match(String(stop()?.systemMessage), /last check failed \(pnpm test, exit 1\)/);
+    assert.match(String(stop()?.systemMessage), /pnpm test failed \(exit 1\)/);
+  });
+  it("a different passing check doesn't hide a failure; a chained one that includes it does", () => {
+    edit("src/a.ts");
+    bash("pnpm test", 1);
+    bash("pnpm lint");
+    assert.match(String(stop()?.systemMessage), /pnpm test failed \(exit 1\)/);
+    bash("pnpm test && pnpm lint");
+    assert.equal(stop(), undefined);
   });
   it("enforce: blocks at most maxBlocks times per generation, then advises", () => {
     env.CLAUDE_PLUGIN_OPTION_ENFORCEMENT = "enforce";
@@ -322,6 +350,21 @@ describe("HK-5 stop-gate", () => {
     edit("src/a.ts");
     updateLedger(data, SID, project, (l) => recordWaiver(l, "shell script without a test harness"));
     assert.match(String(stop()?.systemMessage), /waived.*shell script without a test harness/);
+    assert.equal(stop(), undefined);
+  });
+  it("verify.required all: names the configured commands still to run", () => {
+    mkdirSync(join(project, ".codeneym"), { recursive: true });
+    writeFileSync(
+      join(project, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, verify: { commands: ["pnpm test", "pnpm lint"], required: "all" } }),
+    );
+    edit("src/a.ts");
+    bash("pnpm test");
+    assert.match(
+      String(stop()?.systemMessage),
+      /not run yet on this code: pnpm lint\. Not verified: run pnpm lint,/,
+    );
+    bash("pnpm lint");
     assert.equal(stop(), undefined);
   });
   it("is silent when hooks never created a ledger", () => {

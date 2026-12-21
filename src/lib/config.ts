@@ -113,6 +113,12 @@ export function validateConfig(raw: unknown): ValidationResult {
           cfg.verify.required = raw.verify.required;
         else errors.push(`verify.required must be "any" or "all"`);
       }
+      // Commands are matched one by one inside a line, so a chained entry could never be satisfied.
+      const chained = cfg.verify.commands.filter((x) => /[;&|]/.test(x));
+      if (cfg.verify.required === "all" && chained.length > 0) {
+        errors.push(`verify.required "all": list each command separately (${chained.join(", ")})`);
+        cfg.verify.required = "any";
+      }
     }
   }
   if (raw.enforcement !== undefined) {
@@ -331,6 +337,13 @@ export function stricterDecision(a: GuardDecision, b: GuardDecision): GuardDecis
 /** Effective enforcement: the stricter of the user's option and the project's floor. */
 export function effectiveEnforcement(user: CoreOptions, project: ProjectConfig): Enforcement {
   return stricterEnforcement(user.enforcement, project.enforcement.floor);
+}
+
+/** Commands that must all pass on the current code (`verify.required: "all"`), as evidence names them. */
+export function requiredChecks(project: ProjectConfig): string[] {
+  return project.verify.required === "all"
+    ? project.verify.commands.map((c) => c.trim().replace(/\s+/g, " "))
+    : [];
 }
 
 /** Effective track minimum for a set of changed paths (the strictest matching rule). */

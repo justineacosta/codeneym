@@ -9,6 +9,7 @@ import {
   loadProjectConfig,
   readCoreOptions,
   readGuardOptions,
+  requiredChecks,
   stricterDecision,
   validateConfig,
 } from "../../src/lib/config.ts";
@@ -210,6 +211,39 @@ describe("config", () => {
   });
 });
 
+describe("verify.required", () => {
+  const cfg = (commands: string[], required?: string) =>
+    validateConfig({ version: 1, verify: { commands, required } });
+  it("all lists every configured command, any lists none", () => {
+    assert.deepEqual(requiredChecks(cfg(["pnpm  test", "pnpm lint"], "all").config), [
+      "pnpm test",
+      "pnpm lint",
+    ]);
+    assert.deepEqual(requiredChecks(cfg(["pnpm test"], "any").config), []);
+    assert.deepEqual(requiredChecks(cfg([], "all").config), []);
+  });
+  it("all refuses a chained command, which could never be matched", () => {
+    const v = cfg(["pnpm lint && pnpm test"], "all");
+    assert.match(v.errors.join(), /list each command separately/);
+    assert.equal(v.config.verify.required, "any");
+    assert.equal(cfg(["pnpm lint && pnpm test"], "any").ok, true);
+  });
+  it("evidence names the checks that are missing at this generation", () => {
+    const l = newLedger("s", "/p");
+    const pass = (runner: string) =>
+      recordVerify(l, { cmd: runner, runner, outcome: "pass", exit: 0, agentType: null });
+    const all = ["pnpm test", "pnpm lint"];
+    recordEdit(l, "a.ts", null);
+    pass("pnpm test");
+    assert.deepEqual([evidence(l, all).state, evidence(l, all).missing], ["unverified", ["pnpm lint"]]);
+    pass("pnpm lint");
+    assert.equal(evidence(l, all).state, "verified");
+    recordEdit(l, "a.ts", null);
+    pass("pnpm lint");
+    assert.deepEqual(evidence(l, all).missing, ["pnpm test"]);
+  });
+});
+
 describe("ledger", () => {
   it("tracks verified, failed, waived and unverified states by generation", () => {
     const l = newLedger("s", "/p");
@@ -227,6 +261,47 @@ describe("ledger", () => {
     recordWaiver(l, "no test runner for shell scripts");
     assert.equal(evidence(l).state, "waived");
     recordVerify(l, { cmd: "pnpm test", runner: "pnpm test", outcome: "pass", exit: 0, agentType: null });
+    assert.equal(evidence(l).state, "verified");
+  });
+  it("a failed check stays failed until the same runner passes or the code changes", () => {
+    const l = newLedger("s", "/p");
+    const run = (runner: string, outcome: "pass" | "fail", runners?: string[]) =>
+      recordVerify(l, {
+        cmd: runner,
+        runner,
+        outcome,
+        exit: outcome === "pass" ? 0 : 1,
+        agentType: null,
+        ...(runners ? { runners } : {}),
+      });
+    recordEdit(l, "src/a.ts", null);
+    run("pnpm test", "fail");
+    run("pnpm lint", "pass");
+    assert.equal(evidence(l).state, "failed");
+    assert.equal(evidence(l).lastFail?.runner, "pnpm test");
+    run("pnpm test", "pass");
+    assert.equal(evidence(l).state, "verified");
+    run("pnpm lint", "fail");
+    assert.equal(evidence(l).state, "failed");
+    run("pnpm test", "pass", ["pnpm lint", "pnpm test"]);
+    assert.equal(evidence(l).state, "verified", "a chained pass covers every runner in it");
+    run("pnpm test", "fail");
+    recordEdit(l, "src/a.ts", null);
+    run("pnpm lint", "pass");
+    assert.equal(evidence(l).state, "verified", "new code starts afresh");
+  });
+  it("a waived failure stays shown as waived until that check passes", () => {
+    const l = newLedger("s", "/p");
+    const run = (runner: string, outcome: "pass" | "fail") =>
+      recordVerify(l, { cmd: runner, runner, outcome, exit: 0, agentType: null });
+    recordEdit(l, "src/a.ts", null);
+    run("pnpm test", "fail");
+    recordWaiver(l, "needs hardware we do not have");
+    run("pnpm lint", "pass");
+    assert.equal(evidence(l).state, "waived");
+    run("pnpm test", "fail");
+    assert.equal(evidence(l).state, "failed", "a new failure isn't covered by the old waiver");
+    run("pnpm test", "pass");
     assert.equal(evidence(l).state, "verified");
   });
   it("updateLedger persists atomically and tolerates concurrent writers", async () => {

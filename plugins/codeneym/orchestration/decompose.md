@@ -25,7 +25,8 @@ An approved plan (or the playbook's phases), the codebase layout, the level, the
    verified apart.
 2. **Dependencies:** a task depends on another only if it consumes its output (types, schema, an
    endpoint). Write `Depends on: Task <n>` in the plan.
-3. **Ownership:** every implementer task lists `Files:` it may change. Generated files, lockfiles
+3. **Ownership:** every implementer task lists `Files:` it may change (paths, globs, or a folder,
+   which covers everything in it). Generated files, lockfiles
    and shared config belong to **one** integration task. Two tasks that must edit the same file
    are ordered by a dependency, or merged.
 4. **Owner:** `Owner: implementer` (default), `verifier`, `researcher`, or `main` for work that

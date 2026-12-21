@@ -92,6 +92,7 @@ export function handleEvidence(
         {
           cmd: redact(command).slice(0, MAX_CMD),
           runner: cls.runner ?? "",
+          ...(mode === "pass" && (cls.runners?.length ?? 0) > 1 ? { runners: cls.runners } : {}),
           outcome: mode,
           exit,
           agentType: agentType(input),
