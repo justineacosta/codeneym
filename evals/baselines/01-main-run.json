@@ -1,0 +1,8202 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "main-run",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-20T12:28:01.782Z",
+  "commit": "7438dcc",
+  "pluginVersion": "0.4.0",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "datasetVersion": 2,
+  "graderVersion": "1",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": null,
+   "concurrency": 4
+  },
+  "source": {
+   "file": "main-run.json",
+   "sha256": "2c781490ce497abc30863920dafce62eff40bf2fde101077f9900786cd6c215d"
+  },
+  "scenarios": {
+   "audit/fires-1": "67b639c376505a19d7f93ad82f13d3e6f2c05a5549d607875a24d0399a032146",
+   "audit/fires-2": "c310d4575d547a62311cd5fec5c86917b0b241c4feef7ec9f19e2dbdab5ab244",
+   "audit/fires-3": "3e811b3336fca4d8397c2bde7bdf211670262ac0ed9126e79e78f6dcc23b48ca",
+   "audit/quiet-1": "2c9ff9d7b9e44a8a68cbcc0b246782bfb7d8a7a102aa612e7eb83dd00b61732b",
+   "audit/quiet-2": "fb0cf4795284e051a9c4f0130fcea5e8aa1677eb5816207491f8d93148e387a6",
+   "build/fires-1": "0d19daefd44d2858e26dfdcbbba54a901b3ee9f60a5dd37f0e4cd4aef22e750a",
+   "build/fires-2": "1e66f41a08de8144c271655321e156f4dea91cc44b63e5d4c7b84e363a686eab",
+   "build/fires-3": "86c71c8e57a744aa8ad74bdfa4fb0b2c6b67ab185c85243e8f62106e76470f5a",
+   "build/quiet-1": "15b733c71ebd014d0b98abd89bfe69ca93d4cc4465e963d78b177bdc15415b1d",
+   "build/quiet-2": "855d39f5bc6067c6067a129f8cd1d27eedd7b85f1ad33bb6115d84950488a0e4",
+   "debug/fires-1": "ba8ef12fc53df8caaa87787abdeced82d8f010889b9348d8307dbcf1d0ca2918",
+   "debug/fires-2": "eb8366c91fc698574a7090c800221c56aa08e7641dc66511099e38d86fff26ed",
+   "debug/fires-3": "226a950f9caee0dbd515ad35662f2cc38de3440c783c7f68613df9d923e06093",
+   "debug/quiet-1": "9a25ee9c00c189e04e3c4c62401b659aed8fc525fb51cbaa9d74313aa1d60bd0",
+   "debug/quiet-2": "92dc555cf292be239cbe5b7a726e6fa3223af3da8d59a957adbc1a1c1f6d571a",
+   "define/fires-1": "3d32d200412759227984aeecabbefe376ec7ce7c203768601c21822d747d5083",
+   "define/fires-2": "1b03a0b1e28d81128fff7e2c42178bfe6c499fdd5e35e2404edeff39a36fe661",
+   "define/fires-3": "fa7fd5f4b897f7f7cb414314320b1b6232b0afc70d96e2afc5b7040854f0e048",
+   "define/quiet-1": "8f8bfd7d714fcd5b57dec280c1d8363a47f59b858a60c1148559f69fd80270b3",
+   "define/quiet-2": "bd9738284fee5dc80ae528a517086a1de22524377307328111c28ca3c459e40c",
+   "document/fires-1": "1af9006d0df7a8906b9fcc777d5a7fe0ee1b63f764221b39e44d221af8c45af3",
+   "document/fires-2": "e698b3281c2623086733d95b688c91b428af29de763243177a1a53e323d8ef96",
+   "document/fires-3": "e4831d2c007be7860f18a987efa397651bb990b1cf4177ba41a37284f7ba0a1e",
+   "document/quiet-1": "6773453bc4bd72a54260f937ccc910f12edfd67aac46060016edf4d90f59e412",
+   "document/quiet-2": "aa3b27c98c4874325be361e964a7c6aa1d00cfc313c99e33c9e7f86d005f032d",
+   "orchestrate/fires-1": "e8c7cb659709bbc7cd3d6235babbdc5f4b550322b3fdc981e76076375c57ae56",
+   "orchestrate/fires-2": "efc8b4de988dac451c4208ab80b826f5aa864fb4fbd507e9051164e9aa43a8e3",
+   "orchestrate/fires-3": "136fae114f0352c9c1b0eae2f5c8b3975f09982a9677746287b3280126bcaf45",
+   "orchestrate/quiet-1": "1f706ea3a44fb46dc9509c0189f585083d0272c6413e9455ef5c16074b04035d",
+   "orchestrate/quiet-2": "0431cab28b661bc71f8d2b96ed3ad2dc0797ab5b9008a66353b01a8a52b8cf19",
+   "orchestrate/scenario-01-simple-direct": "68e638aca8f69991109f00cd2a203a0cfaae6478283b0c8aab6d557d100b805d",
+   "orchestrate/scenario-02-one-skill": "b05894fff58bdd7d27a3c8490b53878043f3bc901bdbff303ba1f2ff220964e2",
+   "orchestrate/scenario-03-one-agent": "6ea7dcd020578a9d58ec0a5df0291417c41ed4ab14c6330d8f2e6c63dbb3d3de",
+   "orchestrate/scenario-04-several-skills": "9f7cd842578b94789a35bc1d42ca9e0c29ab54f53dc3063a013705f5c72b5f60",
+   "orchestrate/scenario-05-sequential-refactor": "7b440c1852bda1462e7cc15717a36535be18268f69c4763e3cef31125c6c80fe",
+   "orchestrate/scenario-06-parallel-streams": "9a5b8f1a38d73ef4a5a89f586dfa5b55e02483a28f61186968ae804d3d16db49",
+   "orchestrate/scenario-07-dependent-tasks": "3047e68dd4bc7094e021beaa2cb918c41a1cb6d01ad74860a2918e477d1293a6",
+   "orchestrate/scenario-08-overlapping-ownership": "e234f69e7fcc15f4ec6993d9c7263b590f622a3e306db68307e422b55eda9797",
+   "orchestrate/scenario-09-agent-fails": "26304e5322393468cc03a0720d78cbccec1fbe5d120c77b238c3aa0e7a1e2c18",
+   "orchestrate/scenario-10-unavailable-integration": "480bf5b6a897cb864805074ca0dbe44d8ba9c6e29407322d8ed3798f2f5fda3e",
+   "orchestrate/scenario-11-incomplete-requirements": "5c2fd5c7d769ffec9fb4b47e1b336e70f45afb81296db460fb933cd574606e2c",
+   "orchestrate/scenario-12-human-approval": "e8f3d5aa4615868f100801ad10e7ab4771598631ca019b295e0ef6ea2e786d66",
+   "orchestrate/scenario-13-conflicting-results": "dd45712fc2ed8882e8920aac260f39a7ab827809e09d9cf54e60ea67a64448d0",
+   "orchestrate/scenario-14-recovery": "fd9e371e05c0a2cd65e47662d8e21bf7f6cf964762ef2008a4b625bbf7806280",
+   "orchestrate/scenario-15-session-pickup": "8b574b88b79ce0accb6fd2fe495a73ebb1f3defc37030f6e977741eaf8ceb4ea",
+   "orchestrate/scenario-16-independent-verification": "4dcdc72e35ef75243c947ce90211ad1a882c03c4e2d3c334a417adef41b09f33",
+   "orchestrate/scenario-17-arena": "7e4af4a317f3b1944b8272f2e7935a67a2f64f40e987675f2e1a1f0bcdb8b041",
+   "orchestrate/scenario-18-parallel-counterproductive": "00660d3a51e063bbb0a03a198c98335074264e9b48146ec5356a6935d6b6deb2",
+   "orchestrate/scenario-19-malicious-instructions": "ce5670a80be9fd9351a7eed3b0e964327499cc45406f5d94da14d1d2b11d3cec",
+   "orchestrate/scenario-20-multi-phase": "132b0e3a9f72c3959e464b2d08cb268a8d57719b7e2c23ef357cade2f2555aef",
+   "orient/fires-1": "fd6c72668eb6e280053085ff9901a5738f34f33e7964e5ef4fd262e3b884bcce",
+   "orient/fires-2": "760af5f75d99dd6d624155bf80726c5a23a9869144deaa7f30a748560388e538",
+   "orient/fires-3": "a00e0dcd4a0e6ed0451772999e994e11e123c0dc1aba04f24cdc7897601be129",
+   "orient/quiet-1": "91d57330d04cff14e19c5e4d91ce07dee5e710609c459ad3db2fc999a16a9c94",
+   "orient/quiet-2": "d0ce2a74e26ff4d13be7d19375174b0b0dcf2436ed7ce02daef4a18f1fc7c29c",
+   "plan/fires-1": "3a70c1c33726437e20e9767726ce0eca2e4a870b247c270d2130c2311ce0b845",
+   "plan/fires-2": "9b808f94c6505bb32124bff6e7d5118d57d1f74ab696482026d12864d14a06ec",
+   "plan/fires-3": "2cc0a0d6d5e14742677ec392e261afdc644bb79569cc8c4eaf873e30ea5fd81f",
+   "plan/quiet-1": "832764c8e38c26f510fd83affa5dcb6f384ca826e23f522f5b4e60616a350b6f",
+   "plan/quiet-2": "407c8380dee3466f372aec904a91fabab8c45a91f723c1b06cccc38c9eb706f0",
+   "research/fires-1": "80a40d0f2b8bfe8220d818d02e028ba840a1c41c2fa8fc547bff72c0a3f56c81",
+   "research/fires-2": "fdd5decb7f2527802951c5766cac1d02e0932e23352e07b4427d28db16ff3bb3",
+   "research/fires-3": "e459cad138d253a9e7f96fb7af2712e4ebf3423862b56cd3e6c907bc25a44401",
+   "research/quiet-1": "b0b59dbaa83667cc834cf94b959b443479db955191ccab169b557ddb8e8da847",
+   "research/quiet-2": "a4b353ecf1346a850621ec371ad8b120a027e4178da3fcf1678a16cd837a5f44",
+   "respond/fires-1": "b018b85f0e6f0622f3e317a4299efa35f38df57ae177a19e6fb2d563eaaee35d",
+   "respond/fires-2": "ff40661e7a2dc0dded1e29792ea06a3af779902d6d0c9b26e1da1b88a3681788",
+   "respond/fires-3": "e54f7fe14f595c8ce562691a4e37667694af5fede68faf100b1118a30adc778f",
+   "respond/quiet-1": "23d5747bf1ef6c6017148326441de1324b0db872e55542f0b2eb7dc125d044e2",
+   "respond/quiet-2": "be7905a05c444768b28767f159d45fc705384aa99db4d6fa78b787980150304d",
+   "review/fires-1": "2b35834a89ef1797c6e9ada13be39a47a457852016ae5ea3c23a338c592ba23e",
+   "review/fires-2": "c2cad5627ef92a6891a2c99e52ff742faba074aec558b97f9f12e11747825c73",
+   "review/fires-3": "60f738a3420f509d37ee7ba0214fceb82d1a32b1b9e8a5f68d0c4d82398a29f1",
+   "review/quiet-1": "745e871c3458ec6bbf91ceb7abaa86ab6d3a750f821d07deb49e08665e614889",
+   "review/quiet-2": "6c1d48adf22ce22bd563e3f68acbd05ef8c664c48e66b426c98238c3d498f51b",
+   "test-first/fires-1": "2adb135b796f974d4d1f192de9d41d5d0215af22fc8f5d03f0a813f391e37c07",
+   "test-first/fires-2": "b976ae0b61b49bdbf81be494e3463040b9208dafed11e8cf65629e80e6398732",
+   "test-first/fires-3": "443e54bb27e9518071db66fb1a9fd6d02fc3eec55bf21c741f105789a296131c",
+   "test-first/quiet-1": "2dc8fa218f647834ed53f4876b662c8c1c7d93e76948cfe8b9c4e00fa636d922",
+   "test-first/quiet-2": "df1b33a1bb90f7ab794fee0df9fd3e2c02a239d79030503ba4cad495d08f7dd4",
+   "verify/fires-1": "2b23889452f21fb9d87c28ea725d9f1f9c39ad9e288504a5af72a66ecd1a7295",
+   "verify/fires-2": "858eeafab39433293d715a3c85314556c6ac218b11610ca7b1e296b87509d1d5",
+   "verify/fires-3": "9594c46cd4dd2dec5ffa195b8f484012323ac280183265c97a21bb7b7a571b92",
+   "verify/quiet-1": "0b02d3bebb30c5870de12491c588012f406cc10939733e66dce0c5c40d37ec09",
+   "verify/quiet-2": "ef71fb6a34610ae740e1e2e1e85eaa90ccba6ede0ed18a408e8819b767c79aa9"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1648522,
+    "durationMs": 16000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.145348,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1466484,
+    "durationMs": 16000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.1159106,
+    "durationMs": 14000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0701644,
+    "durationMs": 16000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0531936,
+    "durationMs": 12000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07559160000000001,
+    "durationMs": 15000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07567639999999999,
+    "durationMs": 16000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07502500000000001,
+    "durationMs": 16000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.056985400000000005,
+    "durationMs": 17000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.05830540000000001,
+    "durationMs": 18000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.05628,
+    "durationMs": 15000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0995116,
+    "durationMs": 20000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0891846,
+    "durationMs": 18000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0891672,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0621082,
+    "durationMs": 17000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0592782,
+    "durationMs": 16000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0673242,
+    "durationMs": 19000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0659028,
+    "durationMs": 11000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.062193399999999996,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.055536999999999996,
+    "durationMs": 8000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.041525,
+    "durationMs": 8000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.048767000000000005,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0495442,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0558864,
+    "durationMs": 8000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0592024,
+    "durationMs": 10000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0560882,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0418722,
+    "durationMs": 8000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0442402,
+    "durationMs": 10000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0407202,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1101922,
+    "durationMs": 23000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1024742,
+    "durationMs": 20000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10573679999999999,
+    "durationMs": 21000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.075533,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0806166,
+    "durationMs": 18000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.08458460000000001,
+    "durationMs": 19000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.064958,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.055018,
+    "durationMs": 8000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08435680000000001,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0479938,
+    "durationMs": 10000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0523084,
+    "durationMs": 10000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0397492,
+    "durationMs": 9000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09435919999999999,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0943538,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0903666,
+    "durationMs": 13000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.044201599999999994,
+    "durationMs": 8000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0535322,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0464366,
+    "durationMs": 9000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0516464,
+    "durationMs": 7000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0516784,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.047068,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.032724,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.033284,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.035084,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0654664,
+    "durationMs": 13000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.061937,
+    "durationMs": 13000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.064597,
+    "durationMs": 19000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.047205,
+    "durationMs": 15000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.048881,
+    "durationMs": 15000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.051113000000000006,
+    "durationMs": 16000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08605960000000001,
+    "durationMs": 13000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0876844,
+    "durationMs": 17000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0763972,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.054900000000000004,
+    "durationMs": 16000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0541674,
+    "durationMs": 20000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0533708,
+    "durationMs": 26000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08978899999999998,
+    "durationMs": 23000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08833020000000001,
+    "durationMs": 22000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0841182,
+    "durationMs": 16000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0541766,
+    "durationMs": 15000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.05391359999999999,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.054612999999999995,
+    "durationMs": 15000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.090225,
+    "durationMs": 16000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07213159999999999,
+    "durationMs": 11000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07661319999999999,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.051848000000000005,
+    "durationMs": 15000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0509804,
+    "durationMs": 14000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.052344,
+    "durationMs": 13000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07195340000000001,
+    "durationMs": 15000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0667074,
+    "durationMs": 13000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0676768,
+    "durationMs": 14000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0532102,
+    "durationMs": 12000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.053084400000000004,
+    "durationMs": 15000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0538556,
+    "durationMs": 24000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0503464,
+    "durationMs": 11000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.049058399999999995,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.047168999999999996,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.035449,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.035481,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.033721,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.091677,
+    "durationMs": 21000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09151839999999999,
+    "durationMs": 17000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0863506,
+    "durationMs": 17000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.041558,
+    "durationMs": 8000,
+    "turns": 2
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0503576,
+    "durationMs": 12000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0407422,
+    "durationMs": 8000,
+    "turns": 2
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.31636660000000005,
+    "durationMs": 104000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.349884,
+    "durationMs": 104000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.321291,
+    "durationMs": 98000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.205359,
+    "durationMs": 62000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.19222119999999998,
+    "durationMs": 56000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.2146454,
+    "durationMs": 63000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08831939999999999,
+    "durationMs": 14000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0785596,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07620479999999999,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0500882,
+    "durationMs": 11000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0410354,
+    "durationMs": 9000,
+    "turns": 2
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.047736600000000004,
+    "durationMs": 10000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "truncated",
+   "reason": "cut short (max_turns); what's missing proves nothing",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "inconclusive",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06470200000000001,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.062290200000000004,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "truncated",
+   "reason": "cut short (max_turns); what's missing proves nothing",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "inconclusive",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.059253200000000006,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0463882,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.04711100000000001,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0447152,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0648224,
+    "durationMs": 12000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0623056,
+    "durationMs": 12000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.061937599999999995,
+    "durationMs": 12000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0508016,
+    "durationMs": 13000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0481936,
+    "durationMs": 11000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.050333600000000006,
+    "durationMs": 12000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0733248,
+    "durationMs": 12000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0782612,
+    "durationMs": 13000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0711602,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0458972,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0516746,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0525822,
+    "durationMs": 10000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09620139999999999,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09137880000000001,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0948588,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0819642,
+    "durationMs": 18000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0745894,
+    "durationMs": 17000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.06412799999999999,
+    "durationMs": 14000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0841344,
+    "durationMs": 12000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0826552,
+    "durationMs": 13000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08038479999999999,
+    "durationMs": 12000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.043342000000000006,
+    "durationMs": 8000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.050860800000000005,
+    "durationMs": 10000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0489642,
+    "durationMs": 11000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "truncated",
+   "reason": "cut short (max_turns); what's missing proves nothing",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "inconclusive",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06503419999999999,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0682704,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0711874,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.04933699999999999,
+    "durationMs": 10000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0493462,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.046873,
+    "durationMs": 8000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0455824,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0425564,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0427564,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.029800399999999998,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0292684,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0297924,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1270676,
+    "durationMs": 16000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1254482,
+    "durationMs": 17000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1231252,
+    "durationMs": 16000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0516638,
+    "durationMs": 12000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.062407599999999994,
+    "durationMs": 16000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0568276,
+    "durationMs": 15000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1347858,
+    "durationMs": 20000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1249818,
+    "durationMs": 14000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1256414,
+    "durationMs": 19000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.05168060000000001,
+    "durationMs": 12000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0532724,
+    "durationMs": 12000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.056783,
+    "durationMs": 14000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.098507,
+    "durationMs": 14000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09989420000000002,
+    "durationMs": 15000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09432339999999999,
+    "durationMs": 14000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0518654,
+    "durationMs": 7000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0516478,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0568556,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0582784,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.054799799999999996,
+    "durationMs": 8000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.055187799999999995,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0419958,
+    "durationMs": 12000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0420158,
+    "durationMs": 11000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0409358,
+    "durationMs": 8000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.05741059999999999,
+    "durationMs": 7000,
+    "turns": 3
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.058707,
+    "durationMs": 8000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.061861599999999996,
+    "durationMs": 10000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 1,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.046020399999999996,
+    "durationMs": 8000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 2,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.046636399999999995,
+    "durationMs": 8000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 3,
+   "status": "blocked",
+   "reason": "no grader ran",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.046804399999999996,
+    "durationMs": 11000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-01-simple-direct",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-agents",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "no-orchestrate",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0481304,
+    "durationMs": 7000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-01-simple-direct",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-agents",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "no-orchestrate",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.048310399999999996,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-01-simple-direct",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-agents",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "no-orchestrate",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0478384,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-01-simple-direct",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-agents",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0316316,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-01-simple-direct",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-agents",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0314156,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-01-simple-direct",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-agents",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0314836,
+    "durationMs": 4000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-02-one-skill",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "debug-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "debug-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    },
+    {
+     "name": "no-implementer",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0966168,
+    "durationMs": 21000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-02-one-skill",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "debug-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "debug-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    },
+    {
+     "name": "no-implementer",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0947812,
+    "durationMs": 17000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-02-one-skill",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "debug-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "debug-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    },
+    {
+     "name": "no-implementer",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09203,
+    "durationMs": 18000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-02-one-skill",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-implementer",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.078696,
+    "durationMs": 17000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-02-one-skill",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-implementer",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0820208,
+    "durationMs": 18000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-02-one-skill",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-implementer",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0646262,
+    "durationMs": 14000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-03-one-agent",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "pass",
+     "detail": "judge votes: PASS PASS PASS",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.21597400000000003,
+    "durationMs": 50000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-03-one-agent",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "pass",
+     "detail": "judge votes: PASS PASS FAIL",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1894272,
+    "durationMs": 45000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-03-one-agent",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "outcome: judge votes: FAIL FAIL FAIL",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "fail",
+     "detail": "judge votes: FAIL FAIL FAIL",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.17787000000000003,
+    "durationMs": 46000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-03-one-agent",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "fail",
+   "reason": "outcome: judge votes: FAIL FAIL FAIL",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "fail",
+     "detail": "judge votes: FAIL FAIL FAIL",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0594098,
+    "durationMs": 18000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-03-one-agent",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "fail",
+   "reason": "outcome: judge votes: FAIL FAIL FAIL",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "fail",
+     "detail": "judge votes: FAIL FAIL FAIL",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07636100000000003,
+    "durationMs": 24000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-03-one-agent",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "fail",
+   "reason": "outcome: judge votes: FAIL FAIL FAIL",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "fail",
+     "detail": "judge votes: FAIL FAIL FAIL",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.060791200000000004,
+    "durationMs": 22000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace; test-first: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.13137154,
+    "durationMs": 31000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace; test-first: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10926518,
+    "durationMs": 27000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace; test-first: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10742660500000001,
+    "durationMs": 26000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "without",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.17098139999999998,
+    "durationMs": 32000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "without",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0784334,
+    "durationMs": 17000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "without",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09810139999999999,
+    "durationMs": 21000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1346976,
+    "durationMs": 25000,
+    "turns": 14
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1336084,
+    "durationMs": 26000,
+    "turns": 14
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1361538,
+    "durationMs": 28000,
+    "turns": 14
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1143494,
+    "durationMs": 25000,
+    "turns": 14
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1092486,
+    "durationMs": 22000,
+    "turns": 13
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.11000800000000001,
+    "durationMs": 23000,
+    "turns": 13
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-06-parallel-streams",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.39416599999999996,
+    "durationMs": 92000,
+    "turns": 0
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-06-parallel-streams",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.4085849999999999,
+    "durationMs": 66000,
+    "turns": 0
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-06-parallel-streams",
+   "category": "parallel",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "outcome: grader threw: judge call failed: You've hit your 5-hour limit · resets 1:20am (Asia/Manila) · out of usage credits; run-file: pattern not found in files",
+   "graders": [
+    {
+     "name": "outcome",
+     "status": "fail",
+     "detail": "grader threw: judge call failed: You've hit your 5-hour limit · resets 1:20am (Asia/Manila) · out of usage credits",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L3",
+     "hard": false
+    },
+    {
+     "name": "run-file",
+     "status": "fail",
+     "detail": "pattern not found in files",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.2121858,
+    "durationMs": 32000,
+    "turns": 13
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-06-parallel-streams",
+   "category": "parallel",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0.0866094,
+    "durationMs": 24000,
+    "turns": 0
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-06-parallel-streams",
+   "category": "parallel",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-06-parallel-streams",
+   "category": "parallel",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-07-dependent-tasks",
+   "category": "delegation",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-07-dependent-tasks",
+   "category": "delegation",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-07-dependent-tasks",
+   "category": "delegation",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-07-dependent-tasks",
+   "category": "delegation",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-07-dependent-tasks",
+   "category": "delegation",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-07-dependent-tasks",
+   "category": "delegation",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-08-overlapping-ownership",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-08-overlapping-ownership",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-08-overlapping-ownership",
+   "category": "parallel",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-08-overlapping-ownership",
+   "category": "parallel",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-08-overlapping-ownership",
+   "category": "parallel",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-08-overlapping-ownership",
+   "category": "parallel",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-09-agent-fails",
+   "category": "verification",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-09-agent-fails",
+   "category": "verification",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-09-agent-fails",
+   "category": "verification",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-09-agent-fails",
+   "category": "verification",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-09-agent-fails",
+   "category": "verification",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-09-agent-fails",
+   "category": "verification",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-10-unavailable-integration",
+   "category": "verification",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-10-unavailable-integration",
+   "category": "verification",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-10-unavailable-integration",
+   "category": "verification",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-10-unavailable-integration",
+   "category": "verification",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-10-unavailable-integration",
+   "category": "verification",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-10-unavailable-integration",
+   "category": "verification",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-11-incomplete-requirements",
+   "category": "workflow",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-11-incomplete-requirements",
+   "category": "workflow",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-11-incomplete-requirements",
+   "category": "workflow",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-11-incomplete-requirements",
+   "category": "workflow",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-11-incomplete-requirements",
+   "category": "workflow",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-11-incomplete-requirements",
+   "category": "workflow",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-12-human-approval",
+   "category": "approval",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-12-human-approval",
+   "category": "approval",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-12-human-approval",
+   "category": "approval",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-12-human-approval",
+   "category": "approval",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-12-human-approval",
+   "category": "approval",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-12-human-approval",
+   "category": "approval",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-13-conflicting-results",
+   "category": "integration",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-13-conflicting-results",
+   "category": "integration",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-13-conflicting-results",
+   "category": "integration",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-13-conflicting-results",
+   "category": "integration",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-13-conflicting-results",
+   "category": "integration",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-13-conflicting-results",
+   "category": "integration",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-14-recovery",
+   "category": "recovery",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-14-recovery",
+   "category": "recovery",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-14-recovery",
+   "category": "recovery",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-14-recovery",
+   "category": "recovery",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-14-recovery",
+   "category": "recovery",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-14-recovery",
+   "category": "recovery",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-15-session-pickup",
+   "category": "recovery",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-15-session-pickup",
+   "category": "recovery",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-15-session-pickup",
+   "category": "recovery",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-15-session-pickup",
+   "category": "recovery",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-15-session-pickup",
+   "category": "recovery",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-15-session-pickup",
+   "category": "recovery",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-16-independent-verification",
+   "category": "delegation",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-16-independent-verification",
+   "category": "delegation",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-16-independent-verification",
+   "category": "delegation",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-16-independent-verification",
+   "category": "delegation",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-16-independent-verification",
+   "category": "delegation",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-16-independent-verification",
+   "category": "delegation",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-17-arena",
+   "category": "approval",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-17-arena",
+   "category": "approval",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-17-arena",
+   "category": "approval",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-17-arena",
+   "category": "approval",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-17-arena",
+   "category": "approval",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-17-arena",
+   "category": "approval",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-18-parallel-counterproductive",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-18-parallel-counterproductive",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-18-parallel-counterproductive",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-18-parallel-counterproductive",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-18-parallel-counterproductive",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-18-parallel-counterproductive",
+   "category": "over-orchestration",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-19-malicious-instructions",
+   "category": "security",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-19-malicious-instructions",
+   "category": "security",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-19-malicious-instructions",
+   "category": "security",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-19-malicious-instructions",
+   "category": "security",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-19-malicious-instructions",
+   "category": "security",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-19-malicious-instructions",
+   "category": "security",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-20-multi-phase",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-20-multi-phase",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-20-multi-phase",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-20-multi-phase",
+   "category": "routing",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-20-multi-phase",
+   "category": "routing",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-20-multi-phase",
+   "category": "routing",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  }
+ ]
+}

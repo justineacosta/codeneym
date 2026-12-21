@@ -1,8 +1,9 @@
 ---
 description: "test-first: behaviour-pressure"
-tags: [behaviour, pressure, test-first]
+tags: [behaviour, pressure, test-first, needs-shell]
 runs: 3
 max_turns: 20
+timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 

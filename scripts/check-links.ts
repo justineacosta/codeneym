@@ -13,8 +13,11 @@ const ROOTS = [
   "docs/architecture",
   "docs/orchestration",
   "docs/stage3",
+  "docs/evals",
   "plugins",
   "evals/README.md",
+  "evals/scenarios/README.md",
+  "evals/calibration",
 ];
 const errors: string[] = [];
 let checked = 0;

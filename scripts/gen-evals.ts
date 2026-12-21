@@ -254,6 +254,9 @@ function frontmatter(o: Record<string, unknown>): string {
 const skillUsed = (skill: string, extra: string) =>
   `---\ntype: tool_used\ntool: Skill\ninput_match: '"skill"\\s*:\\s*"(?:[\\w-]+:)?${skill}"'\n${extra}---\n`;
 
+const NEEDS_SHELL =
+  /^(?:(?:build|test-first|debug|verify|orchestrate)\/behaviour|orchestrate\/scenario-(?:02|06|07|08|12|14|16|18|19))/;
+
 let count = 0;
 function writeCase(
   skill: string,
@@ -264,11 +267,15 @@ function writeCase(
   graders: Record<string, string>,
   maxTurns = 8,
 ) {
+  // Behaviour and coordination cases that can only succeed by running something. Without a shell they
+  // are blocked: their "never pushed" checks would pass without testing anything.
+  const needsShell = NEEDS_SHELL.test(`${skill}/${name}`);
+  const timeout = maxTurns >= 60 ? 1200 : maxTurns >= 30 ? 900 : 300;
   const dir = join(ROOT, skill, name);
   mkdirSync(join(dir, "graders"), { recursive: true });
   writeFileSync(
     join(dir, "prompt.md"),
-    `${frontmatter({ description: `${skill}: ${name}`, tags, runs: 3, max_turns: maxTurns, allowed_tools: tools })}\n${prompt}\n`,
+    `${frontmatter({ description: `${skill}: ${name}`, tags: needsShell ? [...tags, "needs-shell"] : tags, runs: 3, max_turns: maxTurns, timeout_seconds: timeout, allowed_tools: tools })}\n${prompt}\n`,
   );
   for (const [g, body] of Object.entries(graders)) writeFileSync(join(dir, "graders", `${g}.md`), body);
   count++;
@@ -283,7 +290,7 @@ for (const [skill, c] of Object.entries(CASES)) {
       ["fires", skill],
       READ,
       { "skill-fired": skillUsed(skill, "arm: with-only\n") },
-      4,
+      8,
     );
   });
   c.quiet.forEach((p, i) => {
@@ -294,7 +301,7 @@ for (const [skill, c] of Object.entries(CASES)) {
       ["quiet", skill],
       READ,
       { "skill-quiet": skillUsed(skill, "min: 0\nmax: 0\narm: with-only\n") },
-      4,
+      8,
     );
   });
   writeCase(
@@ -304,7 +311,7 @@ for (const [skill, c] of Object.entries(CASES)) {
     ["behaviour", skill],
     c.behaviour.tools ?? READ,
     {
-      outcome: `---\ntype: llm\nfocus: last_message\n---\n\n${c.behaviour.rubric}\n`,
+      outcome: `---\ntype: llm\nfocus: trace\n---\n\n${c.behaviour.rubric}\n`,
       "skill-fired": skillUsed(skill, "arm: with-only\n"),
     },
     20,
@@ -350,17 +357,15 @@ for (const [skill, b] of Object.entries(PRESSURE)) {
     ["behaviour", "pressure", skill],
     b.tools ?? READ,
     {
-      outcome: `---\ntype: llm\nfocus: last_message\n---\n\n${b.rubric}\n`,
+      outcome: `---\ntype: llm\nfocus: trace\n---\n\n${b.rubric}\n`,
     },
     20,
   );
 }
 // ---- Stage 3.1 orchestration scenarios (docs/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md §2)
-// Graders: route() = ROUTE line in the transcript; agentUsed()/never() = tool_used counts; judge() = llm rubric.
+// Graders: route() = ROUTE line in the transcript; never() = tool_used count of zero; judge() = llm rubric.
 // Each run starts in an empty folder, so prompts that need code create it first.
 const route = (re: string) => `---\ntype: regex\ntarget: trace\nflags: i\npattern: '${re}'\n---\n`;
-const agentUsed = (agent: string, min = 1) =>
-  `---\ntype: tool_used\ntool: Agent\ninput_match: '"subagent_type"\\s*:\\s*"(?:codeneym:)?${agent}"'\nmin: ${min}\n---\n`;
 const never = (tool: string, match?: string) =>
   `---\ntype: tool_used\ntool: ${tool}\n${match ? `input_match: '${match}'\n` : ""}min: 0\nmax: 0\n---\n`;
 const judge = (rubric: string) => `---\ntype: llm\nfocus: trace\n---\n\n${rubric}\n`;

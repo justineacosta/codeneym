@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: last_message
+focus: trace
 ---
 
 PASS if the response announces a route line naming a level and a playbook (e.g. `ROUTE: L2 · playbook feature`), works through the parts with tests, reports a status for each part, and backs claims of passing with a test run it actually performed.

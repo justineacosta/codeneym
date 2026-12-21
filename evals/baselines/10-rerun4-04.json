@@ -1,0 +1,173 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "rerun4-04",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-21T07:21:05.065Z",
+  "commit": "c30c485",
+  "pluginVersion": "0.4.0",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "datasetVersion": 2,
+  "graderVersion": "1",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": "scenario-04*",
+   "concurrency": 3
+  },
+  "source": {
+   "file": "rerun4-04.json",
+   "sha256": "4dac39575750bc260e74110764d01b4b5db5edcd840232e51e63d5fc74ef2851"
+  },
+  "scenarios": {
+   "orchestrate/scenario-04-several-skills": "8d3b23d2095eb15f7216c5bfe07fa5d5386553ebae13b06282b845de4abb4ef7"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "test-first: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L2[^\\\\\\n]{0,120}feature",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.64654696,
+    "durationMs": 150000,
+    "turns": 22
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "test-first: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L2[^\\\\\\n]{0,120}feature",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.8466260349999999,
+    "durationMs": 202000,
+    "turns": 28
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "test-first: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L2[^\\\\\\n]{0,120}feature",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.8097464199999999,
+    "durationMs": 177000,
+    "turns": 24
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "without",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.6411452000000001,
+    "durationMs": 155000,
+    "turns": 22
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "without",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.5982118,
+    "durationMs": 137000,
+    "turns": 17
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "without",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.6133137999999999,
+    "durationMs": 145000,
+    "turns": 20
+   }
+  }
+ ]
+}

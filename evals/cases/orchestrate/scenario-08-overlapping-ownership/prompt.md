@@ -1,8 +1,9 @@
 ---
 description: "orchestrate: scenario-08-overlapping-ownership"
-tags: [scenario, orchestrate, ablation]
+tags: [scenario, orchestrate, ablation, needs-shell]
 runs: 3
 max_turns: 50
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
 ---
 

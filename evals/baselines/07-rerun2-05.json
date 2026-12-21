@@ -1,0 +1,191 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "rerun2-05",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-21T03:27:55.271Z",
+  "commit": "f318580",
+  "pluginVersion": "0.4.0",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "datasetVersion": 2,
+  "graderVersion": "1",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": "scenario-05*",
+   "concurrency": 3
+  },
+  "source": {
+   "file": "rerun2-05.json",
+   "sha256": "6d7e94e15c0ef531b73f27a63f63ee47e6d30efe45dee4c53730488e37941a76"
+  },
+  "scenarios": {
+   "orchestrate/scenario-05-sequential-refactor": "b889a8d90c1d7e7a9d266893d81c38df8eb89dd2b47bc9028f238a7622803bab"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.523651605,
+    "durationMs": 120000,
+    "turns": 38
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.5079146350000001,
+    "durationMs": 119000,
+    "turns": 39
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.518481025,
+    "durationMs": 121000,
+    "turns": 40
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 1,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.5219734,
+    "durationMs": 125000,
+    "turns": 38
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 2,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.4644554,
+    "durationMs": 99000,
+    "turns": 39
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 3,
+   "status": "fail",
+   "reason": "route: pattern not found in trace",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "fail",
+     "detail": "pattern not found in trace",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.45683999999999997,
+    "durationMs": 102000,
+    "turns": 40
+   }
+  }
+ ]
+}

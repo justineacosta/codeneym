@@ -1,8 +1,9 @@
 ---
 description: "orchestrate: scenario-02-one-skill"
-tags: [scenario, orchestrate]
+tags: [scenario, orchestrate, needs-shell]
 runs: 3
 max_turns: 20
+timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
 ---
 

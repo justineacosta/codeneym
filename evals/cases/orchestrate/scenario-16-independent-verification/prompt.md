@@ -1,8 +1,9 @@
 ---
 description: "orchestrate: scenario-16-independent-verification"
-tags: [scenario, orchestrate]
+tags: [scenario, orchestrate, needs-shell]
 runs: 3
 max_turns: 40
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
 ---
 

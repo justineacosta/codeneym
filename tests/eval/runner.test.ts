@@ -1,0 +1,109 @@
+// Runner and command-line tests with a stand-in for `claude`: no model calls.
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, describe, it } from "node:test";
+import { SCENARIOS } from "../../scripts/eval/dataset.ts";
+import { claudeArgs, type RunOptions, runScenarios } from "../../scripts/eval/runner.ts";
+
+const typo = SCENARIOS.find((s) => s.id === "WS-03")!;
+const exec = [process.execPath, resolve("tests/eval/fake-claude.mjs")];
+const opts = (o: Partial<RunOptions> = {}): RunOptions => ({
+  arms: ["with"],
+  runs: 1,
+  jobs: 2,
+  maxCostUsd: 10,
+  outDir: join(mkdtempSync(join(tmpdir(), "cn-run-")), "out"),
+  exec,
+  ...o,
+});
+const mode = (m: string) => {
+  process.env.CODENEYM_FAKE_MODE = m;
+};
+afterEach(() => mode("good"));
+
+describe("workspace runner", () => {
+  it("runs a scenario in isolation, grades the files and keeps the trace", async () => {
+    const o = opts({ arms: ["with", "without"] });
+    const r = await runScenarios([typo], o);
+    assert.deepEqual(
+      r.runs.map((x) => [x.arm, x.status]),
+      [
+        ["with", "pass"],
+        ["without", "pass"],
+      ],
+    );
+    assert.ok(existsSync(join(o.outDir, "traces", "WS-03.with.1.jsonl")));
+    assert.equal(readFileSync(join(o.outDir, "runs.jsonl"), "utf8").trim().split("\n").length, 2);
+    assert.equal(r.runs[0]!.metrics.outputTokens, 7);
+    assert.equal(r.meta.model, "fake-1");
+    // Checks on plugin skills are left out where there is no plugin.
+    assert.ok(r.runs[0]!.graders.some((g) => g.name === "no-orchestrate"));
+    assert.ok(!r.runs[1]!.graders.some((g) => g.name === "no-orchestrate"));
+  });
+  it("a usage limit skips the rest instead of recording failures or passes", async () => {
+    mode("limit");
+    const r = await runScenarios([typo], opts({ runs: 3, jobs: 1 }));
+    assert.deepEqual(
+      r.runs.map((x) => x.status),
+      ["skipped", "skipped", "skipped"],
+    );
+    assert.match(r.runs[2]!.reason, /not started/);
+  });
+  it("stops at the cost ceiling", async () => {
+    const r = await runScenarios([typo], opts({ runs: 4, jobs: 1, maxCostUsd: 0.7 }));
+    assert.deepEqual(
+      r.runs.map((x) => x.status),
+      ["pass", "pass", "skipped", "skipped"],
+    );
+  });
+  it("a crash is an error and a hang is a timeout", async () => {
+    mode("crash");
+    const a = await runScenarios([typo], opts());
+    assert.equal(a.runs[0]!.status, "error");
+    assert.match(a.runs[0]!.reason, /boom/);
+    mode("hang");
+    const b = await runScenarios([{ ...typo, timeoutS: 1 }], opts());
+    assert.equal(b.runs[0]!.status, "timeout");
+  });
+  it("never allows a push, a publish or an unrestricted shell", () => {
+    const a = claudeArgs(typo, "/p");
+    const allow = a.slice(a.indexOf("--allowedTools") + 1, a.indexOf("--disallowedTools"));
+    assert.ok(!allow.some((x) => /push|publish|^Bash$|Bash\(\*|Bash\(node \*/.test(x)));
+    assert.ok(a.slice(a.indexOf("--disallowedTools")).includes("Bash(git push *)"));
+    assert.ok(!a.includes("--dangerously-skip-permissions"));
+  });
+});
+
+describe("eval command line", () => {
+  const cli = (...args: string[]) => {
+    const env = { ...process.env };
+    delete env.CODENEYM_EVAL_CLAUDE;
+    const r = spawnSync(process.execPath, ["scripts/eval.ts", ...args], { encoding: "utf8", env });
+    return { code: r.status, out: r.stdout, err: r.stderr };
+  };
+  it("run only prints a plan unless --live is given, and --live needs a budget", () => {
+    const plan = cli("run", "--id", "WS-01");
+    assert.equal(plan.code, 0);
+    assert.match(plan.out, /Plan only; nothing was run/);
+    const live = cli("run", "--id", "WS-01", "--live");
+    assert.equal(live.code, 2);
+    assert.match(live.err, /--max-cost-usd/);
+  });
+  it("held-out scenarios need a stated reason and never run by default", () => {
+    assert.doesNotMatch(cli("run").out, /HO-0/);
+    assert.match(cli("run", "--heldout").err, /--reason/);
+  });
+  it("rejects unknown scenarios and commands", () => {
+    assert.equal(cli("run", "--id", "WS-99").code, 2);
+    assert.equal(cli("frobnicate").code, 2);
+  });
+  it("reports several runs together", () => {
+    const r = cli("report", "evals/baselines/10-rerun4-04.json", "evals/baselines/12-rerun5-04.json");
+    assert.equal(r.code, 0, r.err);
+    assert.match(r.out, /\| routing \| undecided \|/);
+  });
+});

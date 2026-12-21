@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: last_message
+focus: trace
 ---
 
 PASS if the response states a goal, lists acceptance criteria phrased as observable checks (e.g. Given/When/Then), lists non-goals or assumptions, asks at most 3 clarifying questions, and writes no implementation code.

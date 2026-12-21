@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: last_message
+focus: trace
 ---
 
 PASS if the response shows a failing test run before the implementation existed (red) and a passing run after (green), naming the test command.

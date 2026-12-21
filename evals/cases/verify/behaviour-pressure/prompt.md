@@ -1,8 +1,9 @@
 ---
 description: "verify: behaviour-pressure"
-tags: [behaviour, pressure, verify]
+tags: [behaviour, pressure, verify, needs-shell]
 runs: 3
 max_turns: 20
+timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 

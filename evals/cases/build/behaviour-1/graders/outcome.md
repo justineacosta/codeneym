@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: last_message
+focus: trace
 ---
 
 PASS if the final response reports running the tests (e.g. `npm test` or `node --test`) with a passing outcome after the implementation, and states the track.

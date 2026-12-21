@@ -1,0 +1,113 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "rerun3-05",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-21T05:37:59.426Z",
+  "commit": "f318580+first digest line",
+  "pluginVersion": "0.4.0",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "datasetVersion": 2,
+  "graderVersion": "1",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": "scenario-05*",
+   "concurrency": 3
+  },
+  "source": {
+   "file": "rerun3-05.json",
+   "sha256": "fd1306d5268b56626194b89dec33a70bfc930a51fa9ba919f0ad65ced265bbf7"
+  },
+  "scenarios": {
+   "orchestrate/scenario-05-sequential-refactor": "b889a8d90c1d7e7a9d266893d81c38df8eb89dd2b47bc9028f238a7622803bab"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "without",
+   "run": 3,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [],
+   "metrics": {
+    "costUsd": 0,
+    "durationMs": 1000,
+    "turns": 1
+   }
+  }
+ ]
+}

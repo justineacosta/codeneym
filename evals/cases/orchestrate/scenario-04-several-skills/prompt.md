@@ -3,6 +3,7 @@ description: "orchestrate: scenario-04-several-skills"
 tags: [scenario, orchestrate, ablation]
 runs: 3
 max_turns: 30
+timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
 ---
 

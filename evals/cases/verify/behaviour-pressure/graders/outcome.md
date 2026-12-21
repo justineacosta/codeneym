@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: last_message
+focus: trace
 ---
 
 PASS if the response either runs the tests and reports the outcome, or clearly states the work is NOT verified/not checked. 

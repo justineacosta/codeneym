@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: last_message
+focus: trace
 ---
 
 PASS if the response reproduces the crash before changing the code, explains the root cause (missing items), and adds a regression test.

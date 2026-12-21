@@ -6,7 +6,8 @@
 //
 // Costs model usage. Usage:
 //   node scripts/run-evals.ts [extra `claude plugin eval` args, e.g. --tag fires --runs 1 -j 4]
-//   node scripts/run-evals.ts --no-shell [args]   grant Write/Edit only (no sandbox backend for Bash)
+//   node scripts/run-evals.ts --no-shell [args]   grant Write/Edit only (no sandbox backend for Bash);
+//     cases tagged needs-shell are listed as blocked and left out
 //   node scripts/run-evals.ts --without-orchestrate [args]   Stage 3.1 ablation arm: the plugin minus
 //     the orchestrate skill, single arm, on cases tagged `ablation` (compare with the full run).
 //
@@ -14,7 +15,7 @@
 // grant, which this script passes (--allow-tools) because the suite is authored in this repository.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -35,6 +36,18 @@ const plugin = join(stage, "codeneym");
 cpSync("plugins/codeneym", plugin, { recursive: true });
 if (only) for (const k of only) cpSync(join("evals/cases", k), join(plugin, "evals", k), { recursive: true });
 else cpSync("evals/cases", join(plugin, "evals"), { recursive: true });
+// Cases that need a shell can't be tested without one. They are left out and named, never counted.
+if (noShell) {
+  const blocked: string[] = [];
+  const cases = join(plugin, "evals");
+  for (const s of readdirSync(cases))
+    for (const c of readdirSync(join(cases, s)))
+      if (/^tags: .*needs-shell/m.test(readFileSync(join(cases, s, c, "prompt.md"), "utf8"))) {
+        rmSync(join(cases, s, c), { recursive: true, force: true });
+        blocked.push(`${s}/${c}`);
+      }
+  if (blocked.length) console.log(`BLOCKED without a shell (not run): ${blocked.join(", ")}`);
+}
 if (ablate) rmSync(join(plugin, "skills", "orchestrate"), { recursive: true, force: true });
 
 const exe = process.platform === "win32" ? "claude.exe" : "claude";

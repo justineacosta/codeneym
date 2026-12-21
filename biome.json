@@ -5,6 +5,8 @@
       "src/**",
       "scripts/**",
       "tests/**",
+      "evals/**/*.ts",
+      "evals/*.json",
       "plugins/**/*.json",
 
       ".claude-plugin/**",
