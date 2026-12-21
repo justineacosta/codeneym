@@ -50,7 +50,7 @@ on eval evidence go into [REJECTIONS.md](REJECTIONS.md).
 
 ## Status
 
-Partly run in Stage 3.1; most cases have no graded run yet. Results, thresholds and gaps are in
+No live runs since the reset of 2026-12-22. Results, thresholds and gaps are in
 [docs/evals/](../docs/evals/README.md).
 
 To see results, open [viewer.html](viewer.html) in a browser.
@@ -61,5 +61,5 @@ To see results, open [viewer.html](viewer.html) in a browser.
 |---|---|
 | `dataset/` | workspace scenarios with prepared repositories (`pnpm eval run`), the version lock |
 | `calibration/` | labelled runs that measure the graders |
-| `baselines/` | earlier results in the common format |
+| `baselines/` | results that a report cites, in the common format; none yet |
 | `thresholds.json` | pass marks, fixed before the runs they apply to |

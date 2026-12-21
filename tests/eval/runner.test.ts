@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { SCENARIOS } from "../../scripts/eval/dataset.ts";
+import { RESULTS_SCHEMA, type Results, writeResults } from "../../scripts/eval/results.ts";
 import { claudeArgs, type RunOptions, runScenarios } from "../../scripts/eval/runner.ts";
 
 const typo = SCENARIOS.find((s) => s.id === "WS-03")!;
@@ -126,8 +127,40 @@ describe("eval command line", () => {
     assert.equal(cli("frobnicate").code, 2);
   });
   it("reports several runs together", () => {
-    const r = cli("report", "evals/baselines/10-rerun4-04.json", "evals/baselines/12-rerun5-04.json");
+    const dir = mkdtempSync(join(tmpdir(), "cn-report-"));
+    const save = (id: string, status: "pass" | "fail") => {
+      const file = join(dir, `${id}.json`);
+      const run = {
+        scenario: "WS-05",
+        category: "routing",
+        arm: "with",
+        run: 1,
+        status,
+        reason: "",
+        graders: [],
+        metrics: {},
+      };
+      const meta = {
+        id,
+        kind: "workspace",
+        startedAt: "",
+        commit: "c",
+        pluginVersion: "0",
+        claudeVersion: null,
+        model: "m",
+      };
+      const more = {
+        datasetVersion: 1,
+        graderVersion: "1",
+        platform: "",
+        settings: {},
+        scenarios: { "WS-05": "h" },
+      };
+      writeResults(file, { schema: RESULTS_SCHEMA, meta: { ...meta, ...more }, runs: [run] } as Results);
+      return file;
+    };
+    const r = cli("report", save("one", "pass"), save("two", "fail"));
     assert.equal(r.code, 0, r.err);
-    assert.match(r.out, /\| routing \| undecided \|/);
+    assert.match(r.out, /\| routing \| undecided \| 1\/2 /);
   });
 });

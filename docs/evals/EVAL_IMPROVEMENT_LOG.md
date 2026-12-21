@@ -1,5 +1,8 @@
 # Evaluation Improvement Log
 
+> **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
+> files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
+
 Newest last. "Measured" says what was seen, not what was hoped for.
 
 | # | Date | Problem | Change | Measured effect | Side effects and what's left |
@@ -36,6 +39,7 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 30 | 2026-12-22 | first real parallel agents | WS-16 run once, $3.21 | 8/8 checks; 3 implementers in worktrees, 3 reviewers | found F-09 and F-10, not fixed |
 | 31 | 2026-12-22 | F-09, F-10 | results collected from worktrees with `--from`; `review-package` adds untracked files | WS-16 rerun 8/8, $3.41; F-09 fixed live 3/3 | F-10 shown by a test only |
 | 32 | 2026-12-22 | the remaining ten scenarios | 30 runs, $4.01 | UI 21/21 (gate met), WS-13 3/3, WS-02 0/3, WS-14 1/3 after E-16 | F-03 confirmed by WS-02; F-11 new |
+| 33 | 2026-12-22 | the plugin's evidence, review and dispatch rules changed (O-D16 to O-D20), so earlier runs no longer describe it | all live results cleared; dataset, pass marks and labels kept | – | live testing starts again from the beginning |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.

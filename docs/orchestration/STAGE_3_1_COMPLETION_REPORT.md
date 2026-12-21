@@ -9,6 +9,8 @@
 > "fixed" routing for scenario 05 is inconclusive at three runs per side; the flaky ledger test (§9.5) was a
 > real Windows bug and is fixed; the `doctor` check (§9.4) now exists.
 
+> **Update 2026-12-22:** the eval results quoted in this report were cleared; they are in git at `b5c1231`.
+
 ## 1. Original Stage 3 status
 
 STAGE 3 — COMPLETE, AWAITING STAGE 4 (`docs/stage3/STAGE_3_COMPLETION_REPORT.md`). Stage 3's scope

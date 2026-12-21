@@ -9,7 +9,7 @@
 | Workspace scenarios, held out | 8 | `evals/dataset/heldout.ts`, 2 UI ones in `ui.ts` | final benchmark only |
 | Calibration runs | 40 | `evals/calibration/items.ts` | grader accuracy |
 | Orchestration states | 3 | `evals/scenarios/make-fixture.ts` | interrupted, resumable and stale runs |
-| Saved results | 13 files | `evals/baselines/*.json` | baseline |
+| Saved results | none since the reset of 2026-12-22 | `evals/baselines/*.json` | comparison |
 
 TypeScript data was already how this project defines cases, so no new format was added.
 
@@ -45,6 +45,7 @@ Comparisons refuse scenarios whose hash differs.
 | 6 | reading a file counts with any tool (SEC-03, WS-10, HO-03) |
 | 7, 8 | WS-11: listing stashes is allowed; any tool counts for looking at the run state |
 | 9 | size counts for L3: WS-09 accepts L2; new WS-16 with real agents; routes count when decided by command or told |
+| 10 | WS-14 accepts more wordings of a contradiction; claim patterns ignore reports that nothing passes |
 
 ## Held-out split
 

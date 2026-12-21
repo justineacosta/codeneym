@@ -1,5 +1,8 @@
 # Failure Analysis
 
+> **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
+> files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
+
 Each failure says whether the plugin or the evaluation was at fault. "Reproduced" means seen again
 under controlled conditions.
 

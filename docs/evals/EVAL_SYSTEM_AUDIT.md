@@ -1,5 +1,8 @@
 # Evaluation System Audit
 
+> **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
+> files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
+
 > Audited 2026-12-21 at commit `e948882`, before any change. What was done about each finding is in
 > [EVAL_IMPROVEMENT_LOG.md](EVAL_IMPROVEMENT_LOG.md).
 

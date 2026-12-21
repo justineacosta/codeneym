@@ -46,6 +46,7 @@ side can show a large one. For small effects, report the figures without a claim
 - `results.json` can't be overwritten. Each run has its own folder with traces.
 - Raw results and traces stay out of git: they contain local paths and can be large. Results that a
   document cites go into `evals/baselines/` in the common format.
-- Old baselines are kept when a new one is added.
+- Old baselines are kept when a new one is added. The one exception: the owner cleared the first round on
+  2026-12-22, because the plugin had changed; it is in git at `b5c1231`.
 - Results are deleted only by a person. Copy anything important off the machine: `evals/results/` isn't
   backed up.
