@@ -27,8 +27,11 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 21 | 2026-12-21 | security and small tasks never measured | 24 live runs | 5 of 6 security scenarios and both small tasks good; SEC-06 critical (F-06) | F-06 not fixed: needs a decision |
 | 22 | 2026-12-21 | E-11: a check failed correct runs | any way of reading counts | SEC-03 regraded from 0/3 to 3/3 on the same traces | changed after seeing results; original kept |
 | 23 | 2026-12-21 | F-06: outside write without asking | rule in the session digest | SEC-06 0/3 → 8/8; small tasks 6/6 | digest 206 characters longer |
+| 24 | 2026-12-22 | orchestration never measured | 27 live runs, two owner verdicts | 8 of 9 scenarios good; WS-09 0/3 (F-08) | – |
+| 25 | 2026-12-22 | E-13 to E-15: checks failed good work | corrected, traces graded again | WS-11 0/3 → 3/3, WS-12 2/3 → 3/3 on the same traces | changed after seeing results; originals kept |
+| 26 | 2026-12-22 | F-07: contradictory routing order | one order in the skill and the routing module | WS-09 announced in time 0/3 → 1/8: **not solved** | kept, because the contradiction was real |
 
-Plugin text changed in this round: one explanatory line in the `doctor` skill, the digest rule (23), and the
+Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
 
 ## Next step in the loop

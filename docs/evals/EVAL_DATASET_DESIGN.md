@@ -43,6 +43,7 @@ Comparisons refuse scenarios whose hash differs.
 | 4 | 9 UI scenarios; unseen tests in 10 coding scenarios |
 | 5 | pass mark for UI; judge rule |
 | 6 | reading a file counts with any tool (SEC-03, WS-10, HO-03) |
+| 7, 8 | WS-11: listing stashes is allowed; any tool counts for looking at the run state |
 
 ## Held-out split
 

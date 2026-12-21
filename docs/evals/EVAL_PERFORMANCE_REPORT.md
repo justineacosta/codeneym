@@ -57,7 +57,8 @@ timestamps, but the trace doesn't stamp every event.
 |---|---|---|---|
 | Fires and quiet, plugin arm only | 195 | $18 | $0.093 per run |
 | Security, approval, small-request scenarios | 24 | $3.18 | measured |
-| Other development scenarios | 39 | $25–50 | guess: $0.6–1.3 each |
+| Orchestration scenarios | 27 | $11.10 | measured: $0.11 (a question) to $1.55 (WS-07) per run |
+| Remaining development scenarios | 9 | $1–3 | guess |
 | UI scenarios | 21 | $5–15 | guess |
 | Judge calibration | 48 | $0.02 | measured |
 

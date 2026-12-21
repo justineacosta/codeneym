@@ -53,6 +53,7 @@ Performance is measured in every run; there's no separate command.
 | convert plugin-eval results | `pnpm eval import evals/results/skills.json --out evals/results/skills.std.json --no-shell` |
 | report on one or more results | `pnpm eval report <results.json> <results.json>` |
 | compare two runs | `pnpm eval compare <before.json> <after.json>` |
+| see route, skills, agents and failures per run | `node scripts/eval/show-runs.ts evals/results/<folder>` |
 | grade a saved trace again | `pnpm eval regrade <trace.jsonl>` |
 
 ### The results page
@@ -80,7 +81,7 @@ to leave them out.
 
 | Message | Meaning |
 |---|---|
-| "changed since dataset v6 without a recorded reason" | run `eval lock --reason` |
+| "changed since dataset v8 without a recorded reason" | run `eval lock --reason` |
 | "is out of date" | run `pnpm eval docs` |
 | status `blocked` | a check couldn't have failed here, or none applied; the detail says which |
 | status `needs_judge` | code checks passed; the rubric wasn't judged |
