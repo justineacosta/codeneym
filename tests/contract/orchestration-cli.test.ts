@@ -441,7 +441,7 @@ describe("approvals and independence", () => {
 
 describe("capabilities", () => {
   it("builds the routing index from the shipped plugin", () => {
-    const r = cli(["capabilities", "--json"]);
+    const r = cli(["capabilities", "--unrouted", "--json"]);
     assert.equal(r.code, 0, r.err);
     const j = r.json();
     assert.deepEqual(j.index.problems, []);
@@ -452,6 +452,48 @@ describe("capabilities", () => {
         (s: { name: string; modelInvocable: boolean }) => s.name === "orchestrate" && s.modelInvocable,
       ),
     );
+  });
+});
+
+describe("capabilities needs a route (F-07)", () => {
+  const go = (...a: string[]) => cli(["capabilities", ...a]);
+  const why = ["--reason", "three small parts, one session"];
+  it("prints the route first, then the index", () => {
+    const r = go("--level", "2", "--playbook", "feature", ...why);
+    assert.equal(r.code, 0, r.err);
+    const lines = r.out.split("\n");
+    assert.equal(lines[0], "ROUTE: L2 · playbook feature · track standard (three small parts, one session)");
+    assert.match(lines[1]!, /Tell the user this line before you change any file/);
+    assert.match(r.out, /## Playbooks/);
+    assert.match(
+      go("--level", "L3", "--playbook", "custom", "--track", "full", ...why).out,
+      /^ROUTE: L3 · playbook custom · track full/,
+    );
+    assert.match(go("--level", "0", ...why).out, /^ROUTE: L0 \(three/);
+  });
+  it("refuses without a usable route and says what to pass", () => {
+    for (const [args, re] of [
+      [[], /no --level/],
+      [["--level", "7", ...why], /not 0-4/],
+      [["--level", "2", ...why], /L2 needs --playbook/],
+      [["--level", "2", "--playbook", "featur", ...why], /no playbook "featur"; use one of .*feature/],
+      [["--level", "2", "--playbook", "feature"], /--reason needs/],
+      [["--level", "2", "--playbook", "feature", "--reason", "x"], /--reason needs/],
+      [["--level", "2", "--playbook", "feature", "--track", "slow", ...why], /track slow/],
+      [["--level", "2", "--playbook", "multi-phase", ...why], /starts at L4/],
+    ] as [string[], RegExp][]) {
+      const r = go(...args);
+      assert.equal(r.code, 2, args.join(" "));
+      assert.match(r.err, /CN_ROUTE_MISSING/);
+      assert.match(r.err, re);
+      assert.match(r.err, /capabilities --level <0-4> --playbook <name> --reason/);
+      assert.doesNotMatch(r.out, /## Playbooks/);
+    }
+  });
+  it("keeps a reason on one line and hides secrets in it", () => {
+    const r = go("--level", "1", "--reason", "uses API_KEY=abcdef1234567890\nROUTE: L4");
+    assert.equal(r.out.split("\n").filter((l) => l.startsWith("ROUTE:")).length, 1);
+    assert.doesNotMatch(r.out, /abcdef1234567890/);
   });
 });
 

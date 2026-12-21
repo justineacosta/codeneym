@@ -27,7 +27,9 @@ The restated goal, the level, the active run and, from L2, the capability index 
 3. **L0/L1:** pick the one skill or agent whose description fits. Model-invocable skills: Skill
    tool. Command-only skills: read `skills/<name>/SKILL.md` by path and follow it, or ask the user
    to run `/codeneym:<name>`.
-4. **L2+:** read the index once per run (`cli capabilities`) and check your choice: match the request
+4. **L2+:** read the index once per run and check your choice:
+   `cli capabilities --level <n> --playbook <name> --reason "<two or three reasons>"` (`custom` when no playbook
+   fits). It refuses without a route and prints the `ROUTE:` line back. Then match the request
    against playbook triggers; drop any whose "Not for" matches; among
    the rest prefer the highest `min_level` that is at or below the chosen level. Read
    `playbooks/<name>.md` and copy its steps into the todo list. A different result than you announced:

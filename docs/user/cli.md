@@ -56,7 +56,7 @@ result or autonomy file.
 | `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | Record a verdict bound to the diff's `git patch-id` | 0 · 1 empty diff · 8 arena switched off |
 | `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | Is there an approving verdict for exactly this diff? | 0 current · 7 stale |
 | `check-bar --base <ref> [--head <ref>]` | Flag new skipped tests, suppressions, deleted tests, fewer assertions | 0 clean · 7 findings |
-| `capabilities [--plugin-root <dir>]` | The routing index built from skill, agent, playbook and module files | 0 |
+| `capabilities --level <0-4> --playbook <name> --reason "<text>" [--track <t>] [--plugin-root <dir>]` | The `ROUTE:` line, then the routing index built from skill, agent, playbook and module files. L0 and L1 need no playbook. `--unrouted` prints the index alone | 0, 2 without a usable route |
 
 Common flags: `--project <dir>` (default: the git root of the current directory) and `--json`
 (machine-readable output with a `schema` field such as `codeneym.status/1`).

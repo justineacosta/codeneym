@@ -8,6 +8,7 @@ var ERROR_CODES = {
   CN_ARG_MISSING: "A required argument is missing.",
   CN_ARG_INVALID: "An argument has an invalid value.",
   CN_ARG_UNKNOWN_COMMAND: "Unknown command.",
+  CN_ROUTE_MISSING: "No route was given.",
   CN_GIT_NOT_A_REPO: "The current directory is not inside a git repository.",
   CN_GIT_INVALID_RANGE: "The git range could not be resolved.",
   CN_GIT_EMPTY_DIFF: "The diff for the requested range is empty.",
@@ -60,7 +61,7 @@ var CnError = class extends Error {
 };
 
 // src/cli/args.ts
-var BOOLEAN_FLAGS = /* @__PURE__ */ new Set(["json", "help", "force", "all"]);
+var BOOLEAN_FLAGS = /* @__PURE__ */ new Set(["json", "help", "force", "all", "unrouted"]);
 function parseArgs(argv) {
   const positionals = [];
   const flags = /* @__PURE__ */ new Map();
@@ -2500,13 +2501,38 @@ function pluginRoot(p) {
   const script = process.argv[1] ?? "";
   return resolve3(dirname2(script), "..");
 }
+var ROUTE_USAGE = 'decide the route first: capabilities --level <0-4> --playbook <name> --reason "<two or three reasons>" [--track quick|standard|full] (L0 and L1 need no playbook)';
+function routeLine(p, playbooks) {
+  const missing = (what) => new CnError("CN_ROUTE_MISSING", `${what}; ${ROUTE_USAGE}`, 2);
+  const raw = str(p, "level");
+  if (raw === void 0) throw missing("no --level");
+  const level = Number(raw.replace(/^L/i, ""));
+  if (!LEVELS.includes(level)) throw missing(`--level ${raw} is not 0-4`);
+  const reason = redact((str(p, "reason") ?? "").replace(/\s+/g, " ").trim());
+  if (reason.length < 10) throw missing("--reason needs a few words");
+  const name = str(p, "playbook");
+  if (level < 2) return `ROUTE: L${level} (${reason})`;
+  if (!name) throw missing(`L${level} needs --playbook`);
+  const known = playbooks.find((x) => x.name === name);
+  if (!known && name !== "custom")
+    throw missing(`no playbook "${name}"; use one of ${playbooks.map((x) => x.name).join(", ")}, or custom`);
+  if (known && known.minLevel > level)
+    throw missing(`playbook ${name} starts at L${known.minLevel}, not L${level}`);
+  const track = str(p, "track") ?? known?.defaultTrack ?? "standard";
+  if (!TRACKS.includes(track)) throw missing(`--track ${track} is unknown`);
+  return `ROUTE: L${level} · playbook ${name} · track ${track} (${reason})`;
+}
 function capabilities(p) {
   const root = pluginRoot(p);
   if (!existsSync5(join7(root, "skills")))
     throw new CnError("CN_ARG_INVALID", `no skills/ under ${toPosix(root)}; pass --plugin-root`, 2);
   const ix = buildIndex(root);
+  const route = bool(p, "unrouted") ? null : routeLine(p, ix.playbooks);
   const tokens = indexTokens(ix);
-  const text = renderIndex(ix);
+  const text = `${route ? `${route}
+Tell the user this line before you change any file.
+
+` : ""}${renderIndex(ix)}`;
   const notes = [
     ix.problems.length ? `
 PROBLEMS (${ix.problems.length}):
@@ -2514,7 +2540,7 @@ ${ix.problems.map((x) => `  - ${x}`).join("\n")}` : "",
     tokens > INDEX_TOKEN_BUDGET ? `
 OVER BUDGET: ~${tokens} tokens > ${INDEX_TOKEN_BUDGET}` : ""
   ].join("");
-  return ok("capabilities", `${text}${notes}`, { index: ix, tokens, budget: INDEX_TOKEN_BUDGET });
+  return ok("capabilities", `${text}${notes}`, { route, index: ix, tokens, budget: INDEX_TOKEN_BUDGET });
 }
 
 // src/cli/commands.ts
@@ -2997,7 +3023,7 @@ Orchestration (Stage 3.1):
   verdict add --work <id> --kind review|interrogate|arena --result approve|changes|reject --base <ref> [--head <ref>] [--task T<n>] [--by <who>]
   verdict check --work <id> --base <ref> [--head <ref>] [--kind <k>] [--task T<n>]
   check-bar --base <ref> [--head <ref>]
-  capabilities [--plugin-root <dir>]   (routing index built from skill, agent, playbook and module frontmatter)
+  capabilities --level 0-4 --playbook <name> --reason <text> [--track <t>] [--plugin-root <dir>]   (prints the ROUTE line and the routing index; --unrouted prints the index alone)
 
 Common: --project <dir> (default: git root of the current directory), --json
 Exit codes: 0 ok · 1 not found/empty · 2 usage or environment · 3 invalid git range · 4 no ledger · 5 doctor problems · 6 invalid config · 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract, result or autonomy file`;

@@ -28,7 +28,7 @@ does the job and says so when it escalates (`ROUTE: L2 → L3 (plan has 5 indepe
 ## Playbooks
 
 A playbook is a sequence of existing skills and agents for one kind of task. The coordinator picks
-one from an index the CLI builds from the plugin's own files (`node <plugin>/dist/cli.mjs capabilities`).
+one from an index the CLI builds from the plugin's own files (`node <plugin>/dist/cli.mjs capabilities`, which first asks for the chosen level, playbook and reason).
 
 | Playbook | For |
 |---|---|

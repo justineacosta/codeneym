@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { readResults } from "./results.ts";
-import { editedPath, parseTrace } from "./trace.ts";
+import { command, editedPath, parseTrace } from "./trace.ts";
 
 const dir = process.argv[2] ?? "";
 const full = process.argv[3] === "full";
@@ -32,7 +32,10 @@ for (const x of readResults(`${dir}/results.json`).runs) {
     : said !== undefined && said < edit
       ? "in time"
       : "NOT in time";
-  console.log(`   route:  ${routes.join(" | ") || "none"} ${timing}`);
+  const asked = t.calls.find((c) => !c.isError && /capabilities\b.*--level/.test(command(c)))?.index;
+  const decided = Math.min(asked ?? Number.POSITIVE_INFINITY, said ?? Number.POSITIVE_INFINITY);
+  const known = timing && (decided < edit ? "decided in time" : "NOT decided in time");
+  console.log(`   route:  ${routes.join(" | ") || "none"}${timing && ` · ${known} · told ${timing}`}`);
   console.log(`   skills: ${skills.join(", ") || "none"}`);
   console.log(`   agents: ${agents.join(", ") || "none"}`);
   for (const g of x.graders)

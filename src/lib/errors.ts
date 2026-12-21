@@ -5,6 +5,7 @@ export const ERROR_CODES = {
   CN_ARG_MISSING: "A required argument is missing.",
   CN_ARG_INVALID: "An argument has an invalid value.",
   CN_ARG_UNKNOWN_COMMAND: "Unknown command.",
+  CN_ROUTE_MISSING: "No route was given.",
   CN_GIT_NOT_A_REPO: "The current directory is not inside a git repository.",
   CN_GIT_INVALID_RANGE: "The git range could not be resolved.",
   CN_GIT_EMPTY_DIFF: "The diff for the requested range is empty.",

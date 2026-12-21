@@ -66,8 +66,9 @@ Levels decide coordination; tracks still decide risk process (`${CLAUDE_PLUGIN_R
    the request continues it → step 11. Up to 3 questions only if the answer changes the route.
 2. **Route.** Read `${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and
    `${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`, then announce the `ROUTE:` line. L0/L1: do it or
-   hand to the one skill/agent, and stop here. L2 and up: now run `cli capabilities` once; if the index
-   shows a better fit, announce the change.
+   hand to the one skill/agent, and stop here. L2 and up: now run
+   `cli capabilities --level <n> --playbook <name> --reason "<reasons>"` once. It refuses without a route and
+   prints the line back; if the index shows a better fit, announce the change.
 3. **Open the playbook** (`${CLAUDE_PLUGIN_ROOT}/playbooks/<name>.md`) and copy its steps into your
    todo list. L3/L4: `cli workspace init --title "<title>"` if needed, then
    `cli run init --work <id> --level <n> --playbook <name>`.
