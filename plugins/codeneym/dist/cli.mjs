@@ -118,7 +118,7 @@ import {
   existsSync as existsSync7,
   mkdirSync as mkdirSync4,
   readFileSync as readFileSync7,
-  statSync as statSync3,
+  statSync as statSync4,
   writeFileSync as writeFileSync3
 } from "node:fs";
 import { homedir } from "node:os";
@@ -448,7 +448,7 @@ function withLock(path, fn, timeoutMs = 4e3) {
 
 // src/lib/git.ts
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync as existsSync2, mkdtempSync, rmSync as rmSync2 } from "node:fs";
+import { copyFileSync, existsSync as existsSync2, mkdtempSync, rmSync as rmSync2, statSync as statSync2, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as join2, resolve } from "node:path";
 function git(cwd, args, o = {}) {
@@ -519,7 +519,11 @@ function withRange(cwd, base, head, use) {
   try {
     const own = resolve(cwd, git(cwd, ["rev-parse", "--git-path", "index"]).trim());
     const env = { GIT_INDEX_FILE: join2(dir, "index"), GIT_LITERAL_PATHSPECS: "1" };
-    if (existsSync2(own)) copyFileSync(own, env.GIT_INDEX_FILE);
+    if (existsSync2(own)) {
+      copyFileSync(own, env.GIT_INDEX_FILE);
+      const second = Math.floor(statSync2(own).mtimeMs / 1e3);
+      utimesSync(env.GIT_INDEX_FILE, second, second);
+    }
     git(cwd, ["add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"], {
       env,
       input: files.join("\0")
@@ -569,13 +573,29 @@ function matchesAny(path, globs) {
 }
 
 // src/lib/paths.ts
-import { isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { dirname as dirname2, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
 function toPosix(p) {
   return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function realPlace(p) {
+  const abs = resolve2(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = dirname2(abs);
+    return parent === abs ? abs : join3(realPlace(parent), relative(parent, abs));
+  }
+}
+function samePlace(a, b) {
+  return relative(realPlace(a), realPlace(b)) === "";
 }
 function relativeInside(root, target) {
   const absRoot = resolve2(root);
   const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
+  return below(absRoot, absTarget) ?? below(realPlace(absRoot), realPlace(absTarget));
+}
+function below(absRoot, absTarget) {
   const rel2 = relative(absRoot, absTarget);
   if (rel2 === "") return "";
   if (rel2.startsWith("..") || isAbsolute(rel2)) return null;
@@ -977,7 +997,7 @@ function csv(v) {
 
 // src/cli/orchestration.ts
 import { existsSync as existsSync6, readFileSync as readFileSync6 } from "node:fs";
-import { dirname as dirname2, join as join10, resolve as resolve4 } from "node:path";
+import { dirname as dirname3, join as join10, resolve as resolve4 } from "node:path";
 
 // src/lib/bar-check.ts
 var SKIP_PATTERNS = [
@@ -1069,7 +1089,7 @@ function scanDiff(diff) {
 }
 
 // src/lib/capabilities.ts
-import { existsSync as existsSync4, readdirSync as readdirSync2, readFileSync as readFileSync4, statSync as statSync2 } from "node:fs";
+import { existsSync as existsSync4, readdirSync as readdirSync2, readFileSync as readFileSync4, statSync as statSync3 } from "node:fs";
 import { join as join6 } from "node:path";
 
 // src/lib/frontmatter.ts
@@ -1192,7 +1212,7 @@ function buildIndex(pluginRoot2) {
   if (existsSync4(skillsDir))
     for (const d of readdirSync2(skillsDir).sort()) {
       const f = join6(skillsDir, d, "SKILL.md");
-      if (!statSync2(join6(skillsDir, d)).isDirectory() || !existsSync4(f)) continue;
+      if (!statSync3(join6(skillsDir, d)).isDirectory() || !existsSync4(f)) continue;
       const fm = parseFrontmatter(readFileSync4(f, "utf8"));
       for (const e of fm.errors) problems.push(`skills/${d}: ${e}`);
       const meta = typeof fm.data.metadata === "object" && !Array.isArray(fm.data.metadata) ? fm.data.metadata : {};
@@ -2509,12 +2529,8 @@ function taskDispatch(p, root, work) {
 }
 function registeredWorktree(root, dir) {
   const want = resolve4(root, dir);
-  const norm2 = (x) => {
-    const s2 = resolve4(x).replace(/[\\/]+$/, "");
-    return process.platform === "win32" ? s2.toLowerCase() : s2;
-  };
   const listed = git(root, ["worktree", "list", "--porcelain"]).split(/\r?\n/).filter((l2) => l2.startsWith("worktree ")).map((l2) => l2.slice("worktree ".length));
-  const hit = listed.find((x) => norm2(x) === norm2(want) && norm2(x) !== norm2(root));
+  const hit = listed.find((x) => samePlace(x, want) && !samePlace(x, root));
   if (!hit) throw new CnError("CN_ARG_INVALID", `--from ${dir} is not a worktree of this repository`, 2);
   return want;
 }
@@ -2832,7 +2848,7 @@ function pluginRoot(p) {
   const given = str(p, "plugin-root");
   if (given && !given.includes("${")) return resolve4(given);
   const script = process.argv[1] ?? "";
-  return resolve4(dirname2(script), "..");
+  return resolve4(dirname3(script), "..");
 }
 var ROUTE_USAGE = 'decide the route first: capabilities --level <0-4> --playbook <name> --reason "<two or three reasons>" [--track quick|standard|full] (L0 and L1 need no playbook)';
 function routeLine(p, playbooks) {
@@ -3289,7 +3305,7 @@ function doctor(p) {
     }
     const logFile = join11(dir, "logs", "codeneym.jsonl");
     if (existsSync7(logFile))
-      add("debug-log", "info", `debug log present (${statSync3(logFile).size} bytes): ${toPosix(logFile)}`);
+      add("debug-log", "info", `debug log present (${statSync4(logFile).size} bytes): ${toPosix(logFile)}`);
   }
   const cfg = loadProjectConfig(root);
   if (!cfg.exists)

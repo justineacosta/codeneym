@@ -212,6 +212,9 @@ export function buildFixture(f: Fixture, dir: string) {
     git("config", "user.email", "fixture@example.invalid");
     git("config", "user.name", "Fixture");
     git("config", "core.autocrlf", "false");
+    // git's background clean-up would change .git while a test copies the fixture.
+    git("config", "gc.auto", "0");
+    git("config", "maintenance.auto", "false");
     put({ "package.json": NODE_PROJECT, ...f.files });
     git("add", ".");
     git("commit", "-q", "-m", "base");

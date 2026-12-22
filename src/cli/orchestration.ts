@@ -14,7 +14,7 @@ import { git, gitRoot, rangeDiff, resolveRef } from "../lib/git.ts";
 import { appendJournal, readJournal } from "../lib/journal.ts";
 import { currentLedger, evidence } from "../lib/ledger.ts";
 import { ownedContent, patchId, taskPatchId } from "../lib/patch-id.ts";
-import { relativeInside, toPosix, workDir } from "../lib/paths.ts";
+import { relativeInside, samePlace, toPosix, workDir } from "../lib/paths.ts";
 import { parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
 import {
@@ -789,15 +789,11 @@ function taskDispatch(p: Parsed, root: string, work: string): Result {
 /** `dir` resolved, if it is a worktree of this repository other than the main one; else an error. */
 function registeredWorktree(root: string, dir: string): string {
   const want = resolve(root, dir);
-  const norm = (x: string) => {
-    const s = resolve(x).replace(/[\\/]+$/, "");
-    return process.platform === "win32" ? s.toLowerCase() : s;
-  };
   const listed = git(root, ["worktree", "list", "--porcelain"])
     .split(/\r?\n/)
     .filter((l) => l.startsWith("worktree "))
     .map((l) => l.slice("worktree ".length));
-  const hit = listed.find((x) => norm(x) === norm(want) && norm(x) !== norm(root));
+  const hit = listed.find((x) => samePlace(x, want) && !samePlace(x, root));
   if (!hit) throw new CnError("CN_ARG_INVALID", `--from ${dir} is not a worktree of this repository`, 2);
   return want;
 }

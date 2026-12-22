@@ -29,6 +29,9 @@ const W = ["--work", "demo"];
 sh("git", ["init", "-q", "-b", "main"]);
 sh("git", ["config", "user.email", "fixture@example.invalid"]);
 sh("git", ["config", "user.name", "Fixture"]);
+// git's background clean-up would change .git while a test copies the fixture.
+sh("git", ["config", "gc.auto", "0"]);
+sh("git", ["config", "maintenance.auto", "false"]);
 mkdirSync(join(dir, "src"));
 mkdirSync(join(dir, "test"));
 writeFileSync(join(dir, "package.json"), '{ "type": "module", "scripts": { "test": "node --test" } }\n');

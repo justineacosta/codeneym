@@ -314,13 +314,26 @@ import { appendFileSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { join as join4 } from "node:path";
 
 // src/lib/paths.ts
-import { isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { dirname as dirname2, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
 function toPosix(p) {
   return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function realPlace(p) {
+  const abs = resolve2(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = dirname2(abs);
+    return parent === abs ? abs : join3(realPlace(parent), relative(parent, abs));
+  }
 }
 function relativeInside(root, target) {
   const absRoot = resolve2(root);
   const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
+  return below(absRoot, absTarget) ?? below(realPlace(absRoot), realPlace(absTarget));
+}
+function below(absRoot, absTarget) {
   const rel = relative(absRoot, absTarget);
   if (rel === "") return "";
   if (rel.startsWith("..") || isAbsolute(rel)) return null;
@@ -428,7 +441,7 @@ import {
   statSync as statSync2,
   writeFileSync
 } from "node:fs";
-import { dirname as dirname2 } from "node:path";
+import { dirname as dirname3 } from "node:path";
 function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -440,7 +453,7 @@ function readJson(path) {
   }
 }
 function writeFileAtomic(path, data) {
-  mkdirSync2(dirname2(path), { recursive: true });
+  mkdirSync2(dirname3(path), { recursive: true });
   const tmp = `${path}.${process.pid}.${Math.floor(Math.random() * 1e9)}.tmp`;
   writeFileSync(tmp, data, "utf8");
   for (let attempt = 0; ; attempt++) {
@@ -465,7 +478,7 @@ function writeJsonAtomic(path, value) {
 var STALE_LOCK_MS = 3e4;
 function withLock(path, fn, timeoutMs = 4e3) {
   const lock = `${path}.lock`;
-  mkdirSync2(dirname2(lock), { recursive: true });
+  mkdirSync2(dirname3(lock), { recursive: true });
   const start = Date.now();
   for (; ; ) {
     try {

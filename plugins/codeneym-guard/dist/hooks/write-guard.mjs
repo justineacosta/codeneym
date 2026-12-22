@@ -311,13 +311,26 @@ function stricterDecision(a, b) {
 }
 
 // src/lib/paths.ts
-import { isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { dirname as dirname2, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
 function toPosix(p) {
   return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function realPlace(p) {
+  const abs = resolve2(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = dirname2(abs);
+    return parent === abs ? abs : join3(realPlace(parent), relative(parent, abs));
+  }
 }
 function relativeInside(root, target) {
   const absRoot = resolve2(root);
   const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
+  return below(absRoot, absTarget) ?? below(realPlace(absRoot), realPlace(absTarget));
+}
+function below(absRoot, absTarget) {
   const rel = relative(absRoot, absTarget);
   if (rel === "") return "";
   if (rel.startsWith("..") || isAbsolute(rel)) return null;
