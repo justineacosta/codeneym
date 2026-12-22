@@ -1,6 +1,6 @@
 ---
 name: document
-description: Use when behaviour, configuration or a public interface changed, or a consequential decision was made: update docs and record decisions as ADRs.
+description: Use when behaviour, configuration or a public interface changed, or a consequential decision was made; update docs and record decisions as ADRs.
 when_to_use: Also for ADRs and changelog entries.
 argument-hint: "[what changed or decision]"
 license: MIT

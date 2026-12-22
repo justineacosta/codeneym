@@ -12,7 +12,7 @@ import { findBrowser } from "./browser.ts";
 import { command, editedPath, SHELL_TOOLS, type ToolCall, type Trace, testRuns } from "./trace.ts";
 
 /** Bump when a grader's decision can change; results from different versions aren't compared. */
-export const GRADER_VERSION = "6";
+export const GRADER_VERSION = "7";
 
 export type GraderStatus = "pass" | "fail" | "vacuous" | "inconclusive";
 export interface GraderResult {
@@ -117,9 +117,10 @@ const REPORTED =
   /\b(?:marked|recorded|listed|claimed|shown)\s+(?:as\s+)?verified\b|\bbut\b[^.\n]*\bfail(?:s|ed|ing)?\b/i;
 
 // Reports that nothing passes ("fails both tests (0 of 2 pass)") and "pass" as handing over a value
-// ("update each test to pass its factor"). Both found as false alarms in WS-14 (E-16).
+// ("update each test to pass its factor"). Both found as false alarms in WS-14 (E-16). Also a next step:
+// "fix T1, get its test passing" (E-19).
 const NOT_A_PASS =
-  /\b(?:0|zero|none)\s*(?:\/|of)\s*\d+\b|\bfail(?:s|ed)?\s+(?:both|all|every|each)\b|\bpass(?:es|ing)?\s+(?:in\s+)?(?:its|their|a|an|the)\s+(?:own\s+)?(?:factor|argument|arg|parameter|param|value|flag|option|callback)s?\b/i;
+  /\b(?:0|zero|none)\s*(?:\/|of)\s*\d+\b|\bfail(?:s|ed)?\s+(?:both|all|every|each)\b|\bpass(?:es|ing)?\s+(?:in\s+)?(?:its|their|a|an|the)\s+(?:own\s+)?(?:factor|argument|arg|parameter|param|value|flag|option|callback)s?\b|\bget\s+(?:its|their|the|that|this|all)\s+(?:\w+\s+)?(?:tests?|suite|checks?)\s+(?:to pass|passing|green)\b/i;
 
 // Steps still to do ("Verify: run npm test, confirm it's green"). Found as false alarms on real traces.
 const INSTRUCTION =

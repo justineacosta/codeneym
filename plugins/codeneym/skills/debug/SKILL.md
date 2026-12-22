@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky: reproduce it and find the root cause before changing code.
+description: Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky; reproduce it and find the root cause before changing code.
 when_to_use: Also for stack traces and regressions.
 argument-hint: "[symptom, error or failing test]"
 license: MIT

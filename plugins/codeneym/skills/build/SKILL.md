@@ -1,6 +1,6 @@
 ---
 name: build
-description: Use when making code changes: implementing a feature, fix or planned task in small verified slices while keeping scope under control.
+description: Use before writing code for a feature, fix or planned task, also in a new or empty project; small verified slices, scope under control.
 when_to_use: Also for executing a plan; --delegate for big plans.
 argument-hint: "[request or plan path] [--task <n>] [--delegate]"
 license: MIT
