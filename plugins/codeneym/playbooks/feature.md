@@ -34,7 +34,8 @@ A request or spec. Verification commands known (otherwise run `orient` first).
      `orchestration/parallel.md` allows it.
 5. L3: `orchestration/integrate.md`.
 6. `verify` (evidence table) and `orchestration/verify.md` (bar check, verdicts, VERIFIED).
-7. `review`: author is never the verifier.
+7. `review`: author is never the verifier. Standard and full track: by `codeneym:reviewer`, before the
+   final reply; green tests don't replace it.
 8. `document` when user-facing docs or the changelog drift.
 9. Report (`orchestration/report.md`); offer `ship` or `harden` as the next playbook.
 

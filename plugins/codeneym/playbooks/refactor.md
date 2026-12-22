@@ -31,7 +31,8 @@ The target area and the goal shape. Tests that cover it, or time to write charac
    migrations into tasks with disjoint files (`orchestration/decompose.md`).
 4. `build` in small steps, green after each; migrate callers, then delete the legacy path.
 5. `verify`: the same tests pass and no test changed its expectations (`cli check-bar`).
-6. `review` with the maintainability lens.
+6. `review` with the maintainability lens. Standard and full track: by `codeneym:reviewer`, before the
+   final reply; green tests don't replace it.
 
 ## Parallelism
 

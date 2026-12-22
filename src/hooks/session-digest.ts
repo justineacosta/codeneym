@@ -22,7 +22,7 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
   lines.push(
     `- Evidence gate: ${level}` +
       (floor !== "off" ? ` (user option ${ctx.options.enforcement}, project floor ${floor})` : "") +
-      ". Code edits and check results are recorded.",
+      ".",
   );
   // Early in the digest, so that a long one can't cut it off.
   lines.push(
@@ -57,7 +57,7 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
     "- Routing: a request with several deliverables or phases (a multi-part feature, a refactor across many files, a plan with parts) starts by invoking the orchestrate skill, whose first line is `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`. Single-purpose asks, questions and one small change with its test skip it.",
   );
   lines.push(
-    "- Tracks: quick (small, low-risk), standard (feature-sized), full (risky or cross-cutting). /codeneym:help lists the skills.",
+    "- Tracks: quick (small, low-risk), standard (feature-sized), full (cross-cutting). Sign-in, secrets, personal data, migrations: at least standard, with `audit`; say `TRACK: …`.",
   );
 
   const warnings: string[] = [];

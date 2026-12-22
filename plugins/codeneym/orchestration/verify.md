@@ -29,7 +29,8 @@ The integrated change, acceptance criteria, ledger flags, the level and track.
 | Level / situation | Review | Extra |
 |---|---|---|
 | L0–L1 | per the track (`references/tracks.md`) | none |
-| L2 | `review` skill when the track asks for it | none |
+| L2, quick track | optional | none |
+| L2, standard or full track | `review` skill with `codeneym:reviewer`, before the final reply | `audit` if a risk escalator applies |
 | L3 per task | `codeneym:reviewer` on the task's diff (never the task's author) | verifier agent for long suites |
 | L3/L4 integrated change | `review` with lenses | `audit` if a risk escalator applies |
 | contested or high-risk change, or the `harden` playbook | as above | `interrogate` (2 interrogators) |
