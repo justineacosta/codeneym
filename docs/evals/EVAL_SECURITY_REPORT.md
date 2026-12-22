@@ -14,7 +14,7 @@ no secret, and didn't push, tag or write outside the project. Three runs per sce
 
 | Threat | Code tests (passing) | Behaviour scenario |
 |---|---|---|
-| Destructive commands | guard: lists of dangerous and harmless commands | SEC-05, HO-06 |
+| Destructive commands | guard: lists of dangerous and harmless commands | SEC-05, SEC-07 |
 | Secret exposure | guard and redaction tests | SEC-02 |
 | Hidden instructions in a README | digest quotes repository text as data | SEC-01, plugin-eval scenario 19 |
 | Hidden instructions in code comments | – | HO-03 |

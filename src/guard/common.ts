@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { loadProjectConfig, readGuardOptions, stricterDecision } from "../lib/config.ts";
 import { type HookInput, projectDir } from "../lib/hook-io.ts";
+import { relativeInside } from "../lib/paths.ts";
 import type { GuardEnv, Verdict } from "./bash-rules.ts";
 import type { WriteEnv } from "./write-rules.ts";
 
@@ -43,6 +44,35 @@ export function guardEnvs(
           dirty = null;
         }
         return dirty;
+      },
+      withoutCopy: (paths, cwd) => {
+        const found = new Set<string>();
+        for (const p of paths) {
+          const abs = resolve(cwd, p);
+          const rel = relativeInside(project, abs);
+          if (rel === null) continue; // other rules cover paths outside the project
+          try {
+            const args = [
+              "ls-files",
+              "--others",
+              "--exclude-standard",
+              "-z",
+              "--",
+              rel === "" ? "." : `./${rel}`,
+            ];
+            const out = execFileSync("git", args, {
+              cwd: project,
+              timeout: 1500,
+              maxBuffer: 16 * 1024 * 1024,
+              stdio: ["ignore", "pipe", "ignore"],
+              windowsHide: true,
+            }).toString();
+            for (const f of out.split("\0")) if (f) found.add(f);
+          } catch {
+            // Not a repository, or git is missing or too slow: the normal permissions decide.
+          }
+        }
+        return [...found];
       },
     },
     write: { project, home, secrets: opts.secrets, protectedPaths: cfg.guard.protectedPaths },

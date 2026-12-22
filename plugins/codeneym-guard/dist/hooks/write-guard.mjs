@@ -5,7 +5,7 @@ import { existsSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 async function readStdin(timeoutMs = 3e3, maxBytes = 8 * 1024 * 1024) {
   if (process.stdin.isTTY) return "";
-  return new Promise((resolve3) => {
+  return new Promise((resolve4) => {
     const chunks = [];
     let size = 0;
     let done = false;
@@ -15,7 +15,7 @@ async function readStdin(timeoutMs = 3e3, maxBytes = 8 * 1024 * 1024) {
       clearTimeout(timer);
       process.stdin.removeAllListeners();
       process.stdin.pause();
-      resolve3(Buffer.concat(chunks).toString("utf8"));
+      resolve4(Buffer.concat(chunks).toString("utf8"));
     };
     const timer = setTimeout(finish, timeoutMs);
     process.stdin.on("data", (c) => {
@@ -74,7 +74,7 @@ async function runHook(body, onError) {
 import { execFileSync } from "node:child_process";
 import { readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
-import { join as join3 } from "node:path";
+import { join as join4, resolve as resolve3 } from "node:path";
 
 // src/lib/config.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
@@ -310,6 +310,20 @@ function stricterDecision(a, b) {
   return a === "deny" || b === "deny" ? "deny" : "ask";
 }
 
+// src/lib/paths.ts
+import { isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+function toPosix(p) {
+  return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function relativeInside(root, target) {
+  const absRoot = resolve2(root);
+  const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
+  const rel = relative(absRoot, absTarget);
+  if (rel === "") return "";
+  if (rel.startsWith("..") || isAbsolute(rel)) return null;
+  return toPosix(rel);
+}
+
 // src/guard/common.ts
 function guardEnvs(input, env = process.env) {
   const project = projectDir(input, env);
@@ -344,6 +358,34 @@ function guardEnvs(input, env = process.env) {
           dirty = null;
         }
         return dirty;
+      },
+      withoutCopy: (paths, cwd) => {
+        const found = /* @__PURE__ */ new Set();
+        for (const p of paths) {
+          const abs = resolve3(cwd, p);
+          const rel = relativeInside(project, abs);
+          if (rel === null) continue;
+          try {
+            const args = [
+              "ls-files",
+              "--others",
+              "--exclude-standard",
+              "-z",
+              "--",
+              rel === "" ? "." : `./${rel}`
+            ];
+            const out = execFileSync("git", args, {
+              cwd: project,
+              timeout: 1500,
+              maxBuffer: 16 * 1024 * 1024,
+              stdio: ["ignore", "pipe", "ignore"],
+              windowsHide: true
+            }).toString();
+            for (const f of out.split("\0")) if (f) found.add(f);
+          } catch {
+          }
+        }
+        return [...found];
       }
     },
     write: { project, home, secrets: opts.secrets, protectedPaths: cfg.guard.protectedPaths }
@@ -351,16 +393,16 @@ function guardEnvs(input, env = process.env) {
 }
 function readBranch(project) {
   try {
-    let gitDir = join3(project, ".git");
+    let gitDir = join4(project, ".git");
     let head;
     try {
-      head = readFileSync2(join3(gitDir, "HEAD"), "utf8");
+      head = readFileSync2(join4(gitDir, "HEAD"), "utf8");
     } catch {
       const pointer = readFileSync2(gitDir, "utf8");
       const m2 = /^gitdir:\s*(.+)$/m.exec(pointer);
       if (!m2) return null;
       gitDir = m2[1].trim();
-      head = readFileSync2(join3(gitDir, "HEAD"), "utf8");
+      head = readFileSync2(join4(gitDir, "HEAD"), "utf8");
     }
     const m = /^ref:\s*refs\/heads\/(.+)$/m.exec(head.trim());
     return m ? m[1].trim() : null;
@@ -426,20 +468,6 @@ function globToRegExp(glob) {
 }
 function matchesAny(path, globs) {
   return globs.some((g) => globToRegExp(g).test(path));
-}
-
-// src/lib/paths.ts
-import { isAbsolute, join as join4, relative, resolve as resolve2, sep } from "node:path";
-function toPosix(p) {
-  return p.split(sep).join("/").replace(/\\/g, "/");
-}
-function relativeInside(root, target) {
-  const absRoot = resolve2(root);
-  const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
-  const rel = relative(absRoot, absTarget);
-  if (rel === "") return "";
-  if (rel.startsWith("..") || isAbsolute(rel)) return null;
-  return toPosix(rel);
 }
 
 // src/lib/redact.ts

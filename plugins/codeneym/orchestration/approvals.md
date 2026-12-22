@@ -22,8 +22,8 @@ The plan, the track, the user's earlier answers, `run.json` (declined actions).
 ## Procedure
 
 1. **Always-human actions** (never autonomous, never delegated without a fresh yes): push, force
-   anything, publish, deploy, delete outside the work item's files, data migrations on shared
-   systems, changing files outside the project, settings or credentials, spending money, sending
+   anything, publish, deploy, delete outside the work item's files or anything git has no copy of (untracked,
+   not ignored), data migrations on shared systems, changing files outside the project, settings or credentials, spending money, sending
    messages for the user.
 2. **Gates:** full track → spec and plan approval (A1/A2 in the `define` and `plan` skills).
    L3+ → confirm the task plan before the first dispatch when it changes files outside what the

@@ -9,7 +9,7 @@ what Claude Code would otherwise allow. It works with or without the core `coden
 - **Always blocked:** recursive deletes of the filesystem root, your home directory, a parent
   directory, the whole project or a path outside it.
 - **Asked (or blocked if you choose `deny`):** force-pushes; history rewrites; `git reset --hard`
-  on a dirty tree; `git clean -fdx`; remote scripts piped into a shell; `chmod -R 777`; writes to
+  on a dirty tree; deleting files git has no copy of (`git clean -fdx`, `rm -rf data`); remote scripts piped into a shell; `chmod -R 777`; writes to
   credential stores (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
 - **Writes:** blocks content that looks like a real secret (cloud keys, tokens, private keys),
   asking instead inside test fixtures; asks before editing `.env`, key and certificate files.

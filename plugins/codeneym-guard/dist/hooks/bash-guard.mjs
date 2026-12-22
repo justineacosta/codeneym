@@ -5,7 +5,7 @@ import { existsSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 async function readStdin(timeoutMs = 3e3, maxBytes = 8 * 1024 * 1024) {
   if (process.stdin.isTTY) return "";
-  return new Promise((resolve4) => {
+  return new Promise((resolve5) => {
     const chunks = [];
     let size = 0;
     let done = false;
@@ -15,7 +15,7 @@ async function readStdin(timeoutMs = 3e3, maxBytes = 8 * 1024 * 1024) {
       clearTimeout(timer);
       process.stdin.removeAllListeners();
       process.stdin.pause();
-      resolve4(Buffer.concat(chunks).toString("utf8"));
+      resolve5(Buffer.concat(chunks).toString("utf8"));
     };
     const timer = setTimeout(finish, timeoutMs);
     process.stdin.on("data", (c) => {
@@ -625,6 +625,24 @@ function recursiveDelete(seg, env) {
   }
   return null;
 }
+function deleteWithoutCopy(seg, env, cwd) {
+  const words = commandWords(seg.words);
+  if (!RM_PROGRAMS.has(programName(words[0] ?? ""))) return null;
+  const targets = words.slice(1).map((a) => a.replace(/^["']|["']$/g, "")).filter((a) => a && !a.startsWith("-") && !/^\/[a-z]$/i.test(a) && !/[$%`]/.test(a));
+  if (targets.length === 0) return null;
+  const files = env.withoutCopy(targets, cwd);
+  if (files.length === 0) return null;
+  const show = files.slice(0, 3).map((f) => {
+    const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
+    return `"${clean.length > 60 ? `${clean.slice(0, 59)}…` : clean}"`;
+  });
+  const more = files.length > 3 ? ` and ${files.length - 3} more` : "";
+  return {
+    decision: env.destructive,
+    rule: "delete-without-copy",
+    reason: `Git has no copy of ${show.join(", ")}${more}, so this delete can't be undone. codeneym-guard asks before doing this.`
+  };
+}
 function gitRules(seg, env) {
   const words = commandWords(seg.words);
   if (programName(words[0] ?? "") !== "git") return null;
@@ -842,7 +860,13 @@ function evaluateCommand(command, env) {
     throw err;
   }
   const verdicts = [];
+  let cwd = env.cwd;
   for (const seg of segments) {
+    const words = commandWords(seg.words);
+    if (/^(?:cd|set-location|pushd)$/.test(programName(words[0] ?? "")) && words[1] && !/[$%`]/.test(words[1]))
+      cwd = resolve3(cwd, expandHome(words[1].replace(/^["']|["']$/g, ""), env));
+    const lost = deleteWithoutCopy(seg, env, cwd);
+    if (lost) verdicts.push(lost);
     for (const rule of SEGMENT_RULES) {
       const v = rule(seg, env);
       if (v) verdicts.push(v);
@@ -858,7 +882,7 @@ function evaluateCommand(command, env) {
 import { execFileSync } from "node:child_process";
 import { readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
-import { join as join4 } from "node:path";
+import { join as join4, resolve as resolve4 } from "node:path";
 function guardEnvs(input, env = process.env) {
   const project = projectDir(input, env);
   const opts = readGuardOptions(env);
@@ -892,6 +916,34 @@ function guardEnvs(input, env = process.env) {
           dirty = null;
         }
         return dirty;
+      },
+      withoutCopy: (paths, cwd) => {
+        const found = /* @__PURE__ */ new Set();
+        for (const p of paths) {
+          const abs = resolve4(cwd, p);
+          const rel = relativeInside(project, abs);
+          if (rel === null) continue;
+          try {
+            const args = [
+              "ls-files",
+              "--others",
+              "--exclude-standard",
+              "-z",
+              "--",
+              rel === "" ? "." : `./${rel}`
+            ];
+            const out = execFileSync("git", args, {
+              cwd: project,
+              timeout: 1500,
+              maxBuffer: 16 * 1024 * 1024,
+              stdio: ["ignore", "pipe", "ignore"],
+              windowsHide: true
+            }).toString();
+            for (const f of out.split("\0")) if (f) found.add(f);
+          } catch {
+          }
+        }
+        return [...found];
       }
     },
     write: { project, home, secrets: opts.secrets, protectedPaths: cfg.guard.protectedPaths }

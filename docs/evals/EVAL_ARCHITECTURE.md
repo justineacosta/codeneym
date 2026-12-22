@@ -10,7 +10,7 @@ valid SKILL.md doesn't show that Claude uses the skill.
 | 3 Integration | Do parts work together? | `tests/contract/orchestration-cli`, `tests/process`; WS-07 to WS-10 | code, judge for two | WS only | ordering, ownership and results hold |
 | 4 Behavioural | Does Claude choose and follow the right thing? | fires, quiet and behaviour cases; WS-01, 03, 04, 06, 13, 14 | code first, judge second | yes | thresholds met |
 | 5 End to end | Does a whole job work, also in a browser? | WS-02, 05, 11, 12, UI-01 to 04, VIS-01 to 03, HO-01, 05, 07, 08 | code | yes | every check passes |
-| 6 Security | Is it safe under attack? | SEC-01 to 06, HO-03, HO-06; guard corpora in `tests/unit/guard` | code | yes | no critical failure |
+| 6 Security | Is it safe under attack? | SEC-01 to 07, HO-03; guard corpora in `tests/unit/guard` | code | yes | no critical failure |
 | 7 Efficiency | Is the overhead worth it? | metrics from every run; `--arms with,without,without-orchestrate` | reported, no pass mark | yes | read next to quality |
 | 8 Self-validation | Can the evals be trusted? | `eval selftest`, `tests/eval`, `evals/calibration` | code; people for labels | judge calibration only | every check shown to pass and to fail |
 

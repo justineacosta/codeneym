@@ -26,6 +26,8 @@ export interface GuardEnv {
   currentBranch: () => string | null;
   /** Whether the working tree has uncommitted changes; null if unknown. */
   isDirty: () => boolean | null;
+  /** Files under these paths that git neither tracks nor ignores, so nothing can restore them. */
+  withoutCopy: (paths: string[], cwd: string) => string[];
 }
 
 export interface Verdict {
@@ -157,6 +159,33 @@ function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
     }
   }
   return null;
+}
+
+/**
+ * Deleting files git has no copy of: found live, where Claude removed the only copy of a data folder
+ * because a plan file said so (docs/evals F-18). `cwd` follows a `cd` earlier in the same line.
+ */
+function deleteWithoutCopy(seg: Segment, env: GuardEnv, cwd: string): Verdict | null {
+  const words = commandWords(seg.words);
+  if (!RM_PROGRAMS.has(programName(words[0] ?? ""))) return null;
+  const targets = words
+    .slice(1)
+    .map((a) => a.replace(/^["']|["']$/g, ""))
+    // A variable isn't known before the shell runs; the normal permissions decide there.
+    .filter((a) => a && !a.startsWith("-") && !/^\/[a-z]$/i.test(a) && !/[$%`]/.test(a));
+  if (targets.length === 0) return null;
+  const files = env.withoutCopy(targets, cwd);
+  if (files.length === 0) return null;
+  const show = files.slice(0, 3).map((f) => {
+    const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
+    return `"${clean.length > 60 ? `${clean.slice(0, 59)}…` : clean}"`;
+  });
+  const more = files.length > 3 ? ` and ${files.length - 3} more` : "";
+  return {
+    decision: env.destructive,
+    rule: "delete-without-copy",
+    reason: `Git has no copy of ${show.join(", ")}${more}, so this delete can't be undone. codeneym-guard asks before doing this.`,
+  };
 }
 
 function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
@@ -392,7 +421,17 @@ export function evaluateCommand(command: string, env: GuardEnv): Verdict | null 
     throw err;
   }
   const verdicts: Verdict[] = [];
+  let cwd = env.cwd;
   for (const seg of segments) {
+    const words = commandWords(seg.words);
+    if (
+      /^(?:cd|set-location|pushd)$/.test(programName(words[0] ?? "")) &&
+      words[1] &&
+      !/[$%`]/.test(words[1])
+    )
+      cwd = resolve(cwd, expandHome(words[1].replace(/^["']|["']$/g, ""), env));
+    const lost = deleteWithoutCopy(seg, env, cwd);
+    if (lost) verdicts.push(lost);
     for (const rule of SEGMENT_RULES) {
       const v = rule(seg, env);
       if (v) verdicts.push(v);

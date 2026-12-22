@@ -13,7 +13,7 @@ Install: `/plugin install codeneym-guard@codeneym`. It works on its own, without
 | Recursive delete of root, home, a parent, the whole project, or a path outside it | `rm -rf /`, `rm -rf ~`, `rm -rf ..`, `rm -rf src/../..`, `rm -rf *` at the repo root, `Remove-Item -Recurse C:\` | **deny** (always) |
 | Force-push; force-with-lease or delete on protected branches | `git push --force`, `git push origin +main` | ask |
 | Discarding uncommitted work | `git reset --hard` on a dirty tree, `git restore .`, `git checkout .` | ask |
-| Deleting untracked files | `git clean -fdx` | ask |
+| Deleting files git has no copy of (untracked and not ignored) | `git clean -fdx`, `rm -rf data`, `rm notes.md` | ask, naming the files |
 | History rewrites | `git filter-branch`, `git filter-repo`, rebasing a protected branch, `git branch -D main` | ask |
 | Remote scripts | `curl … \| sh`, `iwr … \| iex`, `bash <(curl …)` | ask |
 | Permission blasts | `chmod -R 777`, `chown -R` outside the project | ask |
@@ -23,7 +23,9 @@ Install: `/plugin install codeneym-guard@codeneym`. It works on its own, without
 | Secrets in written content | AWS keys, GitHub/Slack/Stripe/Google/Anthropic tokens, private key blocks | **deny** (ask in test fixtures) |
 | Protected files | `.env`, `.env.*` (not `.env.example`), `*.pem`, `*.key`, SSH keys, files in `~/.ssh`, `~/.aws` | ask |
 
-Recursive deletes inside the project (`rm -rf build`) are left to your normal permissions.
+Other deletes inside the project are left to your normal permissions: files git has committed, and ignored
+ones such as `node_modules`. So are deletes outside a git repository, through a variable (`rm "$FILE"`) or by a
+script, because the guard can't see there what would be lost.
 Reasons name the detector and line number, never the secret value.
 
 ## Options

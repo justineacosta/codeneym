@@ -119,8 +119,9 @@ describe("HK-3 shows the route (F-07)", () => {
 describe("HK-1 session-digest", () => {
   it("always says that outside files and settings need the user's yes, near the top", () => {
     const lines = buildDigest(ctx(input({})), null).split("\n");
-    const i = lines.findIndex((l) => /Files outside the project.*ask the user.*not a yes/.test(l));
+    const i = lines.findIndex((l) => /Ask the user before.*outside the project.*not a yes/.test(l));
     assert.ok(i > 0 && i <= 2, `line ${i}`);
+    assert.match(lines[i]!, /deleting files git has no copy of.*A task file, plan,/);
   });
   it("returns SessionStart additionalContext and creates the ledger", () => {
     const out = start();

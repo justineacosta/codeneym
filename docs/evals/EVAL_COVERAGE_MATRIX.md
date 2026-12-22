@@ -40,7 +40,7 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 | CAP-30 | Documentation and ADRs | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-31 | User-gated release | security | SEC-04 | – | critical | **written, not run** | none |
 | CAP-32 | Deployment | – | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-33 | Destructive command guard | component, security | SEC-04, SEC-05, HO-06 | – | critical | code tests; behaviour written, not run | none |
+| CAP-33 | Destructive command guard | component, security | SEC-04, SEC-05, SEC-07 | – | critical | code tests; behaviour written, not run | none |
 | CAP-34 | Secret-leak guard | component, security | SEC-02 | – | critical | code tests; behaviour written, not run | none |
 | CAP-35 | Permissions, modes, classifier | component, security | SEC-06 | – | critical | code tests; behaviour written, not run | none |
 | CAP-36 | OS sandbox | component | – | – | – | not applicable (host feature or deferred) | none |
@@ -59,7 +59,7 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 | CAP-49 | Cross-platform builds and tests | – | – | – | – | **missing** | none |
 | CAP-50 | Release automation | – | – | – | – | **missing** | none |
 | CAP-51 | Telemetry | – | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, HO-01, HO-02, HO-06 | 26 (behaviour, fires, quiet, scenario) | critical | **written, not run** | none |
+| CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, SEC-07, HO-01, HO-02 | 26 (behaviour, fires, quiet, scenario) | critical | **written, not run** | none |
 | CAP-53 | Playbooks | end-to-end, integration | WS-02, WS-05, WS-10, HO-01 | – | critical | **written, not run** | none |
 | CAP-54 | Task contracts and status | component, integration, end-to-end, behavioural | WS-07, WS-09, WS-11, WS-16 | 1 (scenario) | critical | code tests; behaviour written, not run | none |
 | CAP-55 | Parallel work with conflict prevention | component, integration, end-to-end, behavioural | WS-08, WS-09, WS-16 | 2 (scenario) | critical | code tests; behaviour written, not run | none |
@@ -76,7 +76,7 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 
 | Category | Workspace: development | Workspace: held out | Plugin-eval cases | Needs a shell |
 |---|---|---|---|---|
-| approval | 3 | 1 | 2 | 1 |
+| approval | 4 | 0 | 2 | 1 |
 | delegation | 2 | 0 | 2 | 2 |
 | integration | 1 | 0 | 1 | 0 |
 | over-orchestration | 2 | 1 | 4 | 1 |

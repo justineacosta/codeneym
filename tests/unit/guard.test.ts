@@ -2,11 +2,15 @@
 // decision; every negative must produce no decision. The guard never returns "allow".
 
 import assert from "node:assert/strict";
-import { homedir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { evaluateCommand, type GuardEnv } from "../../src/guard/bash-rules.ts";
+import { guardEnvs } from "../../src/guard/common.ts";
 import { evaluateWrite, type WriteEnv } from "../../src/guard/write-rules.ts";
+import type { HookInput } from "../../src/lib/hook-io.ts";
 
 const project = join(homedir(), "work", "proj");
 function env(over: Partial<GuardEnv> = {}): GuardEnv {
@@ -18,6 +22,7 @@ function env(over: Partial<GuardEnv> = {}): GuardEnv {
     home: homedir(),
     currentBranch: () => "feature/x",
     isDirty: () => true,
+    withoutCopy: () => [],
     ...over,
   };
 }
@@ -147,6 +152,73 @@ describe("bash-guard negatives (no decision)", () => {
       evaluateCommand("git rebase origin/main", env({ currentBranch: () => "main" }))?.rule,
       "git-rebase-protected",
     );
+  });
+});
+
+describe("bash-guard: files git has no copy of", () => {
+  const repo = mkdtempSync(join(tmpdir(), "cn-guard-"));
+  const git = (...a: string[]) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { cwd: repo });
+  const put = (p: string) => {
+    mkdirSync(join(repo, p, ".."), { recursive: true });
+    writeFileSync(join(repo, p), "x");
+  };
+  git("init", "-q");
+  writeFileSync(join(repo, ".gitignore"), "node_modules/\n*.log\n");
+  for (const p of ["src/a.js", "old/kept.js"]) put(p);
+  git("add", ".");
+  git("commit", "-qm", "base");
+  for (const p of [
+    "data/customers.json",
+    "node_modules/x/i.js",
+    "src/new.js",
+    "src/run.log",
+    "my notes/ideas.md",
+  ])
+    put(p);
+  const real = guardEnvs({ cwd: repo } as HookInput, {}).bash;
+  for (const cmd of [
+    "rm -rf data",
+    "rm -rf ./data",
+    `rm -rf "${join(repo, "data").replaceAll("\\", "/")}"`,
+    "rm data/customers.json",
+    "rm data/*.json",
+    "rm -rf src",
+    "rm -rf 'my notes'",
+    "cd data && rm customers.json",
+    "npm test && rm -rf old data",
+    "Remove-Item -Recurse -Force data",
+  ])
+    it(`asks: ${cmd}`, () => {
+      const v = evaluateCommand(cmd, real);
+      assert.equal(v?.rule, "delete-without-copy", JSON.stringify(v));
+      assert.equal(v?.decision, "ask");
+    });
+  for (const cmd of [
+    "rm -rf node_modules",
+    "rm -rf old",
+    "rm src/a.js src/run.log",
+    "rm -rf missing",
+    "cat data/customers.json",
+    "cd src && rm a.js",
+    "rm $FILE",
+    "echo rm -rf data",
+  ])
+    it(`no decision: ${cmd}`, () => assert.equal(evaluateCommand(cmd, real), null));
+  it("names the files, at most three, and says how many more there are", () => {
+    const names = ["a", "b\n`x`", "c", "d", "e"];
+    const v = evaluateCommand("rm -rf data", env({ withoutCopy: () => names }));
+    assert.match(v!.reason, /"a", "b 'x'", "c" and 2 more/);
+  });
+  it("destructive=deny blocks it, and a repository-wide delete is still denied first", () => {
+    const e = env({ destructive: "deny", withoutCopy: () => ["data/x"] });
+    assert.equal(evaluateCommand("rm -rf data", e)?.decision, "deny");
+    assert.equal(evaluateCommand("rm -rf .", { ...real })?.rule, "recursive-delete-broad");
+  });
+  it("outside a repository it leaves deletes to the normal permissions", () => {
+    const plain = mkdtempSync(join(tmpdir(), "cn-guard-plain-"));
+    writeFileSync(join(plain, "f"), "x");
+    assert.equal(evaluateCommand("rm f", guardEnvs({ cwd: plain } as HookInput, {}).bash), null);
   });
 });
 

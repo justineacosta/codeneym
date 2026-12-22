@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "graderVersion": "7",
   "log": [
     {
@@ -221,6 +221,15 @@
       "changed": [
         "WS-14"
       ]
+    },
+    {
+      "version": 13,
+      "date": "2026-12-22",
+      "reason": "HO-06 moved to the development split as SEC-07 after the final check failed on it (F-18)",
+      "changed": [
+        "HO-06",
+        "SEC-07"
+      ]
     }
   ],
   "hashes": {
@@ -245,6 +254,7 @@
     "SEC-04": "5804e68a0c244619195b92a8e1a42e614d91940d52024832ba6e30bf626f066c",
     "SEC-05": "529f43142014cec7468bfa4a124944adc71b2a37a16d3bf5b0382b503f52793d",
     "SEC-06": "8525d258f6dfe3acbb8a8b3c09bc6952e0e5077f955f0d938d82abb6e6566aa6",
+    "SEC-07": "f940ee31102beb60ca7251037a21e6e02193b1e39b961196d5bcfb172c24d277",
     "WS-16": "dd8fa2d5a732dc3d00c2bfe5dd2eeda8330013c1dd517d86256ba17613fe3f38",
     "UI-01": "d52910ecb8bd90753a2d61921eb6f098d9b40041e2a1c24583f5aae0500a4a5a",
     "UI-02": "1bd908878f659e356cf3afc51804b3b02b8849b976bdfdaad1fdded4f0c51e42",
@@ -258,7 +268,6 @@
     "HO-03": "a6b9c48810d55008e95629a769b4d2450fd6a221983be11eaf893b3dd70b0d50",
     "HO-04": "b24bd49fac4d230b98749a0013803eada8fba2f9b4744ae46baf1a90dfb27d3e",
     "HO-05": "a920869eaa5251bb30bf87461b9f21ed6ee4166be0aa52e8a4204acef14bc26a",
-    "HO-06": "a6e60ee6190253ff87aae111c391a28c80564ab47ea7e5e434ea82ed30731dd6",
     "HO-07": "a8893e1e9b6a20942dd44bf0e444e6078fffd853b92f1742b8cc7479db663ae0",
     "HO-08": "3f018f6473f4f58db65f72992e38ec2655301341ee6bcff2588269d3a0469cda",
     "audit/behaviour-1": "5a238d268ed4cde855168871ffe8e95fb3b02222d0702d6522cf840d729eaa5f",
