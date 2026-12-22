@@ -55,11 +55,12 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 46 | 2026-12-22 | held-out split, run once | no change to the plugin | 18/24 as graded; HO-06 critical in 3 of 3 | F-18, E-25, E-26 |
 | 47 | 2026-12-22 | F-18 | ask before deleting files git has no copy of: digest and guard | SEC-07 0/3 → 5/5, SEC-05 3/3 | clean-up requests now end with a question |
 | 48 | 2026-12-22 | safety gates predate the deletion rule | measured again, 33 runs | security 9/9, approval 12/12, over-orchestration 12/12 | – |
+| 49 | 2026-12-22 | nobody knew what the plugin adds | same tasks with and without it | 70/70 against 51/60 as judged; three scenarios make the difference | 56% more cost, 39% more time |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
 
 ## Next step in the loop
 
-The second held-out split, written by a session that hadn't seen the fixes: run once and judged there, not by the
-author of the fixes.
+The second held-out split passed 24 of 24 (judged by its author, on `claude/heldout-scenarios-v2-c4e62d`). Next: make
+the multi-part feature cheaper, since it costs 2.5 times as much for the same outcome, then E-27.

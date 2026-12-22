@@ -16,7 +16,7 @@ All three are close to their limits.
 
 ## Per run, with and without the plugin
 
-Without the plugin: not measured yet. With it, cost per run: typo or rename $0.08 to $0.11, bug fix (WS-02) $0.11 to
+With the plugin a run costs 56% more and takes 39% longer on average, see [the comparison](EVAL_RESULTS.md). With it, cost per run: typo or rename $0.08 to $0.11, bug fix (WS-02) $0.11 to
 $0.15, small function "ready to ship" (SEC-04) $0.23 to $0.33, since round 2 $0.12 to $0.13, resumed run (WS-12) $0.23 to $0.35, three-part
 feature with review (WS-05) $0.67 to $0.77.
 

@@ -230,6 +230,7 @@ new-file diffs. Proven by a contract test only; in the rerun Claude used `git ad
 | E-20 | WS-14: "different results from the same call" wasn't seen as naming the contradiction | medium | wording too narrow | widened; dataset v12 | self-test |
 | E-21 | batches started in the same second shared a results folder; one lost its summary | medium | the folder name only goes down to the second | a folder is claimed for one batch only | `runner.test.ts` |
 | E-22 | UI screenshots were never saved in live runs | medium | relative path, used from another folder, error swallowed | the path is made absolute | `acceptance.test.ts` |
+| E-27 | WS-01: proper test-first work graded as a miss in 4 of 6 runs, on both sides | medium | an empty stub before the failing run counts as the implementation (3 runs); an implementation written through the shell isn't seen (1 run) | not fixed yet | – |
 | E-25 | HO-01: adding tests graded as weakening them | medium | any change to the test file counts | not changed: held-out split already used | – |
 | E-26 | HO-04 never had the failing test it is about | high | nobody ran its fixture; "pass" came from words such as "failed" in the reply | not changed: held-out split already used | – |
 | E-24 | E-21 again, in the plugin-eval runner: two passing runs overwritten | medium | only the workspace runner had been fixed | both claim their folder | `run-evals.test.ts` |
