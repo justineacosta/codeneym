@@ -7,7 +7,7 @@ Start with `/codeneym:doctor`. It explains most problems.
 | `doctor`: "no ledger for this session" | Plugin enabled after the session started; hooks disabled (`disableAllHooks`, `allowManagedHooksOnly`); Node missing; Desktop WSL session | Start a new session; check `node --version` (22+); ask your admin about hook policy |
 | No `codeneym:` skills in the `/` menu | Plugin not installed or disabled | `/plugin` → check codeneym is installed and enabled; `claude plugin list` |
 | The evidence note appears although tests passed | The run didn't count: piped (`\| tail`), followed by `;`/`\|\|`, run in the background, or not a recognised runner | Run the check directly; add your command to `verify.commands` in `.codeneym/config.json` |
-| Note appears after a formatter or generator ran | Files the command changed (seen through Claude Code's `bashEditDiff`) count as edits | Re-run the checks after formatting |
+| Note appears after a formatter or generator ran | Files that a shell command changed count as edits | Re-run the checks after formatting |
 | Enforce mode keeps asking Claude to verify | No passing check after the last edit | Claude should run the checks or record a waiver; after 2 blocks per change it falls back to a note |
 | "project config has N problem(s)" in the digest | Invalid `.codeneym/config.json` | `node <plugin>/dist/cli.mjs config validate` shows each problem |
 | `review-package` exits 1 | The range has no changes | Check `--base`/`--head`; uncommitted changes are included when `--head` is omitted |

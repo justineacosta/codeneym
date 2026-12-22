@@ -3,8 +3,11 @@
 
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { loadProjectConfig } from "./config.ts";
 import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
+import { matchesAny } from "./glob.ts";
 import { ledgerPath, sessionsDir } from "./paths.ts";
+import { changedBetween, type TreeState, treeState } from "./tree.ts";
 
 export const LEDGER_SCHEMA = "codeneym.ledger/1";
 const MAX_RECORDS = 200;
@@ -43,6 +46,12 @@ export interface Ledger {
   stopGate: { gen: number; blocks: number; advisedGen: number };
   lastHookAt: string | null;
   createdAt: string;
+  /** The files when edits outside the edit tools were last looked for; null when unknown. */
+  tree?: TreeState | null;
+  /** A shell command that isn't a check ran since then, so files may have changed. */
+  shell?: boolean;
+  /** An edit tool changed a file since then; that change is already counted. */
+  edited?: boolean;
 }
 
 export function newLedger(sessionId: string, cwd: string, now = new Date()): Ledger {
@@ -96,6 +105,49 @@ export function recordEdit(l: Ledger, path: string, agentType: string | null, no
   l.gen += 1;
   l.editsSinceLastPass += 1;
   l.lastEdit = { gen: l.gen, path, agentType, at: now.toISOString() };
+  l.edited = true;
+}
+
+export interface Look {
+  tree: TreeState | null;
+  keep: (file: string) => boolean;
+}
+
+/** Look at the project's files. Slow (it runs git), so do it before taking the ledger's lock. */
+export function lookAtTree(cwd: string): Look {
+  const { ignore } = loadProjectConfig(cwd).config.evidence;
+  const keep = (f: string) => !matchesAny(f, ignore);
+  return { tree: treeState(cwd, keep), keep };
+}
+
+/**
+ * Look for edits that no edit tool made, and count them as one change. Files that changed although
+ * only checks ran were written by those checks (reports, caches): they become the new baseline.
+ */
+export function observeTree(l: Ledger, { tree, keep }: Look, now = new Date()): void {
+  if (tree && l.tree && l.shell && !l.edited) {
+    let changed: string[] = [];
+    try {
+      changed = changedBetween(l.cwd, l.tree, tree, keep);
+    } catch {
+      // The old commit is gone (history rewritten and pruned): start from here.
+    }
+    if (changed.length > 0) recordEdit(l, changed[0]!, null, now);
+  }
+  l.tree = tree;
+  l.shell = false;
+  l.edited = false;
+}
+
+/** The ledger with shell edits counted, for readers outside the hooks. */
+export function currentLedger(dataDir: string, sessionId: string): Ledger | undefined {
+  const l = readLedger(dataDir, sessionId);
+  if (!l?.shell) return l;
+  const look = lookAtTree(l.cwd);
+  return updateLedger(dataDir, sessionId, l.cwd, (x) => {
+    observeTree(x, look);
+    return x;
+  });
 }
 
 export function recordVerify(

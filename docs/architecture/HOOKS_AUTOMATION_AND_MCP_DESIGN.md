@@ -80,7 +80,8 @@ group 08). The contract checker rejects array matchers everywhere.
   increments the generation for in-scope files listed there ([V-today] hooks, Bash tool input
   section). The docs call this list best effort and "not to enforce a policy". codeneym therefore
   uses it only to mark evidence *stale* (making the gate more cautious), never to prove that
-  nothing changed. Without it, Bash edits aren't seen (R-08).
+  nothing changed. Since 0.4.0 the ledger also compares file hashes
+  in git repositories, so Bash edits are seen without it (O-D21).
 
 **HK-3/4 evidence-recorder**
 - Classification: exact/prefix match against `verify.commands` from project config. Without

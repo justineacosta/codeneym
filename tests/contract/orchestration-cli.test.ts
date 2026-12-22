@@ -178,10 +178,34 @@ describe("task lifecycle", () => {
     assert.equal(ok.code, 0, ok.err);
     assert.deepEqual(ok.json().ready, ["T2"]);
   });
-  it("VERIFIED is terminal and illegal transitions are refused", () => {
-    const r = cli(["task", "set-status", ...W, "--id", "T1", "--status", "FAILED", "--reason", "x"]);
-    assert.equal(r.code, 8);
-    assert.match(r.err, /^CN_TASK_TRANSITION/);
+  it("VERIFIED can only go back to FAILED, with a reason, and then nothing is built on it", () => {
+    const deferred = cli(["task", "set-status", ...W, "--id", "T1", "--status", "DEFERRED", "--reason", "x"]);
+    assert.equal(deferred.code, 8);
+    assert.match(deferred.err, /^CN_TASK_TRANSITION/);
+    assert.equal(cli(["task", "set-status", ...W, "--id", "T1", "--status", "FAILED"]).code, 2);
+    const back = cli([
+      "task",
+      "set-status",
+      ...W,
+      "--id",
+      "T1",
+      "--status",
+      "FAILED",
+      "--reason",
+      "fails now",
+    ]);
+    assert.equal(back.code, 0, back.err);
+    assert.match(back.out, /T1: VERIFIED → FAILED\. Waiting for it: T2 \(NOT_STARTED\)/);
+    const t2 = cli(["task", "dispatch", ...W, "--id", "T2"]);
+    assert.match(t2.err, /^CN_TASK_DEPENDENCIES/);
+    // Repaired and verified again, so T2 is free.
+    assert.equal(cli(["task", "dispatch", ...W, "--id", "T1"]).code, 0);
+    cli(["task", "set-status", ...W, "--id", "T1", "--status", "IMPLEMENTED_NOT_VERIFIED"]);
+    pass();
+    const again = cli(["task", "set-status", ...W, "--id", "T1", "--status", "VERIFIED", ...LEDGER]);
+    assert.equal(again.code, 0, again.err);
+  });
+  it("illegal transitions are refused", () => {
     assert.equal(
       cli(["task", "set-status", ...W, "--id", "T2", "--status", "DEFERRED"]).code,
       2,

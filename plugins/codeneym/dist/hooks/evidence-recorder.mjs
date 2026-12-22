@@ -463,7 +463,7 @@ function writeJsonAtomic(path, value) {
 `);
 }
 var STALE_LOCK_MS = 3e4;
-function withLock(path, fn, timeoutMs = 2e3) {
+function withLock(path, fn, timeoutMs = 4e3) {
   const lock = `${path}.lock`;
   mkdirSync2(dirname2(lock), { recursive: true });
   const start = Date.now();
@@ -497,6 +497,203 @@ function withLock(path, fn, timeoutMs = 2e3) {
   } finally {
     rmSync(lock, { force: true });
   }
+}
+
+// src/lib/glob.ts
+var cache = /* @__PURE__ */ new Map();
+function globToRegExp(glob) {
+  const cached = cache.get(glob);
+  if (cached) return cached;
+  let re = "";
+  let i = 0;
+  while (i < glob.length) {
+    const c = glob[i];
+    if (c === "*") {
+      if (glob[i + 1] === "*") {
+        if (glob[i + 2] === "/") {
+          re += "(?:.*/)?";
+          i += 3;
+        } else {
+          re += ".*";
+          i += 2;
+        }
+      } else {
+        re += "[^/]*";
+        i += 1;
+      }
+    } else if (c === "?") {
+      re += "[^/]";
+      i += 1;
+    } else {
+      re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+      i += 1;
+    }
+  }
+  const out = new RegExp(`^${re}$`, process.platform === "win32" ? "i" : "");
+  cache.set(glob, out);
+  return out;
+}
+function matchesAny(path, globs) {
+  return globs.some((g) => globToRegExp(g).test(path));
+}
+
+// src/lib/tree.ts
+import { lstatSync } from "node:fs";
+import { join as join5 } from "node:path";
+
+// src/lib/git.ts
+import { execFileSync } from "node:child_process";
+
+// src/lib/errors.ts
+var ERROR_CODES = {
+  CN_ARG_MISSING: "A required argument is missing.",
+  CN_ARG_INVALID: "An argument has an invalid value.",
+  CN_ARG_UNKNOWN_COMMAND: "Unknown command.",
+  CN_ROUTE_MISSING: "No route was given.",
+  CN_GIT_NOT_A_REPO: "The current directory is not inside a git repository.",
+  CN_GIT_INVALID_RANGE: "The git range could not be resolved.",
+  CN_GIT_EMPTY_DIFF: "The diff for the requested range is empty.",
+  CN_GIT_FAILED: "A git command failed.",
+  CN_PLAN_NOT_FOUND: "The plan file does not exist.",
+  CN_PLAN_MALFORMED: "The plan has no recognisable task headings.",
+  CN_PLAN_TASK_NOT_FOUND: "The requested task number is not in the plan.",
+  CN_WORK_NOT_FOUND: "The work item does not exist. Run `workspace init` first.",
+  CN_WORK_INVALID_ID: "Work ids may contain only lowercase letters, digits and hyphens.",
+  CN_LEDGER_UNAVAILABLE: "No session ledger found. Hooks may be inactive (see `doctor`).",
+  CN_LEDGER_SESSION_UNKNOWN: "No session id was given and none was recorded by the session hook.",
+  CN_LEDGER_LOCKED: "The ledger is locked by another process.",
+  CN_LEDGER_REASON_TOO_SHORT: "A waiver reason must be at least 15 characters.",
+  CN_CONFIG_INVALID: "The project config is invalid.",
+  CN_CONFIG_UNREADABLE: "The project config could not be read or parsed.",
+  CN_PATH_OUTSIDE: "The path is outside the allowed directory.",
+  CN_RUN_NOT_FOUND: "No orchestration run for this work item. Run `run init` first.",
+  CN_RUN_CHAIN_REPEAT: "That playbook already ran in this run; give --reason to repeat it.",
+  CN_TASK_NOT_FOUND: "The task does not exist in this run.",
+  CN_TASK_INVALID: "The task contract is invalid.",
+  CN_TASK_TRANSITION: "That status change is not allowed.",
+  CN_TASK_DEPENDENCIES: "The task's dependencies are not all VERIFIED.",
+  CN_TASK_OVERLAP: "The task's files_owned overlap a task that is in progress.",
+  CN_TASK_SERIAL: "Another task is in progress and no throughput checkpoint allows parallel work.",
+  CN_TASK_ATTEMPTS: "The task has used all its attempts; it needs the user.",
+  CN_TASK_UNVERIFIED: "VERIFIED needs a passing ledger record (or a waiver) for the current change.",
+  CN_TASK_REVIEW_REQUIRED: "At this level VERIFIED also needs an approving review verdict for the task.",
+  CN_TASK_CYCLE: "The task dependencies contain a cycle.",
+  CN_RESULT_MISSING: "The task's result report does not exist.",
+  CN_RESULT_INVALID: "The task's result report is invalid.",
+  CN_AUTONOMY_INVALID: "The autonomy contract is invalid.",
+  CN_AUTONOMY_NOT_SET: "No autonomy contract is set for this run.",
+  CN_VERDICT_STALE: "No approving verdict matches the current diff.",
+  CN_POLICY_DISABLED: "The project config (.codeneym/config.json orchestration section) switches this off.",
+  CN_BAR_LOWERED: "The diff adds skips or suppressions, or deletes tests.",
+  CN_INTERNAL: "Unexpected internal error."
+};
+var CnError = class extends Error {
+  code;
+  exitCode;
+  constructor(code, detail, exitCode = 1) {
+    super(detail ? `${ERROR_CODES[code]} ${detail}` : ERROR_CODES[code]);
+    this.code = code;
+    this.exitCode = exitCode;
+  }
+  /** One diagnostic line: `CN_X_Y: message`. */
+  line() {
+    return `${this.code}: ${this.message}`;
+  }
+};
+
+// src/lib/git.ts
+function git(cwd, args, o = {}) {
+  try {
+    return execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: [o.input === void 0 ? "ignore" : "pipe", "pipe", "pipe"],
+      ...o.input === void 0 ? {} : { input: o.input },
+      ...o.env ? { env: { ...process.env, ...o.env } } : {},
+      windowsHide: true,
+      timeout: 3e4
+    });
+  } catch (err) {
+    const e = err;
+    if (e.code === "ENOENT") throw new CnError("CN_GIT_FAILED", "git is not installed or not on PATH", 2);
+    throw new CnError(
+      "CN_GIT_FAILED",
+      `git ${args[0]}: ${(e.stderr ?? "").toString().trim().split("\n")[0] ?? ""}`
+    );
+  }
+}
+
+// src/lib/tree.ts
+var MAX_FILES = 1e3;
+var MAX_HASHED = 20 * 1024 * 1024;
+var GONE = "-";
+var list = (out) => out.split("\0").filter(Boolean);
+function readStatus(cwd) {
+  const flags = ["--porcelain=v2", "--branch", "-z", "--no-renames", "--untracked-files=all"];
+  let head = null;
+  const files = [];
+  for (const e of list(git(cwd, ["--no-optional-locks", "status", ...flags]))) {
+    const oid = /^# branch\.oid ([0-9a-f]+)$/.exec(e)?.[1];
+    if (oid) head = oid;
+    const path = /^(?:\? |1 (?:\S+ ){7}|u (?:\S+ ){9})([\s\S]+)$/.exec(e)?.[1];
+    if (path) files.push(path);
+  }
+  return { head, files };
+}
+function treeState(cwd, keep) {
+  try {
+    const { head, files: all } = readStatus(cwd);
+    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && keep(f));
+    if (files.length > MAX_FILES) return null;
+    const dirty = {};
+    const toHash = [];
+    for (const f of files) {
+      const st = lstatSync(join5(cwd, f), { throwIfNoEntry: false });
+      if (!st) dirty[f] = GONE;
+      else if (st.isFile() && st.size <= MAX_HASHED) toHash.push(f);
+      else if (!st.isDirectory()) dirty[f] = `${st.size}:${st.mtimeMs}`;
+    }
+    if (toHash.length) {
+      const input = `${toHash.join("\n")}
+`;
+      const hashes = git(cwd, ["hash-object", "--stdin-paths"], { input }).trim().split("\n");
+      if (hashes.length !== toHash.length) return null;
+      toHash.forEach((f, i) => {
+        dirty[f] = hashes[i];
+      });
+    }
+    return { head, dirty };
+  } catch {
+    return null;
+  }
+}
+function committed(cwd, head, files) {
+  const out = new Map(files.map((f) => [f, GONE]));
+  if (!head || files.length === 0) return out;
+  const input = `${files.map((f) => `${head}:${f}`).join("\n")}
+`;
+  const lines = git(cwd, ["cat-file", "--batch-check"], { input }).trim().split("\n");
+  files.forEach((f, i) => {
+    const m = /^([0-9a-f]{40,64}) blob /.exec(lines[i] ?? "");
+    if (m) out.set(f, m[1]);
+  });
+  return out;
+}
+function changedBetween(cwd, a, b, keep) {
+  const moved = a.head && b.head && a.head !== b.head ? list(git(cwd, ["diff", "--name-only", "--no-renames", "-z", a.head, b.head])).filter(
+    (f) => !/[\r\n]/.test(f) && keep(f)
+  ) : [];
+  const files = [.../* @__PURE__ */ new Set([...Object.keys(a.dirty), ...Object.keys(b.dirty), ...moved])].filter(
+    (f) => a.head !== b.head || a.dirty[f] !== b.dirty[f]
+  );
+  const missing = (s) => committed(
+    cwd,
+    s.head,
+    files.filter((f) => !(f in s.dirty))
+  );
+  const [ca, cb] = [missing(a), missing(b)];
+  return files.filter((f) => (a.dirty[f] ?? ca.get(f)) !== (b.dirty[f] ?? cb.get(f))).sort();
 }
 
 // src/lib/ledger.ts
@@ -541,6 +738,25 @@ function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
   l.gen += 1;
   l.editsSinceLastPass += 1;
   l.lastEdit = { gen: l.gen, path, agentType: agentType2, at: now.toISOString() };
+  l.edited = true;
+}
+function lookAtTree(cwd) {
+  const { ignore } = loadProjectConfig(cwd).config.evidence;
+  const keep = (f) => !matchesAny(f, ignore);
+  return { tree: treeState(cwd, keep), keep };
+}
+function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
+  if (tree && l.tree && l.shell && !l.edited) {
+    let changed = [];
+    try {
+      changed = changedBetween(l.cwd, l.tree, tree, keep);
+    } catch {
+    }
+    if (changed.length > 0) recordEdit(l, changed[0], null, now);
+  }
+  l.tree = tree;
+  l.shell = false;
+  l.edited = false;
 }
 function recordVerify(l, r, now = /* @__PURE__ */ new Date()) {
   l.records.push({ kind: "verify", gen: l.gen, ...r, at: now.toISOString() });
@@ -834,44 +1050,6 @@ function classifyCommand(command, configured = null) {
   return { isVerification: true, runner, runners };
 }
 
-// src/lib/glob.ts
-var cache = /* @__PURE__ */ new Map();
-function globToRegExp(glob) {
-  const cached = cache.get(glob);
-  if (cached) return cached;
-  let re = "";
-  let i = 0;
-  while (i < glob.length) {
-    const c = glob[i];
-    if (c === "*") {
-      if (glob[i + 1] === "*") {
-        if (glob[i + 2] === "/") {
-          re += "(?:.*/)?";
-          i += 3;
-        } else {
-          re += ".*";
-          i += 2;
-        }
-      } else {
-        re += "[^/]*";
-        i += 1;
-      }
-    } else if (c === "?") {
-      re += "[^/]";
-      i += 1;
-    } else {
-      re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-      i += 1;
-    }
-  }
-  const out = new RegExp(`^${re}$`, process.platform === "win32" ? "i" : "");
-  cache.set(glob, out);
-  return out;
-}
-function matchesAny(path, globs) {
-  return globs.some((g) => globToRegExp(g).test(path));
-}
-
 // src/hooks/change-tracker.ts
 function inScope(ctx, filePath) {
   const rel = relativeInside(ctx.project, filePath);
@@ -902,6 +1080,14 @@ function printedRoute(command, toolResponse) {
   const line = /^ROUTE: L[0-4]\b.*$/m.exec(out)?.[0];
   return line ? redact(line.replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, 300).trim() : null;
 }
+var doesMore = (command) => /[\n;>]|&&/.test(command.trim().replace(/^cd\s+[^\n;&>]+&&/, ""));
+function noteShell(ctx) {
+  const l = readLedger(ctx.dataDir, ctx.sessionId);
+  if (l && !l.shell)
+    updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (x) => {
+      x.shell = true;
+    });
+}
 function handleEvidence(mode2, input, ctx) {
   if (!input || !SHELL_TOOLS.has(input.tool_name ?? "")) return void 0;
   const route = mode2 === "pass" ? printedRoute(String(input.tool_input?.command ?? ""), input.tool_response) : null;
@@ -909,24 +1095,38 @@ function handleEvidence(mode2, input, ctx) {
   if (!ctx.dataDir || !ctx.sessionId) return void 0;
   const ti = input.tool_input ?? {};
   const command = typeof ti.command === "string" ? ti.command : "";
-  if (!command || ti.run_in_background === true) return void 0;
+  if (!command) return void 0;
+  if (ti.run_in_background === true) {
+    noteShell(ctx);
+    return void 0;
+  }
   const changed = mode2 === "pass" ? bashChangedFiles(input.tool_response).map((f) => inScope(ctx, f)).filter((p) => p !== null) : [];
   const cls = classifyCommand(command, ctx.config.config.verify.commands);
   let exit = 0;
   if (mode2 === "pass") {
     const resp = input.tool_response;
-    if (resp?.interrupted === true) return void 0;
+    if (resp?.interrupted === true) {
+      noteShell(ctx);
+      return void 0;
+    }
   } else {
-    if (input.is_interrupt === true) return void 0;
+    if (input.is_interrupt === true) {
+      noteShell(ctx);
+      return void 0;
+    }
     exit = parseExitCode(input.error);
     if (exit === null) return void 0;
   }
   if (!cls.isVerification && changed.length === 0) {
     if (cls.unreliable) ctx.log.log("verify-unreliable", { runner: cls.runner, why: cls.unreliable });
+    noteShell(ctx);
     return void 0;
   }
+  const look = cls.isVerification ? lookAtTree(ctx.project) : null;
   updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     if (cls.isVerification) {
+      if (doesMore(command)) l.shell = true;
+      if (look) observeTree(l, look, ctx.now);
       recordVerify(
         l,
         {

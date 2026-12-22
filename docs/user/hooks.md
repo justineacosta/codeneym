@@ -10,8 +10,20 @@ if one errors or Node is missing, Claude Code continues normally.
 |---|---|---|---|
 | session-digest | SessionStart (`startup\|resume\|clear\|compact\|fork`) | Adds a short factual digest for Claude (enforcement level, verify commands, active work item, warnings); creates or keeps the session's evidence ledger; deletes ledgers older than the retention period | Context for Claude only (≤ 600 tokens) |
 | change-tracker | PostToolUse (`Edit\|Write\|MultiEdit\|NotebookEdit`) | Counts edits to files inside the project and outside `evidence.ignore` (the *change generation*) | None |
-| evidence-recorder | PostToolUse and PostToolUseFailure (`Bash\|PowerShell`) | Records pass/fail of verification commands at the current generation; uses Claude Code's `bashEditDiff` (when present) only to mark evidence stale | None |
+| evidence-recorder | PostToolUse and PostToolUseFailure (`Bash\|PowerShell`) | Records pass/fail of verification commands at the current generation; notices files that shell commands changed (below) | None |
 | stop-gate | Stop | Compares the generation with the last passing check | `advise`: one note per change; `enforce`: asks Claude to verify first (max 2 times per change) |
+
+### Edits made through the shell
+
+Claude often writes files with `cat > file` or `sed -i`. In a git repository codeneym compares file hashes
+before and after: at session start, at each check, and at the next stop or `ledger show` after a shell command.
+A changed file counts as an edit, so a check that passed before it no longer counts. Good to know:
+
+- Files that only a check itself wrote (coverage, caches) don't count.
+- If you edit a file yourself while Claude runs shell commands, that counts too: the check didn't see it.
+- Outside a git repository, or with more than 1,000 changed files, only `bashEditDiff` from Claude Code is
+  used, when present. Only hashes are stored, never file content.
+- Each comparison runs git two or three times (about 0.15 s on Windows).
 
 ### What counts as a verification command
 

@@ -4,7 +4,14 @@
 // decides on a route without telling the user).
 
 import type { HookInput } from "../lib/hook-io.ts";
-import { recordEdit, recordVerify, updateLedger } from "../lib/ledger.ts";
+import {
+  lookAtTree,
+  observeTree,
+  readLedger,
+  recordEdit,
+  recordVerify,
+  updateLedger,
+} from "../lib/ledger.ts";
 import { redact } from "../lib/redact.ts";
 import { classifyCommand } from "../lib/verify-classifier.ts";
 import { inScope } from "./change-tracker.ts";
@@ -43,6 +50,18 @@ export function printedRoute(command: string, toolResponse: unknown): string | n
     : null;
 }
 
+/** Does the line do more than change folder and run a check? Then it may have edited files itself. */
+const doesMore = (command: string) => /[\n;>]|&&/.test(command.trim().replace(/^cd\s+[^\n;&>]+&&/, ""));
+
+/** Remember that a shell command ran: the next look at the files may find edits. */
+function noteShell(ctx: HookContext): void {
+  const l = readLedger(ctx.dataDir!, ctx.sessionId!);
+  if (l && !l.shell)
+    updateLedger(ctx.dataDir!, ctx.sessionId!, ctx.project, (x) => {
+      x.shell = true;
+    });
+}
+
 export type EvidenceOutput = {
   systemMessage: string;
 };
@@ -59,7 +78,11 @@ export function handleEvidence(
   if (!ctx.dataDir || !ctx.sessionId) return undefined;
   const ti = input.tool_input ?? {};
   const command = typeof ti.command === "string" ? ti.command : "";
-  if (!command || ti.run_in_background === true) return undefined;
+  if (!command) return undefined;
+  if (ti.run_in_background === true) {
+    noteShell(ctx);
+    return undefined;
+  }
 
   // Files changed by the command itself (sed -i, generators, formatters) make evidence stale.
   const changed =
@@ -73,20 +96,31 @@ export function handleEvidence(
   let exit: number | null = 0;
   if (mode === "pass") {
     const resp = input.tool_response as { interrupted?: unknown } | undefined;
-    if (resp?.interrupted === true) return undefined;
+    if (resp?.interrupted === true) {
+      noteShell(ctx);
+      return undefined;
+    }
   } else {
-    if (input.is_interrupt === true) return undefined;
+    if (input.is_interrupt === true) {
+      noteShell(ctx);
+      return undefined;
+    }
     exit = parseExitCode(input.error);
     if (exit === null) return undefined; // the shell never started; not evidence either way
   }
 
   if (!cls.isVerification && changed.length === 0) {
     if (cls.unreliable) ctx.log.log("verify-unreliable", { runner: cls.runner, why: cls.unreliable });
+    noteShell(ctx);
     return undefined;
   }
 
+  const look = cls.isVerification ? lookAtTree(ctx.project) : null;
   updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     if (cls.isVerification) {
+      // Edits made through the shell before this check belong to an earlier generation than its result.
+      if (doesMore(command)) l.shell = true;
+      if (look) observeTree(l, look, ctx.now);
       recordVerify(
         l,
         {

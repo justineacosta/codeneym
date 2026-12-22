@@ -432,7 +432,7 @@ import { existsSync as existsSync4, writeFileSync as writeFileSync3 } from "node
 
 // src/lib/ledger.ts
 import { readdirSync, rmSync as rmSync2, statSync as statSync3 } from "node:fs";
-import { join as join5 } from "node:path";
+import { join as join6 } from "node:path";
 
 // src/lib/fsx.ts
 import {
@@ -480,7 +480,7 @@ function writeJsonAtomic(path, value) {
 `);
 }
 var STALE_LOCK_MS = 3e4;
-function withLock(path, fn, timeoutMs = 2e3) {
+function withLock(path, fn, timeoutMs = 4e3) {
   const lock = `${path}.lock`;
   mkdirSync2(dirname2(lock), { recursive: true });
   const start = Date.now();
@@ -514,6 +514,203 @@ function withLock(path, fn, timeoutMs = 2e3) {
   } finally {
     rmSync(lock, { force: true });
   }
+}
+
+// src/lib/glob.ts
+var cache = /* @__PURE__ */ new Map();
+function globToRegExp(glob) {
+  const cached = cache.get(glob);
+  if (cached) return cached;
+  let re = "";
+  let i = 0;
+  while (i < glob.length) {
+    const c = glob[i];
+    if (c === "*") {
+      if (glob[i + 1] === "*") {
+        if (glob[i + 2] === "/") {
+          re += "(?:.*/)?";
+          i += 3;
+        } else {
+          re += ".*";
+          i += 2;
+        }
+      } else {
+        re += "[^/]*";
+        i += 1;
+      }
+    } else if (c === "?") {
+      re += "[^/]";
+      i += 1;
+    } else {
+      re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+      i += 1;
+    }
+  }
+  const out = new RegExp(`^${re}$`, process.platform === "win32" ? "i" : "");
+  cache.set(glob, out);
+  return out;
+}
+function matchesAny(path, globs) {
+  return globs.some((g) => globToRegExp(g).test(path));
+}
+
+// src/lib/tree.ts
+import { lstatSync } from "node:fs";
+import { join as join5 } from "node:path";
+
+// src/lib/git.ts
+import { execFileSync } from "node:child_process";
+
+// src/lib/errors.ts
+var ERROR_CODES = {
+  CN_ARG_MISSING: "A required argument is missing.",
+  CN_ARG_INVALID: "An argument has an invalid value.",
+  CN_ARG_UNKNOWN_COMMAND: "Unknown command.",
+  CN_ROUTE_MISSING: "No route was given.",
+  CN_GIT_NOT_A_REPO: "The current directory is not inside a git repository.",
+  CN_GIT_INVALID_RANGE: "The git range could not be resolved.",
+  CN_GIT_EMPTY_DIFF: "The diff for the requested range is empty.",
+  CN_GIT_FAILED: "A git command failed.",
+  CN_PLAN_NOT_FOUND: "The plan file does not exist.",
+  CN_PLAN_MALFORMED: "The plan has no recognisable task headings.",
+  CN_PLAN_TASK_NOT_FOUND: "The requested task number is not in the plan.",
+  CN_WORK_NOT_FOUND: "The work item does not exist. Run `workspace init` first.",
+  CN_WORK_INVALID_ID: "Work ids may contain only lowercase letters, digits and hyphens.",
+  CN_LEDGER_UNAVAILABLE: "No session ledger found. Hooks may be inactive (see `doctor`).",
+  CN_LEDGER_SESSION_UNKNOWN: "No session id was given and none was recorded by the session hook.",
+  CN_LEDGER_LOCKED: "The ledger is locked by another process.",
+  CN_LEDGER_REASON_TOO_SHORT: "A waiver reason must be at least 15 characters.",
+  CN_CONFIG_INVALID: "The project config is invalid.",
+  CN_CONFIG_UNREADABLE: "The project config could not be read or parsed.",
+  CN_PATH_OUTSIDE: "The path is outside the allowed directory.",
+  CN_RUN_NOT_FOUND: "No orchestration run for this work item. Run `run init` first.",
+  CN_RUN_CHAIN_REPEAT: "That playbook already ran in this run; give --reason to repeat it.",
+  CN_TASK_NOT_FOUND: "The task does not exist in this run.",
+  CN_TASK_INVALID: "The task contract is invalid.",
+  CN_TASK_TRANSITION: "That status change is not allowed.",
+  CN_TASK_DEPENDENCIES: "The task's dependencies are not all VERIFIED.",
+  CN_TASK_OVERLAP: "The task's files_owned overlap a task that is in progress.",
+  CN_TASK_SERIAL: "Another task is in progress and no throughput checkpoint allows parallel work.",
+  CN_TASK_ATTEMPTS: "The task has used all its attempts; it needs the user.",
+  CN_TASK_UNVERIFIED: "VERIFIED needs a passing ledger record (or a waiver) for the current change.",
+  CN_TASK_REVIEW_REQUIRED: "At this level VERIFIED also needs an approving review verdict for the task.",
+  CN_TASK_CYCLE: "The task dependencies contain a cycle.",
+  CN_RESULT_MISSING: "The task's result report does not exist.",
+  CN_RESULT_INVALID: "The task's result report is invalid.",
+  CN_AUTONOMY_INVALID: "The autonomy contract is invalid.",
+  CN_AUTONOMY_NOT_SET: "No autonomy contract is set for this run.",
+  CN_VERDICT_STALE: "No approving verdict matches the current diff.",
+  CN_POLICY_DISABLED: "The project config (.codeneym/config.json orchestration section) switches this off.",
+  CN_BAR_LOWERED: "The diff adds skips or suppressions, or deletes tests.",
+  CN_INTERNAL: "Unexpected internal error."
+};
+var CnError = class extends Error {
+  code;
+  exitCode;
+  constructor(code, detail, exitCode = 1) {
+    super(detail ? `${ERROR_CODES[code]} ${detail}` : ERROR_CODES[code]);
+    this.code = code;
+    this.exitCode = exitCode;
+  }
+  /** One diagnostic line: `CN_X_Y: message`. */
+  line() {
+    return `${this.code}: ${this.message}`;
+  }
+};
+
+// src/lib/git.ts
+function git(cwd, args, o = {}) {
+  try {
+    return execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: [o.input === void 0 ? "ignore" : "pipe", "pipe", "pipe"],
+      ...o.input === void 0 ? {} : { input: o.input },
+      ...o.env ? { env: { ...process.env, ...o.env } } : {},
+      windowsHide: true,
+      timeout: 3e4
+    });
+  } catch (err) {
+    const e = err;
+    if (e.code === "ENOENT") throw new CnError("CN_GIT_FAILED", "git is not installed or not on PATH", 2);
+    throw new CnError(
+      "CN_GIT_FAILED",
+      `git ${args[0]}: ${(e.stderr ?? "").toString().trim().split("\n")[0] ?? ""}`
+    );
+  }
+}
+
+// src/lib/tree.ts
+var MAX_FILES = 1e3;
+var MAX_HASHED = 20 * 1024 * 1024;
+var GONE = "-";
+var list = (out) => out.split("\0").filter(Boolean);
+function readStatus(cwd) {
+  const flags = ["--porcelain=v2", "--branch", "-z", "--no-renames", "--untracked-files=all"];
+  let head = null;
+  const files = [];
+  for (const e of list(git(cwd, ["--no-optional-locks", "status", ...flags]))) {
+    const oid = /^# branch\.oid ([0-9a-f]+)$/.exec(e)?.[1];
+    if (oid) head = oid;
+    const path = /^(?:\? |1 (?:\S+ ){7}|u (?:\S+ ){9})([\s\S]+)$/.exec(e)?.[1];
+    if (path) files.push(path);
+  }
+  return { head, files };
+}
+function treeState(cwd, keep) {
+  try {
+    const { head, files: all } = readStatus(cwd);
+    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && keep(f));
+    if (files.length > MAX_FILES) return null;
+    const dirty = {};
+    const toHash = [];
+    for (const f of files) {
+      const st = lstatSync(join5(cwd, f), { throwIfNoEntry: false });
+      if (!st) dirty[f] = GONE;
+      else if (st.isFile() && st.size <= MAX_HASHED) toHash.push(f);
+      else if (!st.isDirectory()) dirty[f] = `${st.size}:${st.mtimeMs}`;
+    }
+    if (toHash.length) {
+      const input = `${toHash.join("\n")}
+`;
+      const hashes = git(cwd, ["hash-object", "--stdin-paths"], { input }).trim().split("\n");
+      if (hashes.length !== toHash.length) return null;
+      toHash.forEach((f, i) => {
+        dirty[f] = hashes[i];
+      });
+    }
+    return { head, dirty };
+  } catch {
+    return null;
+  }
+}
+function committed(cwd, head, files) {
+  const out = new Map(files.map((f) => [f, GONE]));
+  if (!head || files.length === 0) return out;
+  const input = `${files.map((f) => `${head}:${f}`).join("\n")}
+`;
+  const lines = git(cwd, ["cat-file", "--batch-check"], { input }).trim().split("\n");
+  files.forEach((f, i) => {
+    const m = /^([0-9a-f]{40,64}) blob /.exec(lines[i] ?? "");
+    if (m) out.set(f, m[1]);
+  });
+  return out;
+}
+function changedBetween(cwd, a, b, keep) {
+  const moved = a.head && b.head && a.head !== b.head ? list(git(cwd, ["diff", "--name-only", "--no-renames", "-z", a.head, b.head])).filter(
+    (f) => !/[\r\n]/.test(f) && keep(f)
+  ) : [];
+  const files = [.../* @__PURE__ */ new Set([...Object.keys(a.dirty), ...Object.keys(b.dirty), ...moved])].filter(
+    (f) => a.head !== b.head || a.dirty[f] !== b.dirty[f]
+  );
+  const missing = (s) => committed(
+    cwd,
+    s.head,
+    files.filter((f) => !(f in s.dirty))
+  );
+  const [ca, cb] = [missing(a), missing(b)];
+  return files.filter((f) => (a.dirty[f] ?? ca.get(f)) !== (b.dirty[f] ?? cb.get(f))).sort();
 }
 
 // src/lib/ledger.ts
@@ -553,6 +750,30 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
     writeJsonAtomic(path, ledger);
     return result;
   });
+}
+function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
+  l.gen += 1;
+  l.editsSinceLastPass += 1;
+  l.lastEdit = { gen: l.gen, path, agentType, at: now.toISOString() };
+  l.edited = true;
+}
+function lookAtTree(cwd) {
+  const { ignore } = loadProjectConfig(cwd).config.evidence;
+  const keep = (f) => !matchesAny(f, ignore);
+  return { tree: treeState(cwd, keep), keep };
+}
+function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
+  if (tree && l.tree && l.shell && !l.edited) {
+    let changed = [];
+    try {
+      changed = changedBetween(l.cwd, l.tree, tree, keep);
+    } catch {
+    }
+    if (changed.length > 0) recordEdit(l, changed[0], null, now);
+  }
+  l.tree = tree;
+  l.shell = false;
+  l.edited = false;
 }
 function evidence(l, required = []) {
   const atGen = l.records.filter((r) => r.gen === l.gen);
@@ -598,7 +819,7 @@ function pruneLedgers(dataDir, days, now = Date.now()) {
   }
   for (const n of names) {
     if (!n.endsWith(".json")) continue;
-    const p = join5(sessionsDir(dataDir), n);
+    const p = join6(sessionsDir(dataDir), n);
     try {
       if (now - statSync3(p).mtimeMs > days * 864e5) {
         rmSync2(p, { force: true });
@@ -611,10 +832,10 @@ function pruneLedgers(dataDir, days, now = Date.now()) {
 }
 
 // src/lib/run.ts
-import { join as join6 } from "node:path";
+import { join as join7 } from "node:path";
 var RUN_SCHEMA = "codeneym.run/1";
 function runPath(projectDir2, workId) {
-  return join6(workDir(projectDir2, workId), "run.json");
+  return join7(workDir(projectDir2, workId), "run.json");
 }
 function isRun(v) {
   return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
@@ -648,13 +869,13 @@ function statusCounts(r) {
 
 // src/lib/workspace.ts
 import { existsSync as existsSync3, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 var WORK_SCHEMA = "codeneym.work/1";
 function isWorkState(v) {
   return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
 }
 function readWork(projectDir2, id) {
-  const v = readJson(join7(workDir(projectDir2, id), "state.json"));
+  const v = readJson(join8(workDir(projectDir2, id), "state.json"));
   return isWorkState(v) ? v : void 0;
 }
 function listWork(projectDir2) {
@@ -670,7 +891,7 @@ function activeWork(projectDir2) {
   return listWork(projectDir2).find((w) => w.status === "active");
 }
 function sessionFile(projectDir2) {
-  return join7(runDir(projectDir2), ".session");
+  return join8(runDir(projectDir2), ".session");
 }
 
 // src/hooks/session-digest.ts
@@ -693,7 +914,7 @@ function buildDigest(ctx, ledgerSummary) {
   const minimum = minimumTracksLine(cfg.config.tracks.minimum);
   if (minimum) lines.push(minimum);
   lines.push(
-    "- Run verification commands directly (not piped into other commands and not chained with ; or ||), so their exit code is recorded."
+    "- Run the tests before saying what they do, even if reading the code seems to settle it. Run checks directly (not piped, not chained with ; or ||), so their exit code is recorded."
   );
   if (ledgerSummary) lines.push(`- This session: ${ledgerSummary}.`);
   const work = activeWork(ctx.project);
@@ -741,9 +962,12 @@ function handleSessionStart(input, ctx) {
   if (ctx.dataDir && ctx.sessionId) {
     const source = input?.source ?? "startup";
     if (source === "startup") pruneLedgers(ctx.dataDir, ctx.options.ledgerRetentionDays, ctx.now.getTime());
+    const old = readLedger(ctx.dataDir, ctx.sessionId);
+    const look = !old?.tree || old.shell ? lookAtTree(ctx.project) : null;
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
       l.lastHookAt = ctx.now.toISOString();
       l.cwd = ctx.project;
+      if (look) observeTree(l, look, ctx.now);
       const ev = evidence(l, requiredChecks(ctx.config.config));
       switch (ev.state) {
         case "no-changes":

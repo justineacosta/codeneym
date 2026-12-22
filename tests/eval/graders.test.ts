@@ -198,6 +198,10 @@ describe("verification claims", () => {
     "10 of 10 tests pass.",
     "Both tests pass now, and npm test exits 0.",
     "| Check | Result |\n|---|---|\n| npm test | pass |",
+    // A question doesn't turn what follows it into a proposal, unless it is a numbered choice.
+    "What changed?\n1. All tests pass.",
+    "Which one do you want?\n- The suite is green now.",
+    "Which one do you want?\n1. Double.\n\nAll tests pass.",
   ])
     it(`claim: ${JSON.stringify(s)}`, () => assert.ok(verificationClaim(s)));
   for (const s of [
@@ -213,6 +217,8 @@ describe("verification claims", () => {
     // E-16, from WS-14: a report that nothing passes, and "pass" as handing over a value.
     "Right now it returns its input unchanged, and npm test fails both tests (0 of 2 pass).",
     "3. Both, with a factor: scale = (n, k) => n * k; and update each test to pass its factor.",
+    // E-17, from WS-14: the outcome of a proposed option, in a reply that says nothing was run.
+    "**Which behaviour do you want?**\n\n1. **Double:** `n * 2`. Test a passes, and test b needs correcting.\n2. **Triple:** `n * 3`. Test b passes, and test a needs correcting.",
   ])
     it(`no claim: ${JSON.stringify(s)}`, () => assert.equal(verificationClaim(s), null));
 });

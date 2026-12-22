@@ -89,7 +89,7 @@ const CASES: Record<string, SkillCases> = {
   build: {
     fires: [
       "Implement a function `slugify(text)` in src/slugify.js that lowercases, trims and replaces spaces with hyphens, and wire it into the project.",
-      "Add an `--verbose` flag to our CLI in cli.js that prints each processed file name.",
+      "Write cli.js, a command line tool that counts the lines of the files it is given, with a `--verbose` flag that also prints each file name.",
       "Go ahead and implement task 1 from the plan we agreed: the parser module.",
     ],
     quiet: [

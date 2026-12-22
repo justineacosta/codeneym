@@ -16,7 +16,7 @@ when you type them.
 | `/codeneym:plan` `[spec path or feature] [--track=full]` | plan | Use when a change needs more than one step: to choose an approach and break agreed requirements into small, verifiable tasks before coding. |
 | `/codeneym:build` `[request or plan path] [--task <n>] [--delegate]` | build | Use when making code changes: implementing a feature, fix or planned task in small verified slices while keeping scope under control. |
 | `/codeneym:test-first` `[behaviour to change]` | build | Use when changing behaviour or fixing a bug where tests exist or are cheap to add: prove the change with a test that fails first, then passes. |
-| `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a test fails unexpectedly, a bug is reported, behaviour is wrong or flaky: find the root cause before changing code. |
+| `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky: reproduce it and find the root cause before changing code. |
 | `/codeneym:verify` `[what to verify: blank for the current change]` | verify | Use before saying work is done, fixed or passing; before commits, PRs or releases; and when codeneym reports unverified changes. |
 | `/codeneym:review` `[diff \| branch <name> \| pr <n> \| <path>] [--base <ref>]` | review | Use for an independent, evidence-based review of a change, branch, pull request or path, and after verify in the standard and full tracks. |
 | `/codeneym:respond` `[comments, file, or pr <n>]` | review | Use when acting on review feedback from people, bots or the review skill: verify each comment against the code before accepting or declining it. |

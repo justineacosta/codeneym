@@ -12,7 +12,7 @@ import { CnError } from "../lib/errors.ts";
 import { writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, rangeDiff, resolveRef } from "../lib/git.ts";
 import { appendJournal, readJournal } from "../lib/journal.ts";
-import { evidence, readLedger } from "../lib/ledger.ts";
+import { currentLedger, evidence } from "../lib/ledger.ts";
 import { patchId, taskPatchId } from "../lib/patch-id.ts";
 import { relativeInside, toPosix, workDir } from "../lib/paths.ts";
 import { parseTasks } from "../lib/plan.ts";
@@ -119,7 +119,7 @@ function ledgerGen(p: Parsed, root: string): { gen: number | null; session: stri
   if (!dir) return { gen: null, session: null };
   try {
     const sid = sessionId(p, root);
-    const l = readLedger(dir, sid);
+    const l = currentLedger(dir, sid);
     return { gen: l ? l.gen : null, session: sid };
   } catch {
     return { gen: null, session: null };
@@ -892,7 +892,7 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
         8,
       );
     const sid = sessionId(p, root);
-    const l = readLedger(dir, sid);
+    const l = currentLedger(dir, sid);
     if (!l) throw new CnError("CN_TASK_UNVERIFIED", "no ledger for this session (hooks inactive?)", 8);
     const ev = evidence(l, requiredChecks(loadProjectConfig(root).config));
     if (ev.state !== "verified" && ev.state !== "waived")
@@ -938,7 +938,7 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
   updateRun(root, work, (x) => {
     const cur = x.tasks[id]!;
     cur.status = to;
-    if (verified) cur.verified = verified;
+    if (verified || t.status === "VERIFIED") cur.verified = verified;
     cur.updatedAt = new Date().toISOString();
   });
   syncContract(root, work, id, to, t.attempt);
@@ -949,7 +949,19 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
     outcome: verified ? `ledger ${verified.state} at gen ${verified.gen}` : (reason ?? `from ${t.status}`),
   });
   const next = to === "VERIFIED" ? readyTasks(requireRun(root, work)) : [];
-  return ok("task", `${id}: ${t.status} → ${to}.${next.length ? ` Now ready: ${next.join(", ")}.` : ""}`, {
+  // A result that no longer holds: whatever was built on it needs another look.
+  const waiting =
+    t.status === "VERIFIED"
+      ? Object.entries(r.tasks)
+          .filter(([d, x]) => d !== id && reaches(r.tasks, d, id) && x.status !== "DEFERRED")
+          .map(([d, x]) => `${d} (${x.status})`)
+      : [];
+  const more = next.length
+    ? ` Now ready: ${next.join(", ")}.`
+    : waiting.length
+      ? ` Waiting for it: ${waiting.join(", ")}.`
+      : "";
+  return ok("task", `${id}: ${t.status} → ${to}.${more}`, {
     id,
     from: t.status,
     to,

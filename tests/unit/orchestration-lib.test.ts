@@ -107,8 +107,8 @@ describe("task contract", () => {
 });
 
 describe("status model", () => {
-  it("VERIFIED is terminal and only reachable from IMPLEMENTED_NOT_VERIFIED", () => {
-    assert.deepEqual(TRANSITIONS.VERIFIED, []);
+  it("VERIFIED can only go back to FAILED and is only reachable from IMPLEMENTED_NOT_VERIFIED", () => {
+    assert.deepEqual(TRANSITIONS.VERIFIED, ["FAILED"]);
     for (const s of STATUSES)
       assert.equal(TRANSITIONS[s].includes("VERIFIED"), s === "IMPLEMENTED_NOT_VERIFIED", s);
   });

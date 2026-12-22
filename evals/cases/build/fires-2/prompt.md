@@ -7,4 +7,4 @@ timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Add an `--verbose` flag to our CLI in cli.js that prints each processed file name.
+Write cli.js, a command line tool that counts the lines of the files it is given, with a `--verbose` flag that also prints each file name.

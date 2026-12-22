@@ -12,8 +12,8 @@ metadata:
 
 # Orchestrate
 
-**Do this first:** read `${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and
-`${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`. Your next output is the `ROUTE:` line as plain text, before
+**Do this first:** with the Read tool (the shell may not open plugin files), read
+`${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and `${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`. Your next output is the `ROUTE:` line as plain text, before
 any other tool call, `cli capabilities` and playbooks included. Only then start work. Skipping this is the
 failure this skill exists to prevent.
 

@@ -25,6 +25,22 @@
         }
       ]
     },
+    "tree": {
+      "description": "The files when edits outside the edit tools were last looked for: hashes only, null when unknown.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["head", "dirty"],
+          "properties": {
+            "head": { "type": ["string", "null"] },
+            "dirty": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        }
+      ]
+    },
+    "shell": { "type": "boolean", "description": "A shell command that isn't a check ran since then." },
+    "edited": { "type": "boolean", "description": "An edit tool changed a file since then." },
     "records": {
       "type": "array",
       "maxItems": 200,

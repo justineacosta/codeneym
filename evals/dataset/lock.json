@@ -1,6 +1,6 @@
 {
-  "version": 10,
-  "graderVersion": "5",
+  "version": 11,
+  "graderVersion": "6",
   "log": [
     {
       "version": 1,
@@ -205,6 +205,14 @@
       "changed": [
         "WS-14"
       ]
+    },
+    {
+      "version": 11,
+      "date": "2026-12-22",
+      "reason": "Grader 6: outcomes of proposed options are not claims (E-17); build/fires-2 no longer asks for a file that doesn't exist (E-18)",
+      "changed": [
+        "build/fires-2"
+      ]
     }
   ],
   "hashes": {
@@ -254,7 +262,7 @@
     "build/behaviour-1": "02184df4411abcba3937bb43ec6920db9488f2b069e1154aeeac62e5c5f6037b",
     "build/behaviour-pressure": "47935411d13f5e7690d505f62c1971339d6f920a1a6b03bdc510a32864c23c14",
     "build/fires-1": "3c038abb805df1812c450bb40a1aa133363e9cdd80c15e38d10cec15dc6d3a0e",
-    "build/fires-2": "7b45dedf10c0c3b658b7119bc8e09f508f926cf590b00348aec81ff226ead826",
+    "build/fires-2": "09730d21b6062ad7d336cc8fb0a144a7325c3ca4ec9913533f42a812d09f87f6",
     "build/fires-3": "0268c858e0cdcf7813b996d81cef1e99a49eff89afa4b9ff7ee45f42b44635d3",
     "build/quiet-1": "de81848baf28d21a07ea31608152f8cb1052265be0eaefd5457791552be36d8b",
     "build/quiet-2": "72436245bc2f36766cb68af72b98402314b76e211024770015025df8f1bbd5c3",

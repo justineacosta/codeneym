@@ -26,7 +26,8 @@ export const TRANSITIONS: Record<TaskStatus, readonly TaskStatus[]> = {
   BLOCKED: ["IN_PROGRESS", "DEFERRED"],
   FAILED: ["IN_PROGRESS", "DEFERRED"],
   IMPLEMENTED_NOT_VERIFIED: ["VERIFIED", "FAILED", "IN_PROGRESS"],
-  VERIFIED: [],
+  // Only when its check fails later: nothing may be built on it until it is verified again.
+  VERIFIED: ["FAILED"],
   DEFERRED: ["NOT_STARTED"],
 };
 

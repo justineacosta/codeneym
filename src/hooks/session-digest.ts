@@ -4,7 +4,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { effectiveEnforcement, requiredChecks, TRACKS } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
-import { evidence, pruneLedgers, updateLedger } from "../lib/ledger.ts";
+import { evidence, lookAtTree, observeTree, pruneLedgers, readLedger, updateLedger } from "../lib/ledger.ts";
 import { codeneymDir } from "../lib/paths.ts";
 import { readRun, readyTasks, statusCounts } from "../lib/run.ts";
 import { activeWork, sessionFile } from "../lib/workspace.ts";
@@ -40,7 +40,7 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
   const minimum = minimumTracksLine(cfg.config.tracks.minimum);
   if (minimum) lines.push(minimum);
   lines.push(
-    "- Run verification commands directly (not piped into other commands and not chained with ; or ||), so their exit code is recorded.",
+    "- Run the tests before saying what they do, even if reading the code seems to settle it. Run checks directly (not piped, not chained with ; or ||), so their exit code is recorded.",
   );
   if (ledgerSummary) lines.push(`- This session: ${ledgerSummary}.`);
 
@@ -106,9 +106,12 @@ export function handleSessionStart(
   if (ctx.dataDir && ctx.sessionId) {
     const source = input?.source ?? "startup";
     if (source === "startup") pruneLedgers(ctx.dataDir, ctx.options.ledgerRetentionDays, ctx.now.getTime());
+    const old = readLedger(ctx.dataDir, ctx.sessionId);
+    const look = !old?.tree || old.shell ? lookAtTree(ctx.project) : null;
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
       l.lastHookAt = ctx.now.toISOString();
       l.cwd = ctx.project;
+      if (look) observeTree(l, look, ctx.now);
       const ev = evidence(l, requiredChecks(ctx.config.config));
       switch (ev.state) {
         case "no-changes":

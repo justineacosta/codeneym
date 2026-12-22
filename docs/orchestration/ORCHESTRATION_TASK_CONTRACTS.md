@@ -119,7 +119,7 @@ The agent's **final message** stays short (≤ 15 lines) and starts with the sta
 | `BLOCKED` | needs a decision, access or another task | worker or orchestrator | IN_PROGRESS, DEFERRED |
 | `FAILED` | attempt ended without a usable result (error, turn limit with nothing, verification failed after 3 attempts) | orchestrator | IN_PROGRESS (retry), DEFERRED |
 | `IMPLEMENTED_NOT_VERIFIED` | changes exist, evidence missing or unconfirmed | worker (claim) / orchestrator | VERIFIED, FAILED |
-| `VERIFIED` | acceptance criteria met **and** the orchestrator confirmed evidence: a ledger pass recorded after the task's last edit (or a recorded waiver), plus review if the level requires it | orchestrator only | — |
+| `VERIFIED` | acceptance criteria met **and** the orchestrator confirmed evidence: a ledger pass recorded after the task's last edit (or a recorded waiver), plus review if the level requires it | orchestrator only | FAILED (its check fails later; O-D22) |
 | `DEFERRED` | consciously postponed, with the user's agreement or by plan | orchestrator | NOT_STARTED |
 
 Workers can't set `VERIFIED`. `cli task set-status` refuses `VERIFIED` unless a passing ledger

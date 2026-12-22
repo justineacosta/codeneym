@@ -37,7 +37,8 @@ unavailable and mark the row **self-reported**.
 
 codeneym's hooks record, without relying on what Claude says:
 
-- every in-scope file edit (increments the **change generation**), and
+- every in-scope file edit (increments the **change generation**); in a git repository also edits made
+  through the shell, which are noticed at the next check, stop or `ledger show`, and
 - the pass/fail exit code of every verification command (test, lint, type-check runners, or the
   project's `verify.commands`).
 

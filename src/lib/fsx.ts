@@ -58,7 +58,7 @@ const STALE_LOCK_MS = 30_000;
  * read-modify-write cycles take this lock. A lock older than 30 s is treated as stale.
  * Throws after `timeoutMs` without the lock.
  */
-export function withLock<T>(path: string, fn: () => T, timeoutMs = 2000): T {
+export function withLock<T>(path: string, fn: () => T, timeoutMs = 4000): T {
   const lock = `${path}.lock`;
   mkdirSync(dirname(lock), { recursive: true });
   const start = Date.now();

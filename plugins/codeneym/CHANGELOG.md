@@ -30,6 +30,11 @@ Orchestration system (Stage 3.1):
 - `doctor` shows `worktree.baseRef`, which decides whether parallel worktree tasks see your commits.
 - Workers in a worktree write their result inside it; `task collect --from <worktree>` brings it in.
 - `review-package` against the working tree includes new files that git doesn't track yet.
+- Fix: files changed through the shell (`cat > file`, `sed -i`) count as edits in git repositories, so a
+  check that passed before them no longer counts.
+- A `VERIFIED` task whose check fails later can be set back to `FAILED`; tasks that depend on it then wait.
+- `debug` also fires for bugs with an obvious cause; the session digest asks for a test run before any
+  statement about what the tests do.
 - Fix: a passing check no longer hides a different one that failed; the failed check has to pass again.
 - Fix: at L3+, a later `changes` or `reject` verdict overrides an earlier approval of a task.
 - Fix: `verdict` and `check-bar` against the working tree now see new files that git doesn't track yet.

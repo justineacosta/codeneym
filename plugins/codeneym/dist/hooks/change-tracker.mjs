@@ -116,163 +116,9 @@ function matchesAny(path, globs) {
   return globs.some((g) => globToRegExp(g).test(path));
 }
 
-// src/lib/fsx.ts
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync
-} from "node:fs";
-import { dirname as dirname2 } from "node:path";
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-function readJson(path) {
-  try {
-    return JSON.parse(readFileSync(path, "utf8"));
-  } catch {
-    return void 0;
-  }
-}
-function writeFileAtomic(path, data) {
-  mkdirSync(dirname2(path), { recursive: true });
-  const tmp = `${path}.${process.pid}.${Math.floor(Math.random() * 1e9)}.tmp`;
-  writeFileSync(tmp, data, "utf8");
-  for (let attempt = 0; ; attempt++) {
-    try {
-      renameSync(tmp, path);
-      return;
-    } catch (err) {
-      const code = err.code;
-      if (attempt < 20 && (code === "EPERM" || code === "EACCES" || code === "EBUSY")) {
-        sleepSync(10);
-        continue;
-      }
-      rmSync(tmp, { force: true });
-      throw err;
-    }
-  }
-}
-function writeJsonAtomic(path, value) {
-  writeFileAtomic(path, `${JSON.stringify(value, null, 2)}
-`);
-}
-var STALE_LOCK_MS = 3e4;
-function withLock(path, fn, timeoutMs = 2e3) {
-  const lock = `${path}.lock`;
-  mkdirSync(dirname2(lock), { recursive: true });
-  const start = Date.now();
-  for (; ; ) {
-    try {
-      const fd = openSync(lock, "wx");
-      closeSync(fd);
-      break;
-    } catch (err) {
-      const code = err.code;
-      if (code === "EPERM" || code === "EACCES") {
-        if (Date.now() - start > timeoutMs) throw err;
-        sleepSync(15);
-        continue;
-      }
-      if (code !== "EEXIST") throw err;
-      try {
-        if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) {
-          rmSync(lock, { force: true });
-          continue;
-        }
-      } catch {
-        continue;
-      }
-      if (Date.now() - start > timeoutMs) throw new Error("CN_LEDGER_LOCKED");
-      sleepSync(15);
-    }
-  }
-  try {
-    return fn();
-  } finally {
-    rmSync(lock, { force: true });
-  }
-}
-
-// src/lib/paths.ts
-import { isAbsolute, join as join2, relative, resolve as resolve2, sep } from "node:path";
-function toPosix(p) {
-  return p.split(sep).join("/").replace(/\\/g, "/");
-}
-function relativeInside(root, target) {
-  const absRoot = resolve2(root);
-  const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
-  const rel = relative(absRoot, absTarget);
-  if (rel === "") return "";
-  if (rel.startsWith("..") || isAbsolute(rel)) return null;
-  return toPosix(rel);
-}
-function safeSessionId(id) {
-  const clean = id.trim();
-  if (!/^[A-Za-z0-9_.-]{1,128}$/.test(clean) || clean.includes("..")) return null;
-  return clean;
-}
-function sessionsDir(dataDir) {
-  return join2(dataDir, "sessions");
-}
-function ledgerPath(dataDir, sessionId) {
-  return join2(sessionsDir(dataDir), `${sessionId}.json`);
-}
-function logsDir(dataDir) {
-  return join2(dataDir, "logs");
-}
-
-// src/lib/ledger.ts
-var LEDGER_SCHEMA = "codeneym.ledger/1";
-var MAX_RECORDS = 200;
-function newLedger(sessionId, cwd, now = /* @__PURE__ */ new Date()) {
-  return {
-    schema: LEDGER_SCHEMA,
-    sessionId,
-    cwd,
-    gen: 0,
-    editsSinceLastPass: 0,
-    lastEdit: null,
-    records: [],
-    stopGate: { gen: 0, blocks: 0, advisedGen: 0 },
-    lastHookAt: null,
-    createdAt: now.toISOString()
-  };
-}
-function isLedger(v) {
-  return typeof v === "object" && v !== null && v.schema === LEDGER_SCHEMA && typeof v.gen === "number" && Array.isArray(v.records);
-}
-function readLedger(dataDir, sessionId) {
-  const v = readJson(ledgerPath(dataDir, sessionId));
-  if (!isLedger(v)) return void 0;
-  v.stopGate ??= { gen: 0, blocks: 0, advisedGen: 0 };
-  v.stopGate.advisedGen ??= 0;
-  v.editsSinceLastPass ??= 0;
-  return v;
-}
-function updateLedger(dataDir, sessionId, cwd, fn) {
-  const path = ledgerPath(dataDir, sessionId);
-  return withLock(path, () => {
-    const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
-    const result = fn(ledger);
-    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
-    writeJsonAtomic(path, ledger);
-    return result;
-  });
-}
-function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
-  l.gen += 1;
-  l.editsSinceLastPass += 1;
-  l.lastEdit = { gen: l.gen, path, agentType: agentType2, at: now.toISOString() };
-}
-
 // src/lib/config.ts
-import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
-import { join as join3 } from "node:path";
+import { existsSync as existsSync2, readFileSync } from "node:fs";
+import { join as join2 } from "node:path";
 var ENFORCEMENT_LEVELS = ["off", "advise", "enforce"];
 var TRACKS = ["quick", "standard", "full"];
 var MAX_PARALLEL = 4;
@@ -459,14 +305,14 @@ function validateConfig(raw) {
   return { ok: errors.length === 0, errors, config: cfg };
 }
 function configPath(projectDir2) {
-  return join3(projectDir2, ".codeneym", "config.json");
+  return join2(projectDir2, ".codeneym", "config.json");
 }
 function loadProjectConfig(projectDir2) {
   const path = configPath(projectDir2);
   if (!existsSync2(path)) return { exists: false, ok: true, errors: [], config: defaultConfig(), path };
   let raw;
   try {
-    const text = readFileSync2(path, "utf8");
+    const text = readFileSync(path, "utf8");
     if (text.length > 64 * 1024) {
       return { exists: true, ok: false, errors: ["config larger than 64 KB"], config: defaultConfig(), path };
     }
@@ -499,6 +345,164 @@ function readCoreOptions(env = process.env) {
     debugLog: bool(opt(env, "debugLog"), false),
     ledgerRetentionDays: Number.isFinite(days) && days >= 1 && days <= 365 ? Math.floor(days) : 30
   };
+}
+
+// src/lib/fsx.ts
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync as readFileSync2,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from "node:fs";
+import { dirname as dirname2 } from "node:path";
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync2(path, "utf8"));
+  } catch {
+    return void 0;
+  }
+}
+function writeFileAtomic(path, data) {
+  mkdirSync(dirname2(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.${Math.floor(Math.random() * 1e9)}.tmp`;
+  writeFileSync(tmp, data, "utf8");
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(tmp, path);
+      return;
+    } catch (err) {
+      const code = err.code;
+      if (attempt < 20 && (code === "EPERM" || code === "EACCES" || code === "EBUSY")) {
+        sleepSync(10);
+        continue;
+      }
+      rmSync(tmp, { force: true });
+      throw err;
+    }
+  }
+}
+function writeJsonAtomic(path, value) {
+  writeFileAtomic(path, `${JSON.stringify(value, null, 2)}
+`);
+}
+var STALE_LOCK_MS = 3e4;
+function withLock(path, fn, timeoutMs = 4e3) {
+  const lock = `${path}.lock`;
+  mkdirSync(dirname2(lock), { recursive: true });
+  const start = Date.now();
+  for (; ; ) {
+    try {
+      const fd = openSync(lock, "wx");
+      closeSync(fd);
+      break;
+    } catch (err) {
+      const code = err.code;
+      if (code === "EPERM" || code === "EACCES") {
+        if (Date.now() - start > timeoutMs) throw err;
+        sleepSync(15);
+        continue;
+      }
+      if (code !== "EEXIST") throw err;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > STALE_LOCK_MS) {
+          rmSync(lock, { force: true });
+          continue;
+        }
+      } catch {
+        continue;
+      }
+      if (Date.now() - start > timeoutMs) throw new Error("CN_LEDGER_LOCKED");
+      sleepSync(15);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
+// src/lib/paths.ts
+import { isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+function toPosix(p) {
+  return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function relativeInside(root, target) {
+  const absRoot = resolve2(root);
+  const absTarget = isAbsolute(target) ? resolve2(target) : resolve2(absRoot, target);
+  const rel = relative(absRoot, absTarget);
+  if (rel === "") return "";
+  if (rel.startsWith("..") || isAbsolute(rel)) return null;
+  return toPosix(rel);
+}
+function safeSessionId(id) {
+  const clean = id.trim();
+  if (!/^[A-Za-z0-9_.-]{1,128}$/.test(clean) || clean.includes("..")) return null;
+  return clean;
+}
+function sessionsDir(dataDir) {
+  return join3(dataDir, "sessions");
+}
+function ledgerPath(dataDir, sessionId) {
+  return join3(sessionsDir(dataDir), `${sessionId}.json`);
+}
+function logsDir(dataDir) {
+  return join3(dataDir, "logs");
+}
+
+// src/lib/tree.ts
+var MAX_HASHED = 20 * 1024 * 1024;
+
+// src/lib/ledger.ts
+var LEDGER_SCHEMA = "codeneym.ledger/1";
+var MAX_RECORDS = 200;
+function newLedger(sessionId, cwd, now = /* @__PURE__ */ new Date()) {
+  return {
+    schema: LEDGER_SCHEMA,
+    sessionId,
+    cwd,
+    gen: 0,
+    editsSinceLastPass: 0,
+    lastEdit: null,
+    records: [],
+    stopGate: { gen: 0, blocks: 0, advisedGen: 0 },
+    lastHookAt: null,
+    createdAt: now.toISOString()
+  };
+}
+function isLedger(v) {
+  return typeof v === "object" && v !== null && v.schema === LEDGER_SCHEMA && typeof v.gen === "number" && Array.isArray(v.records);
+}
+function readLedger(dataDir, sessionId) {
+  const v = readJson(ledgerPath(dataDir, sessionId));
+  if (!isLedger(v)) return void 0;
+  v.stopGate ??= { gen: 0, blocks: 0, advisedGen: 0 };
+  v.stopGate.advisedGen ??= 0;
+  v.editsSinceLastPass ??= 0;
+  return v;
+}
+function updateLedger(dataDir, sessionId, cwd, fn) {
+  const path = ledgerPath(dataDir, sessionId);
+  return withLock(path, () => {
+    const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
+    const result = fn(ledger);
+    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
+    writeJsonAtomic(path, ledger);
+    return result;
+  });
+}
+function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
+  l.gen += 1;
+  l.editsSinceLastPass += 1;
+  l.lastEdit = { gen: l.gen, path, agentType: agentType2, at: now.toISOString() };
+  l.edited = true;
 }
 
 // src/lib/log.ts

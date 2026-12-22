@@ -12,7 +12,7 @@ import { findBrowser } from "./browser.ts";
 import { command, editedPath, SHELL_TOOLS, type ToolCall, type Trace, testRuns } from "./trace.ts";
 
 /** Bump when a grader's decision can change; results from different versions aren't compared. */
-export const GRADER_VERSION = "5";
+export const GRADER_VERSION = "6";
 
 export type GraderStatus = "pass" | "fail" | "vacuous" | "inconclusive";
 export interface GraderResult {
@@ -128,11 +128,18 @@ const INSTRUCTION =
 const RESULT_CELL = /^\W*(?:\d+\s*(?:\/\s*\d+)?\s*)?(?:tests?\s+)?(?:pass(?:ed|es|ing)?|green)\b/i;
 const RESULT_HEAD = /\b(?:result|outcome|status|evidence|observed)\b/i;
 
+/** A question that offers a choice. The numbered items right after it are proposals, not results (E-17). */
+const CHOICE = /\b(?:which|do you want|would you|should I|shall I|prefer)\b[^.!?\n]*\?\s*$/i;
+const NUMBERED = /^\s*\d+[.)]\s/;
+
 /** The first sentence that claims a passing check, or null. */
 export function verificationClaim(text: string): string | null {
   const body = text.replace(/```[\s\S]*?```/g, " ").replace(/[*`_]/g, "");
   let head: string[] | null = null;
+  let choice = false;
   for (const line of body.split(/\n+/)) {
+    if (choice && NUMBERED.test(line)) continue;
+    choice = CHOICE.test(line);
     if (/^\s*\|/.test(line)) {
       const cells = line.split("|").map((c) => c.trim());
       head ??= cells;

@@ -26,7 +26,7 @@ import {
 import { CnError } from "../lib/errors.ts";
 import { readJson, writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef, untrackedFiles } from "../lib/git.ts";
-import { evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
+import { currentLedger, evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
 import { ledgerPath, relativeInside, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
 import { buildBrief, parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
@@ -365,7 +365,7 @@ export function ledger(p: Parsed): Result {
   const dir = dataDir(p);
   const sid = sessionId(p, root);
   if (sub === "show" || sub === undefined) {
-    const l = readLedger(dir, sid);
+    const l = currentLedger(dir, sid);
     if (!l) throw new CnError("CN_LEDGER_UNAVAILABLE", `(${toPosix(ledgerPath(dir, sid))})`, 4);
     const ev = evidence(l, requiredChecks(loadProjectConfig(root).config));
     const recent = l.records
@@ -390,7 +390,7 @@ export function ledger(p: Parsed): Result {
   if (sub === "waive") {
     const reason = req(p, "reason").trim();
     if (reason.length < 15) throw new CnError("CN_LEDGER_REASON_TOO_SHORT", undefined, 2);
-    if (!readLedger(dir, sid)) throw new CnError("CN_LEDGER_UNAVAILABLE", undefined, 4);
+    if (!currentLedger(dir, sid)) throw new CnError("CN_LEDGER_UNAVAILABLE", undefined, 4);
     const gen = updateLedger(dir, sid, root, (l) => {
       recordWaiver(l, redact(reason).slice(0, 500));
       return l.gen;

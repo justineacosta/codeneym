@@ -28,8 +28,8 @@ Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`;
 4. **Re-verify inherited claims:** this session has a new evidence ledger. Run the project's checks
    (the `verify` skill) before building on earlier "done" work. A claim that now fails: set the task
    back with `cli task set-status --work <id> --id <T> --status FAILED --reason "fails after resume"`
-   if it was IMPLEMENTED_NOT_VERIFIED, or report it if it was VERIFIED (that status is final; open a
-   follow-up task).
+   (also when it was VERIFIED), and tell the user. The CLI names the tasks that wait for it; don't
+   start or trust those until it is verified again.
 5. Tasks still IN_PROGRESS from the old session: their agents are gone. Collect any result file
    (`cli task collect`); otherwise `set-status FAILED --reason "interrupted"` and re-dispatch later.
 6. Name the **resume point** and hand back to `/codeneym:orchestrate continue`.
