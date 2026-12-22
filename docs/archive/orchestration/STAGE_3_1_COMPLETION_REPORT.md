@@ -9,6 +9,10 @@
 > "fixed" routing for scenario 05 is inconclusive at three runs per side; the flaky ledger test (§9.5) was a
 > real Windows bug and is fixed; the `doctor` check (§9.4) now exists.
 
+> **Closed 2026-12-22.** The owner approved closing the open points and starting Stage 4. The status above and in §10 is
+> that of 2026-12-20. Since then live evals have run, the second held-out check passed (24 of 24), and what was still
+> open moved to the [Stage 4 report](../../../reports/STAGE_4_REPORT.md).
+
 > **Update 2026-12-22:** the eval results quoted in this report were cleared; they are in git at `b5c1231`.
 
 ## 1. Original Stage 3 status

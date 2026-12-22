@@ -1,6 +1,6 @@
 {
   "name": "codeneym-guard",
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "description": "Optional safety guardrails for Claude Code: asks or blocks before destructive shell commands (recursive deletes, force pushes, remote scripts, publishes), secrets in written files and protected-file edits. It only adds friction and never auto-approves.",
   "author": {
     "name": "Justine Acosta",

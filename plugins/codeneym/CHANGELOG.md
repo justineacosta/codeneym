@@ -1,6 +1,15 @@
 # Changelog: codeneym
 
-## 0.4.0 (unreleased, pre-Stage 4 validation)
+## 0.4.0-rc.1 (release candidate, not published)
+
+Fixed in Stage 4:
+
+- `task collect --from` accepts worktrees when the project is reached through a symlink, a junction or a Windows
+  short name, and edits through such a path count for the evidence.
+- On Linux and macOS, review packages, verdicts and `check-bar` could miss an edit of the same size made in the same
+  second as the last `git add`.
+- Standard-track work is reviewed by `codeneym:reviewer` before the final reply; changes to sign-in, secrets,
+  personal data or migrations start at the standard track.
 
 Orchestration system (Stage 3.1):
 

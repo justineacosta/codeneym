@@ -1168,7 +1168,7 @@ const ROUTE_USAGE =
 
 /**
  * The route line for `capabilities`. Reminders in prose to announce the route were skipped in most
- * runs (docs/evals F-07), so the index is only given to a caller that has decided on one.
+ * runs (F-07 in docs/archive/evals), so the index is only given to a caller that has decided on one.
  */
 function routeLine(p: Parsed, playbooks: { name: string; minLevel: number; defaultTrack: string }[]): string {
   const missing = (what: string) => new CnError("CN_ROUTE_MISSING", `${what}; ${ROUTE_USAGE}`, 2);

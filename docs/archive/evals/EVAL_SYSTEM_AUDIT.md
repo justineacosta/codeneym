@@ -34,7 +34,7 @@ three systems, and has a nightly eval job that needs an API key.
 ## Inventory
 
 Each of the 102 cases is listed with its request, checks and category in
-[EVAL_SCENARIO_CATALOG.md](EVAL_SCENARIO_CATALOG.md#plugin-eval-cases). By group:
+[EVAL_SCENARIO_CATALOG.md](../../../evals/REFERENCE.md#plugin-eval-cases). By group:
 
 | Group | Count | What it claims to prove | Method and grader | What it really proved | Graded runs before the audit |
 |---|---|---|---|---|---|

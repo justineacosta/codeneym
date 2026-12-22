@@ -1,0 +1,137 @@
+# Troubleshooting and release
+
+- [Troubleshooting](#troubleshooting)
+- [Compatibility](#compatibility)
+- [Update, reinstall, remove](#update-reinstall-remove)
+- [Versions](#versions)
+- [Preparing a release](#preparing-a-release)
+- [Ways to distribute](#ways-to-distribute)
+
+## Troubleshooting
+
+Start with `/codeneym:doctor`. For more detail switch on the **Debug log** option; `doctor` shows where the file is.
+
+### Installation and settings
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| no `codeneym:` entries after `/` | not installed, switched off, or an old session | `claude plugin list`; start a new session |
+| `doctor`: "no ledger for this session" | plugin added after the session began; hooks switched off (`disableAllHooks`, `allowManagedHooksOnly`); no Node; Desktop WSL session | new session; `node --version` must say 22 or higher; ask your administrator |
+| "project config has N problem(s)" | invalid `.codeneym/config.json` | `/codeneym:doctor` lists them; the valid parts still apply |
+| old behaviour after an update | Claude Code still runs the old version | start a new session; `claude plugin list` shows the version |
+
+### Skills, agents and commands
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| a skill doesn't start | the request didn't match, or it was small | type the command, for example `/codeneym:debug` |
+| too much process for a small change | the track or level was set too high | say "just do it quickly" |
+| `/codeneym:arena` or `autopilot` refuses | switched off for the project | see `orchestration` in `.codeneym/config.json` |
+| an agent isn't found | plugin not loaded in this session | new session; `/agents` lists them |
+
+### Hooks and evidence
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "not verified" although tests passed | the command was piped, chained with `;` or `\|\|`, ran in the background, or isn't a known runner | run it alone; add it to `verify.commands` |
+| the note comes back after formatting | the formatter changed files | run the checks again |
+| Claude keeps being told to verify | mode `enforce`, and nothing passed since the last edit | let it run the checks or record a waiver; it stops after 2 times per change |
+| hooks are slow | virus scanner checks Node each time | normally 50 to 110 ms; exclude Node if your rules allow |
+| the guard asks about something harmless | a rule matched | agree, and report it |
+
+### Orchestration and recovery
+
+| Message | Meaning | Do |
+|---|---|---|
+| `CN_TASK_UNVERIFIED` | no passing check since the last change | run the check directly, then set the status again |
+| `CN_TASK_REVIEW_REQUIRED` | no valid approval, or files changed after it | get a review of the current files |
+| `CN_TASK_OVERLAP` | two tasks would change the same files | run them one after the other |
+| `CN_TASK_SERIAL` | parallel work isn't allowed yet | needs a throughput checkpoint and worktrees |
+| `CN_TASK_ATTEMPTS` | three attempts used | decide yourself: split the task or change the plan |
+| `CN_RESULT_MISSING` | the worker wrote no result, or in its worktree | `task collect --from <worktree>` |
+| "is not a worktree of this repository" | wrong path | `git worktree list` shows the right ones |
+| `CN_LEDGER_SESSION_UNKNOWN` | the CLI doesn't know the session | pass `--session <id>` |
+| parallel workers don't see your latest commits | worktrees start from the default branch | set `worktree.baseRef` to `"head"` in Claude Code, or work serially |
+
+Interrupted? A new session shows the open work; `/codeneym:pickup` checks it and goes on. To give up a run, delete its
+folder in `.codeneym/run/`.
+
+### Reviews and integrations
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `review-package` ends with 1 | nothing changed in the range | check `--base`; leave out `--head` to include uncommitted work |
+| `review-package` ends with 3 | the reference doesn't exist | `git fetch`, or use a commit id |
+| no pull request features | `gh` missing or not logged in | `gh auth login`, or paste the comments |
+| UI marked as not checked | no browser tool in the session | look yourself, or connect one |
+| an MCP server doesn't respond | codeneym ships none; it's one of yours | `/mcp` in Claude Code |
+
+## Compatibility
+
+| | Status |
+|---|---|
+| Claude Code 2.1.346 | tested |
+| newer versions | expected to work, **not tested** |
+| older versions | not supported; from a local folder they only show a warning |
+| Windows 11 | tested, including live sessions |
+| Linux, macOS | code tests and installation in CI; no live sessions |
+| Node 22, 24, 26 | tested |
+| terminal, headless | tested |
+| IDE extensions, desktop app | not tested |
+| Desktop WSL sessions | plugins don't load |
+
+Details and evidence: [Stage 4 report](reports/STAGE_4_REPORT.md#11-compatibility-and-environment-validation).
+
+## Update, reinstall, remove
+
+**Update**
+
+```text
+/plugin marketplace update codeneym
+/plugin update codeneym@codeneym
+/plugin update codeneym-guard@codeneym
+```
+
+Then start a new session. Your options and session records stay.
+
+**Reinstall:** run the install command again. Nothing is doubled.
+
+**Remove**
+
+```text
+/plugin uninstall codeneym@codeneym
+/plugin uninstall codeneym-guard@codeneym
+```
+
+Your projects aren't touched. If you no longer want them, delete `.codeneym/` and, from full-track work,
+`docs/specs`, `docs/plans` and `docs/adr` yourself.
+
+## Versions
+
+Each plugin has its own version in `plugins/<plugin>/.claude-plugin/plugin.json` ([SemVer](https://semver.org)). Before
+1.0, a new middle number may change behaviour. Candidates end in `-rc.N`. Tags look like `codeneym--v0.4.0`. A published
+version is never changed: a fix gets a new number.
+
+## Preparing a release
+
+1. `pnpm install --frozen-lockfile`, `pnpm check`, and CI green on all systems.
+2. Set the versions in both `plugin.json` files and write both changelogs. `engines.claude-code` names the lowest
+   version really tested.
+3. Commit. The archive is made from the commit, not from your folder.
+4. `pnpm package --test` builds `release/codeneym-<version>.tar.gz`, `SHA256SUMS` and the file list, and installs,
+   upgrades and removes exactly that file. Set `PREVIOUS` in `scripts/package.ts` to the last released versions.
+5. Run the live evals on that commit. All nine gates must be met, then a held-out set nobody has seen.
+6. **Stop here and get the owner's yes.**
+7. Merge, tag `<plugin>--v<version>`, push the tags, and attach the archive to a GitHub release if wanted.
+
+To check a download: `Get-FileHash codeneym-<version>.tar.gz` or `sha256sum -c SHA256SUMS`.
+
+## Ways to distribute
+
+| Way | For | Needs |
+|---|---|---|
+| this GitHub repository as marketplace (**recommended**) | everyone with access; updates work by themselves | public repository, or access for each user |
+| private repository | a team | GitHub access for each member |
+| release archive | computers without GitHub access | sending each update by hand |
+| `extraKnownMarketplaces` in a project's `.claude/settings.json` | offering it to everyone who opens a project | the same access |
+| Anthropic's official marketplace | reaching strangers | an application and a review by Anthropic |

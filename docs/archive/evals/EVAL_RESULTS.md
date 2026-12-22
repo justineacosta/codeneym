@@ -176,4 +176,4 @@ table with the result per scenario and what the traces show. When a check turns 
 figures: as first graded and as corrected. Results this document cites go into `evals/baselines/`
 ([regression strategy](EVAL_REGRESSION_STRATEGY.md)).
 
-Coverage per capability: [EVAL_COVERAGE_MATRIX.md](EVAL_COVERAGE_MATRIX.md).
+Coverage per capability: [EVAL_COVERAGE_MATRIX.md](../../../evals/REFERENCE.md).

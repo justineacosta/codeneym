@@ -17,7 +17,7 @@ Suggested reading order:
 9. [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) · [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) · [RISK_REGISTER.md](RISK_REGISTER.md)
 
 Supporting material: [`reference-notes/`](reference-notes/) (read-only studies of the three
-reference repositories at pinned commits). Stage 1 research: [`/research`](../../research/).
+reference repositories at pinned commits). Stage 1 research: [`/research`](../research/).
 
 Labels used throughout: **[V]** verified in official docs · **[V-today]** re-checked 2026-12-15 ·
 **[A]** assumption · **[R]** recommendation · **[U]** unresolved.

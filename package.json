@@ -29,6 +29,7 @@
     "check:static": "pnpm check:contract && pnpm check:skills && pnpm check:agents && pnpm check:context && pnpm check:playbooks && pnpm check:capabilities && pnpm check:links && pnpm check:secrets && pnpm check:evals && node scripts/gen-command-reference.ts --check",
     "check": "pnpm lint && pnpm typecheck && pnpm check:static && pnpm check:dist && pnpm test",
     "gen:commands": "node scripts/gen-command-reference.ts",
+    "package": "node scripts/package.ts",
     "smoke": "node scripts/smoke-install.ts",
     "gen:evals": "node scripts/gen-evals.ts",
     "evals": "node scripts/run-evals.ts",

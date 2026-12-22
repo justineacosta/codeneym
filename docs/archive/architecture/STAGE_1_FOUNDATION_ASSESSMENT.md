@@ -15,7 +15,7 @@
 | **[U]** Unresolved | An open question, tracked in [RISK_REGISTER.md](RISK_REGISTER.md). |
 
 Doc links are relative to `https://code.claude.com/docs/en/`. Stage 1 documents are in
-[`/research`](../../research/).
+[`/research`](../research/).
 
 ---
 
@@ -23,11 +23,11 @@ Doc links are relative to `https://code.claude.com/docs/en/`. Stage 1 documents 
 
 | File | Content | Used for |
 |---|---|---|
-| [`research/CLAUDE_CODE_COMPLETE_DOCUMENTATION_RESEARCH.md`](../../research/CLAUDE_CODE_COMPLETE_DOCUMENTATION_RESEARCH.md) | Synthesis (Part A), page-by-page notes (Part C), open questions (Part D) | Primary evidence |
-| [`research/CLAUDE_CODE_FEATURE_COVERAGE_MATRIX.md`](../../research/CLAUDE_CODE_FEATURE_COVERAGE_MATRIX.md) | 402-row capability and feasibility matrix | Feasibility classification |
-| [`research/CLAUDE_CODE_ARCHITECTURE_AND_RELATIONSHIPS.md`](../../research/CLAUDE_CODE_ARCHITECTURE_AND_RELATIONSHIPS.md) | Tool-call pipeline, context assembly, plugin anatomy | Architecture constraints |
-| [`research/CLAUDE_CODE_TECHNICAL_GLOSSARY.md`](../../research/CLAUDE_CODE_TECHNICAL_GLOSSARY.md) | 300 terms | Terminology |
-| [`research/CLAUDE_CODE_DOCUMENTATION_COVERAGE.md`](../../research/CLAUDE_CODE_DOCUMENTATION_COVERAGE.md) | 228 pages; 227 read fully, changelog partial | Confidence level |
+| [`research/CLAUDE_CODE_COMPLETE_DOCUMENTATION_RESEARCH.md`](../research/CLAUDE_CODE_COMPLETE_DOCUMENTATION_RESEARCH.md) | Synthesis (Part A), page-by-page notes (Part C), open questions (Part D) | Primary evidence |
+| [`research/CLAUDE_CODE_FEATURE_COVERAGE_MATRIX.md`](../research/CLAUDE_CODE_FEATURE_COVERAGE_MATRIX.md) | 402-row capability and feasibility matrix | Feasibility classification |
+| [`research/CLAUDE_CODE_ARCHITECTURE_AND_RELATIONSHIPS.md`](../research/CLAUDE_CODE_ARCHITECTURE_AND_RELATIONSHIPS.md) | Tool-call pipeline, context assembly, plugin anatomy | Architecture constraints |
+| [`research/CLAUDE_CODE_TECHNICAL_GLOSSARY.md`](../research/CLAUDE_CODE_TECHNICAL_GLOSSARY.md) | 300 terms | Terminology |
+| [`research/CLAUDE_CODE_DOCUMENTATION_COVERAGE.md`](../research/CLAUDE_CODE_DOCUMENTATION_COVERAGE.md) | 228 pages; 227 read fully, changelog partial | Confidence level |
 
 No other Stage 1 files exist in this branch. It was cut from the Stage 1 commit `63266e9`. Per
 the user's decision, later work on other branches was ignored.

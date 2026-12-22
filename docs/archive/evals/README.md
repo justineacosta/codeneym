@@ -7,8 +7,8 @@ Start with the [completion report](STAGE_3_1_EVAL_COMPLETION_REPORT.md) for the 
 |---|---|
 | What was wrong before? | [EVAL_SYSTEM_AUDIT.md](EVAL_SYSTEM_AUDIT.md) |
 | How does it work? | [EVAL_ARCHITECTURE.md](EVAL_ARCHITECTURE.md) |
-| What's tested, and what isn't? | [EVAL_COVERAGE_MATRIX.md](EVAL_COVERAGE_MATRIX.md) (generated) |
-| Which scenarios exist? | [EVAL_SCENARIO_CATALOG.md](EVAL_SCENARIO_CATALOG.md) (generated) |
+| What's tested, and what isn't? | [EVAL_COVERAGE_MATRIX.md](../../../evals/REFERENCE.md) (generated) |
+| Which scenarios exist? | [EVAL_SCENARIO_CATALOG.md](../../../evals/REFERENCE.md) (generated) |
 | How are scenarios written and versioned? | [EVAL_DATASET_DESIGN.md](EVAL_DATASET_DESIGN.md) |
 | What counts as a pass? | [EVAL_GRADING_RUBRICS.md](EVAL_GRADING_RUBRICS.md) |
 | Can the graders be trusted? | [EVAL_GRADER_VALIDATION.md](EVAL_GRADER_VALIDATION.md) |

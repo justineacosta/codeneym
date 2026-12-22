@@ -19,7 +19,7 @@ Id, name, category, layer, difficulty, severity, split, capabilities, objective,
 starting repository, required, acceptable and unacceptable behaviour, artifacts, checks, optional
 rubric, turn and time limits, and scripted runs (one good, at least one bad). Skills, agents, tools,
 permissions and cleanup have shared defaults, printed at the top of the
-[catalog](EVAL_SCENARIO_CATALOG.md).
+[catalog](../../../evals/REFERENCE.md).
 
 ## Rules enforced by `eval validate`
 

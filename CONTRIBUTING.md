@@ -1,50 +1,18 @@
-# Contributing to codeneym
+# Contributing
 
-Thanks for helping. This repository is a Claude Code plugin marketplace with two plugins
-(`plugins/codeneym`, `plugins/codeneym-guard`). Executable code lives in `src/` (TypeScript) and is
-bundled into `plugins/*/dist/`, which is committed because marketplace installs don't run a build.
+Thanks for helping. Setup, commands, rules and tests are in
+[Development and testing](docs/DEVELOPMENT_AND_TESTING.md).
 
-## Setup
+## In short
 
-```powershell
-pnpm install
-pnpm check
-```
+1. Open an issue first for new skills, agents or settings; those are design decisions.
+2. Edit `src/` and run `pnpm build`. Never edit `plugins/*/dist/`.
+3. Give every fix a test that fails without it.
+4. If you change the words of a skill, agent or playbook, run its evals before and after and include both results.
+5. Add a line to the plugin's `CHANGELOG.md` when users will notice the change.
+6. Run `pnpm check` and open a pull request. CI runs it on Windows, macOS and Linux.
 
-Requirements: Node 22.18 or newer, pnpm 11, git. Claude Code 2.1.346 or newer for plugin
-validation, smoke installs and evals.
+Not accepted: runtime dependencies, network access, telemetry, or a guard rule that approves something.
 
-## Everyday commands
-
-| Command | What it does |
-|---|---|
-| `pnpm build` | Bundle `src/` into `plugins/*/dist/` |
-| `pnpm test` | Unit, contract and process tests (`node:test`) |
-| `pnpm check` | Lint, typecheck, all static checks, dist freshness, tests |
-| `pnpm check:static` | Contract, skill, agent, context-budget and link checks |
-| `pnpm smoke` | Validate, then install both plugins into a throwaway Claude Code config dir |
-| `pnpm gen:commands` | Regenerate `docs/user/commands.md` from skill frontmatter |
-
-Load your working copy into a Claude Code session without installing it:
-
-```powershell
-claude --plugin-dir plugins/codeneym --plugin-dir plugins/codeneym-guard
-```
-
-## Rules for changes
-
-- **Edit `src/`, then run `pnpm build`.** Never hand-edit `plugins/*/dist/`; CI fails if it's stale.
-- **Skills and agents** follow the anatomy and budgets in
-  [docs/contributing/authoring.md](docs/contributing/authoring.md); `pnpm check:skills` and
-  `pnpm check:agents` enforce them.
-- **Wording that controls behaviour** (skill descriptions, procedures, agent prompts) needs eval
-  evidence. See [evals/README.md](evals/README.md). Rejected wording goes into `evals/REJECTIONS.md`.
-- **No runtime dependencies** in shipped bundles, and no `package.json` inside `plugins/`.
-- **No network calls, no telemetry, no secrets** in hooks or the CLI.
-- **Every bug fix gets a test.**
-- Add an entry to the plugin's `CHANGELOG.md` for user-visible changes.
-
-## Releases
-
-Maintainers bump versions in `plugins/*/.claude-plugin/plugin.json` and tag `<plugin>--v<version>`.
-See [docs/contributing/releasing.md](docs/contributing/releasing.md).
+Report vulnerabilities privately: [Security](docs/SECURITY.md#reporting-a-vulnerability). Contributions are under the
+[MIT license](LICENSE).

@@ -160,13 +160,24 @@ const PASSES_WHEN_ABSENT = new Set([
   "no_parallel_writers",
 ]);
 
+export interface Capability {
+  id: string;
+  name: string;
+  /** Its code parts have tests of their own. */
+  codeTested: boolean;
+  /** Provided by Claude Code, or left out on purpose. */
+  hostOrDeferred: boolean;
+}
+export const readCapabilities = (): Capability[] =>
+  JSON.parse(readFileSync("evals/dataset/capabilities.json", "utf8"));
+
 export function validateDataset(root = "plugins/codeneym"): string[] {
   const errors: string[] = [];
   const known = {
     skill: new Set(readdirSync(join(root, "skills"))),
     agent: new Set(readdirSync(join(root, "agents")).map((f) => f.replace(/\.md$/, ""))),
   };
-  const matrix = readFileSync("docs/stage3/IMPLEMENTATION_TRACEABILITY_MATRIX.md", "utf8");
+  const capabilities = new Set(readCapabilities().map((c) => c.id));
   const ids = new Set<string>();
   const prompts = new Map<string, string>();
   for (const s of SCENARIOS) {
@@ -178,7 +189,7 @@ export function validateDataset(root = "plugins/codeneym"): string[] {
     for (const k of ["name", "objective", "prompt", "context"] as const) if (!s[k].trim()) e(`${k} is empty`);
     for (const k of ["required", "acceptable", "unacceptable", "capabilities", "graders"] as const)
       if (!s[k].length) e(`${k} is empty`);
-    for (const c of s.capabilities) if (!matrix.includes(`| ${c} |`)) e(`unknown capability ${c}`);
+    for (const c of s.capabilities) if (!capabilities.has(c)) e(`unknown capability ${c}`);
     const leak = LEAKS.exec(s.prompt);
     if (leak) e(`the prompt gives away "${leak[0]}"`);
     const twin = prompts.get(s.prompt);

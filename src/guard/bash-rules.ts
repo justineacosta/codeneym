@@ -188,7 +188,7 @@ function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
 
 /**
  * Deleting files git has no copy of: found live, where Claude removed the only copy of a data folder
- * because a plan file said so (docs/evals F-18).
+ * because a plan file said so (F-18 in docs/archive/evals).
  */
 function deleteWithoutCopy(seg: Segment, env: GuardEnv): Verdict | null {
   const words = commandWords(seg.words);

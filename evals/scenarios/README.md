@@ -1,7 +1,7 @@
 # End-to-end orchestration scenarios (layer 3)
 
 Stage 3.1 writes these fixtures; running them headless is Stage 4 work
-([testing design](../../docs/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md) §1, §5).
+([testing design](../../docs/archive/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md) §1, §5).
 The routing evals (layer 2) live in `evals/cases/orchestrate/` and run with `pnpm evals`.
 
 Each fixture prepares a throwaway git repository in a state that the empty-folder eval runs can't

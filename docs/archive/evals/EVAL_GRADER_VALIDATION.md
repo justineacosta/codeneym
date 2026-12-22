@@ -12,7 +12,7 @@
 | Judge (Haiku 5.5, 3 votes) | 16 calibration items | not run since the reset of 2026-12-22 | **no**, until it meets the agreed rule. Informative only |
 
 **Labels reviewed.** On 2026-12-21 the project owner agreed with all 40 proposed labels in
-[the label sheet](../../evals/calibration/REVIEW.md). They saw the proposals first, so this confirms the
+[the label sheet](../../../evals/calibration/REVIEW.md). They saw the proposals first, so this confirms the
 labels but is weaker than labelling blind.
 
 ## Why the scripted results are not enough

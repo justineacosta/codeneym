@@ -14,7 +14,7 @@ hooks that record whether code changes were actually verified, and independent r
 - **7 agents**: `codeneym:implementer`, `codeneym:reviewer` (read-only), `codeneym:security-auditor`
   (read-only), `codeneym:plan-critic` (read-only), `codeneym:verifier`, `codeneym:researcher`,
   `codeneym:interrogator` (runs code, can't edit).
-- **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/user/orchestration.md)): 13 playbooks, 11 coordinator
+- **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#orchestration)): 13 playbooks, 11 coordinator
   modules and 5 principle files, read only when needed (no always-loaded cost).
 - **4 hooks**: session digest, change tracker, evidence recorder, stop gate (bundled Node scripts in
   `dist/hooks/`, exec form, fail-open, no network).
@@ -43,14 +43,10 @@ Then start a new session and run `/codeneym:doctor`.
 
 ## Documentation
 
-Full documentation lives in the repository:
-[getting started](https://github.com/justineacosta/codeneym/blob/main/docs/user/getting-started.md),
-[commands](https://github.com/justineacosta/codeneym/blob/main/docs/user/commands.md),
-[orchestration](https://github.com/justineacosta/codeneym/blob/main/docs/user/orchestration.md),
-[workflows](https://github.com/justineacosta/codeneym/blob/main/docs/user/workflows.md),
-[hooks](https://github.com/justineacosta/codeneym/blob/main/docs/user/hooks.md),
-[configuration](https://github.com/justineacosta/codeneym/blob/main/docs/user/configuration.md),
-[troubleshooting](https://github.com/justineacosta/codeneym/blob/main/docs/user/troubleshooting.md).
+[Getting started](https://github.com/justineacosta/codeneym/blob/main/docs/GETTING_STARTED.md) ·
+[User guide](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md) ·
+[Security](https://github.com/justineacosta/codeneym/blob/main/docs/SECURITY.md) ·
+[Troubleshooting](https://github.com/justineacosta/codeneym/blob/main/docs/TROUBLESHOOTING_AND_RELEASE.md)
 
 ## Privacy and security
 

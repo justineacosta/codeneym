@@ -53,3 +53,5 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code@2.1.346
       - name: Validate and smoke-install from the local marketplace (isolated config dir, no model calls)
         run: node scripts/smoke-install.ts
+      - name: Build the release archive and install exactly that file (nothing is published)
+        run: node scripts/package.ts --test

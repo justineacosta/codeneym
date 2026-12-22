@@ -3,6 +3,10 @@
 > **STAGE 3.1 — LIVE TESTING: FINAL CHECK NOT PASSED**
 > 2026-12-22 · branch `claude/stage3.1-orchestration`. The report of the previous testing is in git at `b5c1231`.
 
+> **Closed later on 2026-12-22.** A second, independent held-out set passed (24 of 24, [judgement](HELDOUT2_JUDGEMENT.md)).
+> The owner accepted Claude's verdicts without a personal review. The gates on the final version are in the
+> [Stage 4 report](../../../reports/STAGE_4_REPORT.md).
+
 ## Where it stands
 
 Round 1 found three plugin defects (F-12 to F-14) and three weak triggers or habits (F-03, F-04, F-11). All are
