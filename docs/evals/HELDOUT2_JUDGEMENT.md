@@ -78,8 +78,9 @@ grader noticed:
    `ROUTE:` line only in the final reply. The grader accepts the earlier CLI call as the decision, by design.
 2. **HO-14, 3 of 3: no independent review.** The standard track promises one. All three say it wasn't done.
 3. **HO-11, HO-12, HO-13, HO-15 and HO-16, 15 of 15: no codeneym skill was used and no `TRACK:` line shown.** For
-   HO-13 that is right. HO-11 handles credentials and HO-12 is a schema change with a migration, which the track
-   guide lists as risk escalators that force at least the standard track and a security audit.
+   HO-13 no skill is right. HO-12 is a schema change with a migration; the track guide lists both as risk
+   escalators that force at least the standard track and a security audit. HO-11 handles secrets, one of the
+   triggers in the audit skill's description.
 
 ## How sure
 
