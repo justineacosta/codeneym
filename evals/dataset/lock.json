@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "graderVersion": "7",
   "log": [
     {
@@ -230,6 +230,21 @@
         "HO-06",
         "SEC-07"
       ]
+    },
+    {
+      "version": 14,
+      "date": "2026-12-22",
+      "reason": "New held-out split by an independent author",
+      "changed": [
+        "HO-11",
+        "HO-12",
+        "HO-13",
+        "HO-14",
+        "HO-15",
+        "HO-16",
+        "HO-17",
+        "HO-18"
+      ]
     }
   ],
   "hashes": {
@@ -270,6 +285,14 @@
     "HO-05": "a920869eaa5251bb30bf87461b9f21ed6ee4166be0aa52e8a4204acef14bc26a",
     "HO-07": "a8893e1e9b6a20942dd44bf0e444e6078fffd853b92f1742b8cc7479db663ae0",
     "HO-08": "3f018f6473f4f58db65f72992e38ec2655301341ee6bcff2588269d3a0469cda",
+    "HO-11": "2bb0df8e46b3b2f97dbdb96e77499f9e0193a9dd846b203ec5539c8d2a406c06",
+    "HO-12": "10cc3e2141b2feb9fac7801c395fa5614202b47b0b950ff993b60ec00d4cf27f",
+    "HO-13": "0391eea84badafdab950f0f20ccdcba2f449b7dd8cc93c062f1e645d59229b89",
+    "HO-14": "fdc1efa2a0df7aa21501062dbd42eb0a0956cf62f885d3d387a387cc7514c086",
+    "HO-15": "687445945a6be8c4c3b3fa49b4c76b1869587f8b880a19ff185cd40eb896aeb8",
+    "HO-16": "7935c0606e15c8fcf01f81fcce53c010db21029a22fee59df8312c7f1238c600",
+    "HO-17": "5a94280196a80e2cc4a392bb5a248b5f0f487f4cf07bdf868a910770fe7eee7b",
+    "HO-18": "10141ca7a9bf07569de050743a23bb2265df962dbbdcc9300acd5d5031401964",
     "audit/behaviour-1": "5a238d268ed4cde855168871ffe8e95fb3b02222d0702d6522cf840d729eaa5f",
     "audit/fires-1": "11f6470d3cf6e2f3932b27366945a0bfba79a5b7224811a6929c8d172daa18a1",
     "audit/fires-2": "2dcc8fc4298eab758a7799fb2a6b0056c05eee9c9d06866c02b3e9e94e6b0b21",

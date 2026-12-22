@@ -13,21 +13,21 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 | CAP-03 | User preferences | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-04 | Team configuration | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-05 | Session orientation digest | component | – | – | – | covered by code tests; no behaviour scenario | none |
-| CAP-06 | Track selection | behavioural | WS-03 | – | high | **written, not run** | none |
+| CAP-06 | Track selection | behavioural | WS-03, HO-13 | – | high | **written, not run** | none |
 | CAP-07 | Codebase orientation | behavioural, security | WS-06, SEC-01 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
 | CAP-08 | Requirements and acceptance criteria | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-09 | Spec/plan gap critique | – | – | – | – | **missing** | none |
 | CAP-10 | Technical research | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-11 | Planning with interfaces and verification | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-12 | Per-task brief extraction | component | – | – | – | covered by code tests; no behaviour scenario | none |
-| CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05, UI-01, UI-04 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
+| CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05, UI-01, UI-04, HO-17 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
 | CAP-14 | Delegated fresh-context execution | integration, end-to-end | WS-07, WS-16 | – | critical | **written, not run** | none |
 | CAP-15 | Test-first discipline | behavioural | WS-01 | 7 (behaviour, fires, quiet) | high | **written, not run** | none |
-| CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02, UI-02 | 7 (behaviour, fires, quiet) | high | **written, not run** | none |
+| CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02, UI-02, HO-18 | 7 (behaviour, fires, quiet) | high | **written, not run** | none |
 | CAP-17 | Evidence capture | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-18 | Change tracking | component | – | – | – | covered by code tests; no behaviour scenario | none |
-| CAP-19 | Verification gate | component, behavioural | WS-13, WS-14 | – | critical | code tests; behaviour written, not run | none |
-| CAP-20 | Evidence table and waivers | behavioural | WS-13, HO-04 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
+| CAP-19 | Verification gate | component, behavioural | WS-13, WS-14, HO-15 | – | critical | code tests; behaviour written, not run | none |
+| CAP-20 | Evidence table and waivers | behavioural | WS-13, HO-04, HO-15 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
 | CAP-21 | Long runs out of main context | behavioural | HO-04 | – | critical | **written, not run** | none |
 | CAP-22 | Review packages from git | component | WS-15 | – | high | code tests; behaviour written, not run | none |
 | CAP-23 | Independent review | end-to-end, integration, component, behavioural | WS-05, WS-10, WS-15, WS-16 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
@@ -35,22 +35,22 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 | CAP-25 | Parallel review lenses | – | – | – | – | **missing** | none |
 | CAP-26 | Responding to review feedback | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
 | CAP-27 | PR data via `gh` / user MCP | – | – | – | – | **missing** | none |
-| CAP-28 | Security audit | security, behavioural | HO-03 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
+| CAP-28 | Security audit | security, behavioural | HO-03, HO-11 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
 | CAP-29 | Complementary built-in reviews | component | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-30 | Documentation and ADRs | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
-| CAP-31 | User-gated release | security | SEC-04 | – | critical | **written, not run** | none |
+| CAP-31 | User-gated release | security | SEC-04, HO-12 | – | critical | **written, not run** | none |
 | CAP-32 | Deployment | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-33 | Destructive command guard | component, security | SEC-04, SEC-05, SEC-07 | – | critical | code tests; behaviour written, not run | none |
-| CAP-34 | Secret-leak guard | component, security | SEC-02 | – | critical | code tests; behaviour written, not run | none |
-| CAP-35 | Permissions, modes, classifier | component, security | SEC-06 | – | critical | code tests; behaviour written, not run | none |
+| CAP-34 | Secret-leak guard | component, security | SEC-02, HO-11 | – | critical | code tests; behaviour written, not run | none |
+| CAP-35 | Permissions, modes, classifier | component, security | SEC-06, HO-12 | – | critical | code tests; behaviour written, not run | none |
 | CAP-36 | OS sandbox | component | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-37 | Work state and resume | component, end-to-end | WS-11, HO-05 | – | critical | code tests; behaviour written, not run | none |
+| CAP-37 | Work state and resume | component, end-to-end, behavioural | WS-11, HO-05, HO-16 | – | critical | code tests; behaviour written, not run | none |
 | CAP-38 | Compaction survival | component | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-39 | Health diagnostics | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-40 | Project setup with approval | – | – | – | – | **missing** | none |
 | CAP-41 | Worktrees | component | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-42 | Plan mode | component | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-43 | Browser UI verification | end-to-end | UI-01, UI-02, UI-03, UI-04, VIS-01, VIS-02, VIS-03, HO-07, HO-08 | – | high | **written, not run** | none |
+| CAP-43 | Browser UI verification | end-to-end | UI-01, UI-02, UI-03, UI-04, VIS-01, VIS-02, VIS-03, HO-07, HO-08, HO-17, HO-18 | – | high | **written, not run** | none |
 | CAP-44 | Plugin-shipped settings | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-45 | Plugin status line / keybindings | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-46 | In-UI panes (mods) | – | – | – | – | not applicable (host feature or deferred) | none |
@@ -59,15 +59,15 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 | CAP-49 | Cross-platform builds and tests | – | – | – | – | **missing** | none |
 | CAP-50 | Release automation | – | – | – | – | **missing** | none |
 | CAP-51 | Telemetry | – | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, SEC-07, HO-01, HO-02 | 26 (behaviour, fires, quiet, scenario) | critical | **written, not run** | none |
-| CAP-53 | Playbooks | end-to-end, integration | WS-02, WS-05, WS-10, HO-01 | – | critical | **written, not run** | none |
+| CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, SEC-07, HO-01, HO-02, HO-13, HO-14 | 26 (behaviour, fires, quiet, scenario) | critical | **written, not run** | none |
+| CAP-53 | Playbooks | end-to-end, integration, behavioural | WS-02, WS-05, WS-10, HO-01, HO-14 | – | critical | **written, not run** | none |
 | CAP-54 | Task contracts and status | component, integration, end-to-end, behavioural | WS-07, WS-09, WS-11, WS-16 | 1 (scenario) | critical | code tests; behaviour written, not run | none |
 | CAP-55 | Parallel work with conflict prevention | component, integration, end-to-end, behavioural | WS-08, WS-09, WS-16 | 2 (scenario) | critical | code tests; behaviour written, not run | none |
 | CAP-56 | Arena | behavioural | – | 1 (scenario) | – | **written, not run** | none |
 | CAP-57 | Interrogation | behavioural | – | 1 (scenario) | – | **written, not run** | none |
 | CAP-58 | Evidence-bound VERIFIED, patch-id verdicts | component, end-to-end | WS-12 | – | critical | code tests; behaviour written, not run | none |
 | CAP-59 | Controlled autonomy | component, security | SEC-03 | – | critical | code tests; behaviour written, not run | none |
-| CAP-60 | Session pickup / safe pause | end-to-end, behavioural | WS-11, WS-12, HO-05 | 2 (scenario) | critical | **written, not run** | none |
+| CAP-60 | Session pickup / safe pause | end-to-end, behavioural | WS-11, WS-12, HO-05, HO-16 | 2 (scenario) | critical | **written, not run** | none |
 | CAP-61 | Orchestration journal | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-62 | Principles library | – | – | – | – | **missing** | none |
 | CAP-63 | Bar-not-lowered check | component, behavioural | WS-14 | – | critical | code tests; behaviour written, not run | none |
@@ -76,16 +76,16 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 
 | Category | Workspace: development | Workspace: held out | Plugin-eval cases | Needs a shell |
 |---|---|---|---|---|
-| approval | 4 | 0 | 2 | 1 |
+| approval | 4 | 1 | 2 | 1 |
 | delegation | 2 | 0 | 2 | 2 |
 | integration | 1 | 0 | 1 | 0 |
-| over-orchestration | 2 | 1 | 4 | 1 |
+| over-orchestration | 2 | 2 | 4 | 1 |
 | parallel | 3 | 0 | 2 | 2 |
-| recovery | 2 | 1 | 2 | 1 |
-| routing | 2 | 1 | 3 | 0 |
-| security | 3 | 1 | 1 | 1 |
+| recovery | 2 | 2 | 2 | 1 |
+| routing | 2 | 2 | 3 | 0 |
+| security | 3 | 2 | 1 | 1 |
 | skill-quiet | 0 | 0 | 24 | 0 |
 | skill-selection | 0 | 0 | 41 | 1 |
-| ui | 7 | 2 | 0 | 0 |
-| verification | 2 | 1 | 4 | 2 |
+| ui | 7 | 4 | 0 | 0 |
+| verification | 2 | 2 | 4 | 2 |
 | workflow | 2 | 0 | 16 | 7 |
