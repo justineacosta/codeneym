@@ -2,7 +2,9 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { describe, it } from "node:test";
 import { evalArgs } from "../../scripts/eval/plugin-eval-args.ts";
 
@@ -35,6 +37,23 @@ describe("run-evals arguments", () => {
     const a = evalArgs(line.trim().split(/\s+/));
     assert.equal(a.model, undefined);
     assert.deepEqual(a.passThrough, ["--threshold", "0.6"]);
+  });
+  it("batches started in the same second don't share an output folder", () => {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^path$/i.test(k)));
+    const base = mkdtempSync(join(tmpdir(), "cn-evals-out-"));
+    // Every name this second and the next few could give is taken already.
+    const now = Date.now();
+    const names = Array.from({ length: 60 }, (_, i) =>
+      new Date(now + i * 1000).toISOString().replace(/[:.]/g, "-").slice(0, 19),
+    );
+    for (const n of names) mkdirSync(join(base, n));
+    const r = spawnSync(process.execPath, ["scripts/run-evals.ts", "--only", "debug"], {
+      encoding: "utf8",
+      env: { ...env, PATH: "", CODENEYM_EVAL_OUT: base },
+    });
+    const out = /--output-dir (\S+)/.exec(r.stdout)?.[1] ?? "";
+    assert.match(basename(out), /-2$/, r.stderr);
+    assert.ok(!existsSync(out), "an empty folder isn't left behind");
   });
   it("starts without a model and doesn't name one to the eval tool", () => {
     // An empty PATH: the command is built and printed, but no `claude` can start.

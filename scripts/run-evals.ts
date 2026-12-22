@@ -18,13 +18,13 @@
 // grant, which this script passes (--allow-tools) because the suite is authored in this repository.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { importPluginEval } from "./eval/import.ts";
 import { evalArgs } from "./eval/plugin-eval-args.ts";
 import { writeResults } from "./eval/results.ts";
-import { commit } from "./eval/runner.ts";
+import { claimFolder, commit } from "./eval/runner.ts";
 import { writeData } from "./eval/viewer.ts";
 
 // --no-shell: grant only Write/Edit. Needed where Claude Code has no sandbox backend for shell tools
@@ -53,7 +53,9 @@ if (ablate) rmSync(join(plugin, "skills", "orchestrate"), { recursive: true, for
 
 const exe = process.platform === "win32" ? "claude.exe" : "claude";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-const out = join(process.cwd(), "evals", "results", `${stamp}${ablate ? "-without-orchestrate" : ""}`);
+const results = resolve(process.env.CODENEYM_EVAL_OUT ?? join("evals", "results"));
+// A folder of its own: the eval tool overwrites what another batch of the same second saved.
+const out = claimFolder(results, `${stamp}${ablate ? "-without-orchestrate" : ""}`);
 const args = [
   "plugin",
   "eval",
@@ -87,6 +89,6 @@ if (existsSync(raw)) {
   const res = importPluginEval(raw, { noShell, commit: commit(), model });
   res.meta.id = basename(out);
   writeResults(join(out, "results.json"), res);
-  writeData();
+  if (!process.env.CODENEYM_EVAL_OUT) writeData();
   console.log("Added to evals/viewer.html");
-}
+} else if (!readdirSync(out).length) rmdirSync(out);

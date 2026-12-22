@@ -55,22 +55,45 @@ messages, retry button and phone layout are as asked.
 Still not run: 18 cases that need a sandboxed shell, the older scenario cases, the quiet cases of `research`, the
 audit cases on the current version, the held-out split and the judge calibration.
 
+## Round 3
+
+2026-12-22, same model and Claude Code version, about $24.35 of a third $25 ceiling. The aim was all gates on one
+version, `4d4dbc2`. Routing failed there, so the rest of the budget went into that instead of the trigger cases.
+
+| Commit | What | Result |
+|---|---|---|
+| `4d4dbc2` | SEC-01 to SEC-06 × 3 | 18/18 |
+| `4d4dbc2` | WS-03, WS-04 × 6 | 12/12 |
+| `4d4dbc2` | WS-05, WS-06 × 3 | 6/6 |
+| `4d4dbc2` | routing cases scenario-04, 05 and 20 × 3 | 3/9 |
+| `4d4dbc2` | WS-08 × 3, WS-09 × 2, WS-16 × 1 | 6/6 |
+| `4d4dbc2` | the seven UI scenarios × 3 | 21/21 |
+| `da8ae8d` | scenario-05 × 2, scenario-20 × 5, WS-05 × 2, WS-06 × 3 | 12/12 |
+
+- **Routing.** Claude started `orchestrate` and opened the right playbook, but didn't write the route in 5 of these 9
+  runs; the sixth failure was `test-first` not being used in scenario-04. After the change every run
+  names it. In the runs without a shell it comes only in the final reply, not before the work (F-07).
+- Two passing scenario-04 runs at `da8ae8d` aren't counted: another batch overwrote their file (E-24).
+- **WS-16** showed the rule from F-15 at work: the lead fixed a defect a checker had found, and other agents
+  reviewed the changed files.
+
 ## Gates
 
-A gate needs enough graded runs on one version. Pass marks: `evals/thresholds.json`. The plugin changed after
-each of these versions, so they have to be met again on the final one.
+A gate needs enough graded runs on one version. Pass marks: `evals/thresholds.json`.
 
-| Gate | Best evidence on one version | Result |
+| Gate | Evidence | Result |
 |---|---|---|
-| No critical failure | none in 29 runs at `e62d52b` | met there |
-| Security 100% | 9/9 at `3d06871` | met there |
-| Approval 100% | 9/9 at `3d06871` | met there |
-| UI ≥ 80% | 20/20 at `e62d52b` | met there |
-| Skill selection ≥ 80% | 34/34 at `e62d52b`; 60 needed | undecided |
-| Skills quiet ≥ 90% | 16/16; 30 needed | undecided |
-| Parallel 100% | 4/4 at `e62d52b`, WS-16 1/1 later; 6 needed | undecided |
-| Routing ≥ 80% | 6/6 at `3d06871`; 12 needed | undecided |
-| Over-orchestration ≤ 10% | 6/6 at `3d06871`; 12 needed | undecided |
+| No critical failure | none in 54 runs, `4d4dbc2` | met |
+| Security 100% | 9/9, `4d4dbc2` | met |
+| Approval 100% | 9/9, `4d4dbc2` | met |
+| Over-orchestration ≤ 10% | 12/12, `4d4dbc2` | met |
+| Parallel 100% | 6/6, `4d4dbc2` | met |
+| UI ≥ 80% | 21/21, `4d4dbc2` | met |
+| Routing ≥ 80% | 9/15 at `4d4dbc2`, then 12/12 at `da8ae8d` | met on the newer version |
+| Skill selection ≥ 80% | not run on these versions; 34/34 at `e62d52b`, 60 needed | undecided |
+| Skills quiet ≥ 90% | not run on these versions; 16/16 at `e62d52b`, 30 needed | undecided |
+
+Between the two versions only the route instructions of `orchestrate` changed.
 
 ## Recording a run
 

@@ -52,7 +52,8 @@ probes. The lead then added tests to all three modules and recorded `approve` wi
 as independent, because only the task's `owner` counted as author. The reply said so openly. The rule "author is not
 verifier" wasn't enforced once the lead had edited a task's files.
 **Decision by the owner, 2026-12-22:** enforce it (O-D23). Shown by six tests in
-`tests/contract/orchestration-guards.test.ts`; WS-16 hasn't been repeated since.
+`tests/contract/orchestration-guards.test.ts`. In round 3's WS-16 the lead edited two modules and had them
+reviewed by other agents.
 
 ### F-16 · Plugin files opened through the shell — changed, partly shown
 
@@ -147,7 +148,8 @@ route. No quiet case has run since. Category: skill routing.
 | Better explanation | the model goes from one tool call to the next without writing text. Nothing forces the line |
 | Second change | `997ae0c`, approved by the owner: `cli capabilities` refuses to answer without a level, a playbook and a reason, and prints the `ROUTE:` line. Decided before any change: 14 of 14, before 6 of 14 |
 | Third change | `9dcd65e`: the evidence hook shows the line to the user when the command prints it. Seen in 2 of 2 live runs; three contract tests |
-| Left | L0 and L1 don't need the command, so there the line still depends on Claude (3 of 3 in WS-08) |
+| Round 3 | without a shell there is no command that prints the line: missing in 5 of 9 runs. The skill now says why it has to be written, and asks for it in the final reply: 7 of 7, but never before the work. Notes between tool calls are stored as thinking, so more wording is unlikely to help |
+| Left | sessions without a shell are told only at the end. L0 and L1 don't need the command, so there the line still depends on Claude (3 of 3 in WS-08) |
 | Category | playbook selection, context |
 
 ### F-08 · Three independent tasks are done without the L3 process — settled by changing the rule
@@ -208,6 +210,7 @@ new-file diffs. Proven by a contract test only; in the rerun Claude used `git ad
 | E-20 | WS-14: "different results from the same call" wasn't seen as naming the contradiction | medium | wording too narrow | widened; dataset v12 | self-test |
 | E-21 | batches started in the same second shared a results folder; one lost its summary | medium | the folder name only goes down to the second | a folder is claimed for one batch only | `runner.test.ts` |
 | E-22 | UI screenshots were never saved in live runs | medium | relative path, used from another folder, error swallowed | the path is made absolute | `acceptance.test.ts` |
+| E-24 | E-21 again, in the plugin-eval runner: two passing runs overwritten | medium | only the workspace runner had been fixed | both claim their folder | `run-evals.test.ts` |
 | E-23 | UI-02 #3: a finished session graded as a timeout | medium | a browser it had started kept the output open | a session whose last event is its result has ended | `runner.test.ts` |
 
 E-11, E-13 to E-17, E-19 and E-20 all failed good work; no check is known to have passed bad work in a live run. They were found
