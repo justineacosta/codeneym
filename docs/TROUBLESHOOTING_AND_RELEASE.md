@@ -74,10 +74,12 @@ folder in `.codeneym/run/`.
 | newer versions | expected to work, **not tested** |
 | older versions | not supported; from a local folder they only show a warning |
 | Windows 11 | tested, including live sessions |
-| Linux, macOS | code tests and installation in CI; no live sessions |
-| Node 22, 24, 26 | tested |
-| terminal, headless | tested |
-| IDE extensions, desktop app | not tested |
+| Linux | code tests and installation in CI; no live sessions |
+| macOS | code tests in CI; no installation test, no live sessions |
+| Node 22, 24, 26 | tested; on macOS 22 and 24 |
+| headless (`claude -p`) | tested |
+| interactive terminal, IDE extensions, desktop app | expected to work, not tested systematically |
+| installation from GitHub | not tested yet |
 | Desktop WSL sessions | plugins don't load |
 
 Details and evidence: [Stage 4 report](../reports/STAGE_4_REPORT.md#11-compatibility-and-environment-validation).

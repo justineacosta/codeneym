@@ -135,7 +135,8 @@ In the full track, `review` can run `/codeneym:review-lenses`, a Claude Code wor
 the change through four lenses at once (correctness, security, tests, maintainability). Lens agents
 follow the reviewer contract but, unlike the `codeneym:reviewer` agent, aren't restricted to
 read-only tools (Claude Code's workflow API doesn't let a script pick a named agent). If you want
-strictly read-only review, ask for sequential lenses. When the workflow is unavailable or denied,
+strictly read-only review, ask for sequential lenses. Workflows can be switched off in Claude Code, on some plans by
+default; `/config` has the switch. When the workflow is unavailable or denied,
 `review` runs the lenses one after another automatically.
 
 ## Orchestration

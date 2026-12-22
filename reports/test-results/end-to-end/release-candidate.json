@@ -1,0 +1,60 @@
+{
+  "archive": "codeneym-0.4.0-rc.1.tar.gz",
+  "sha256": "b2793540c1bead82be98de7583980af0b130a54121e1de03352eccf94eab7266",
+  "bytes": 172059,
+  "commit": "e8985c53835742aa7647e8a31424928d7c26c1fa",
+  "versions": {
+    "codeneym": "0.4.0-rc.1",
+    "codeneym-guard": "0.2.0-rc.1"
+  },
+  "sameWhenBuiltAgain": true,
+  "contentSha256": "846f55847891c0743a89be794b0afbd2c9228ca8856d7fcfec356bc213ceefc9",
+  "builtWith": {
+    "git": "git version 2.56.1.windows.2",
+    "node": "v26.7.0",
+    "platform": "win32"
+  },
+  "problems": [],
+  "lifecycle": [
+    {
+      "name": "archive passes `claude plugin validate`",
+      "ok": true,
+      "detail": "marketplace and both plugins"
+    },
+    {
+      "name": "install the previous versions",
+      "ok": true,
+      "detail": "codeneym 0.3.0, codeneym-guard 0.1.0"
+    },
+    {
+      "name": "upgrade to the archive",
+      "ok": true,
+      "detail": "codeneym 0.4.0-rc.1, codeneym-guard 0.2.0-rc.1"
+    },
+    {
+      "name": "the upgrade keeps options and session records",
+      "ok": true,
+      "detail": "pluginConfigs and plugin data unchanged"
+    },
+    {
+      "name": "all components are found",
+      "ok": true,
+      "detail": "22 skills, 7 agents"
+    },
+    {
+      "name": "installing again changes nothing",
+      "ok": true,
+      "detail": "codeneym 0.4.0-rc.1, codeneym-guard 0.2.0-rc.1"
+    },
+    {
+      "name": "uninstall removes both and leaves the project alone",
+      "ok": true,
+      "detail": "0 plugins; session records removed"
+    },
+    {
+      "name": "fresh install after that",
+      "ok": true,
+      "detail": "codeneym 0.4.0-rc.1, codeneym-guard 0.2.0-rc.1"
+    }
+  ]
+}

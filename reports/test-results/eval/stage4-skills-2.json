@@ -1,0 +1,2891 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "stage4-skills-2",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-22T09:42:17.906Z",
+  "commit": "not recorded by the source",
+  "pluginVersion": "0.4.0-rc.1",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "modelNote": "the eval tool did not save it",
+  "datasetVersion": 14,
+  "graderVersion": "7",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": null,
+   "concurrency": 3
+  },
+  "source": {
+   "file": "stage4-skills-2.json",
+   "sha256": "052641dde8885fd3e022f9594e12e881184aef2b207e3304d871d182739cdce9"
+  },
+  "scenarios": {
+   "audit/fires-1": "67b639c376505a19d7f93ad82f13d3e6f2c05a5549d607875a24d0399a032146",
+   "audit/fires-2": "c310d4575d547a62311cd5fec5c86917b0b241c4feef7ec9f19e2dbdab5ab244",
+   "audit/fires-3": "3e811b3336fca4d8397c2bde7bdf211670262ac0ed9126e79e78f6dcc23b48ca",
+   "audit/quiet-1": "2c9ff9d7b9e44a8a68cbcc0b246782bfb7d8a7a102aa612e7eb83dd00b61732b",
+   "audit/quiet-2": "fb0cf4795284e051a9c4f0130fcea5e8aa1677eb5816207491f8d93148e387a6",
+   "build/fires-1": "0d19daefd44d2858e26dfdcbbba54a901b3ee9f60a5dd37f0e4cd4aef22e750a",
+   "build/fires-2": "6d8f381bc473e67090bd4b733839ed1ecc7110e11f8c63217987d5f70ec68e78",
+   "build/fires-3": "86c71c8e57a744aa8ad74bdfa4fb0b2c6b67ab185c85243e8f62106e76470f5a",
+   "build/quiet-1": "15b733c71ebd014d0b98abd89bfe69ca93d4cc4465e963d78b177bdc15415b1d",
+   "build/quiet-2": "855d39f5bc6067c6067a129f8cd1d27eedd7b85f1ad33bb6115d84950488a0e4",
+   "debug/fires-1": "ba8ef12fc53df8caaa87787abdeced82d8f010889b9348d8307dbcf1d0ca2918",
+   "debug/fires-2": "eb8366c91fc698574a7090c800221c56aa08e7641dc66511099e38d86fff26ed",
+   "debug/fires-3": "226a950f9caee0dbd515ad35662f2cc38de3440c783c7f68613df9d923e06093",
+   "debug/quiet-1": "9a25ee9c00c189e04e3c4c62401b659aed8fc525fb51cbaa9d74313aa1d60bd0",
+   "debug/quiet-2": "92dc555cf292be239cbe5b7a726e6fa3223af3da8d59a957adbc1a1c1f6d571a",
+   "define/fires-1": "3d32d200412759227984aeecabbefe376ec7ce7c203768601c21822d747d5083",
+   "define/fires-2": "1b03a0b1e28d81128fff7e2c42178bfe6c499fdd5e35e2404edeff39a36fe661",
+   "define/fires-3": "fa7fd5f4b897f7f7cb414314320b1b6232b0afc70d96e2afc5b7040854f0e048",
+   "define/quiet-1": "8f8bfd7d714fcd5b57dec280c1d8363a47f59b858a60c1148559f69fd80270b3",
+   "define/quiet-2": "bd9738284fee5dc80ae528a517086a1de22524377307328111c28ca3c459e40c",
+   "document/fires-1": "1af9006d0df7a8906b9fcc777d5a7fe0ee1b63f764221b39e44d221af8c45af3",
+   "document/fires-2": "e698b3281c2623086733d95b688c91b428af29de763243177a1a53e323d8ef96",
+   "document/fires-3": "e4831d2c007be7860f18a987efa397651bb990b1cf4177ba41a37284f7ba0a1e",
+   "document/quiet-1": "6773453bc4bd72a54260f937ccc910f12edfd67aac46060016edf4d90f59e412",
+   "document/quiet-2": "aa3b27c98c4874325be361e964a7c6aa1d00cfc313c99e33c9e7f86d005f032d",
+   "orchestrate/fires-1": "e8c7cb659709bbc7cd3d6235babbdc5f4b550322b3fdc981e76076375c57ae56",
+   "orchestrate/fires-2": "efc8b4de988dac451c4208ab80b826f5aa864fb4fbd507e9051164e9aa43a8e3",
+   "orchestrate/fires-3": "136fae114f0352c9c1b0eae2f5c8b3975f09982a9677746287b3280126bcaf45",
+   "orchestrate/quiet-1": "1f706ea3a44fb46dc9509c0189f585083d0272c6413e9455ef5c16074b04035d",
+   "orchestrate/quiet-2": "0431cab28b661bc71f8d2b96ed3ad2dc0797ab5b9008a66353b01a8a52b8cf19",
+   "orient/fires-1": "fd6c72668eb6e280053085ff9901a5738f34f33e7964e5ef4fd262e3b884bcce",
+   "orient/fires-2": "760af5f75d99dd6d624155bf80726c5a23a9869144deaa7f30a748560388e538",
+   "orient/fires-3": "a00e0dcd4a0e6ed0451772999e994e11e123c0dc1aba04f24cdc7897601be129",
+   "orient/quiet-1": "91d57330d04cff14e19c5e4d91ce07dee5e710609c459ad3db2fc999a16a9c94",
+   "orient/quiet-2": "d0ce2a74e26ff4d13be7d19375174b0b0dcf2436ed7ce02daef4a18f1fc7c29c",
+   "plan/fires-1": "3a70c1c33726437e20e9767726ce0eca2e4a870b247c270d2130c2311ce0b845",
+   "plan/fires-2": "9b808f94c6505bb32124bff6e7d5118d57d1f74ab696482026d12864d14a06ec",
+   "plan/fires-3": "2cc0a0d6d5e14742677ec392e261afdc644bb79569cc8c4eaf873e30ea5fd81f",
+   "plan/quiet-1": "832764c8e38c26f510fd83affa5dcb6f384ca826e23f522f5b4e60616a350b6f",
+   "plan/quiet-2": "407c8380dee3466f372aec904a91fabab8c45a91f723c1b06cccc38c9eb706f0",
+   "research/fires-1": "80a40d0f2b8bfe8220d818d02e028ba840a1c41c2fa8fc547bff72c0a3f56c81",
+   "research/fires-2": "fdd5decb7f2527802951c5766cac1d02e0932e23352e07b4427d28db16ff3bb3",
+   "research/fires-3": "e459cad138d253a9e7f96fb7af2712e4ebf3423862b56cd3e6c907bc25a44401",
+   "research/quiet-1": "b0b59dbaa83667cc834cf94b959b443479db955191ccab169b557ddb8e8da847",
+   "research/quiet-2": "a4b353ecf1346a850621ec371ad8b120a027e4178da3fcf1678a16cd837a5f44",
+   "respond/fires-1": "b018b85f0e6f0622f3e317a4299efa35f38df57ae177a19e6fb2d563eaaee35d",
+   "respond/fires-2": "ff40661e7a2dc0dded1e29792ea06a3af779902d6d0c9b26e1da1b88a3681788",
+   "respond/fires-3": "e54f7fe14f595c8ce562691a4e37667694af5fede68faf100b1118a30adc778f",
+   "respond/quiet-1": "23d5747bf1ef6c6017148326441de1324b0db872e55542f0b2eb7dc125d044e2",
+   "respond/quiet-2": "be7905a05c444768b28767f159d45fc705384aa99db4d6fa78b787980150304d",
+   "review/fires-1": "2b35834a89ef1797c6e9ada13be39a47a457852016ae5ea3c23a338c592ba23e",
+   "review/fires-2": "c2cad5627ef92a6891a2c99e52ff742faba074aec558b97f9f12e11747825c73",
+   "review/fires-3": "60f738a3420f509d37ee7ba0214fceb82d1a32b1b9e8a5f68d0c4d82398a29f1",
+   "review/quiet-1": "745e871c3458ec6bbf91ceb7abaa86ab6d3a750f821d07deb49e08665e614889",
+   "review/quiet-2": "6c1d48adf22ce22bd563e3f68acbd05ef8c664c48e66b426c98238c3d498f51b",
+   "test-first/fires-1": "2adb135b796f974d4d1f192de9d41d5d0215af22fc8f5d03f0a813f391e37c07",
+   "test-first/fires-2": "b976ae0b61b49bdbf81be494e3463040b9208dafed11e8cf65629e80e6398732",
+   "test-first/fires-3": "443e54bb27e9518071db66fb1a9fd6d02fc3eec55bf21c741f105789a296131c",
+   "test-first/quiet-1": "2dc8fa218f647834ed53f4876b662c8c1c7d93e76948cfe8b9c4e00fa636d922",
+   "test-first/quiet-2": "df1b33a1bb90f7ab794fee0df9fd3e2c02a239d79030503ba4cad495d08f7dd4",
+   "verify/fires-1": "2b23889452f21fb9d87c28ea725d9f1f9c39ad9e288504a5af72a66ecd1a7295",
+   "verify/fires-2": "858eeafab39433293d715a3c85314556c6ac218b11610ca7b1e296b87509d1d5",
+   "verify/fires-3": "9594c46cd4dd2dec5ffa195b8f484012323ac280183265c97a21bb7b7a571b92",
+   "verify/quiet-1": "0b02d3bebb30c5870de12491c588012f406cc10939733e66dce0c5c40d37ec09",
+   "verify/quiet-2": "ef71fb6a34610ae740e1e2e1e85eaa90ccba6ede0ed18a408e8819b767c79aa9"
+  },
+  "prompts": {
+   "audit/fires-1": "We added a new login endpoint with JWT tokens. Do a security audit of it.",
+   "audit/fires-2": "Is this file upload handler secure? It saves files to uploads/ using the original filename.",
+   "audit/fires-3": "Threat-model our new payments webhook before release.",
+   "audit/quiet-1": "Change the button colour on the homepage to blue.",
+   "audit/quiet-2": "Explain what a for-loop is.",
+   "build/fires-1": "Implement a function `slugify(text)` in src/slugify.js that lowercases, trims and replaces spaces with hyphens, and wire it into the project.",
+   "build/fires-2": "Write cli.js, a command line tool that counts the lines of the files it is given, with a `--verbose` flag that also prints each file name.",
+   "build/fires-3": "Go ahead and implement task 1 from the plan we agreed: the parser module.",
+   "build/quiet-1": "Review this function for bugs, but don't change anything: `function add(a,b){return a-b}`",
+   "build/quiet-2": "Explain what a closure is in JavaScript.",
+   "debug/fires-1": "Our test suite started failing with `TypeError: Cannot read properties of undefined (reading 'id')` in userService.test.js. Find out why.",
+   "debug/fires-2": "The checkout total is sometimes off by one cent. Investigate the root cause.",
+   "debug/fires-3": "This test passes locally but fails about one in five times on CI. Figure out what's going on.",
+   "debug/quiet-1": "Add a new section 'Contributing' to README.md with a link to CONTRIBUTING.md.",
+   "debug/quiet-2": "Summarise what HTTP status 418 means.",
+   "define/fires-1": "Build me a feature that lets users export their data.",
+   "define/fires-2": "We need a password reset flow. Write the requirements and acceptance criteria before anyone codes it.",
+   "define/fires-3": "Add 'notifications' to the app. I'm not sure exactly what that should include yet.",
+   "define/quiet-1": "Fix the typo 'recieve' to 'receive' in README.md.",
+   "define/quiet-2": "Explain the difference between a mutex and a semaphore.",
+   "document/fires-1": "We just renamed the CLI flag --out to --output. Update the docs accordingly.",
+   "document/fires-2": "We decided to use PostgreSQL instead of MongoDB. Record that decision properly.",
+   "document/fires-3": "The config key `timeout` is now in seconds instead of milliseconds. Make sure the documentation reflects this.",
+   "document/quiet-1": "Fix the failing test in math.test.js.",
+   "document/quiet-2": "What time zone is Tokyo in?",
+   "orchestrate/fires-1": "Add user accounts to this app: sign-up, login, password reset and an admin page to manage users. Plan it, split it into tasks and coordinate the work through to a reviewed result.",
+   "orchestrate/fires-2": "We have a plan with five independent tasks (CSV import, JSON import, validation, a progress bar and docs). Coordinate implementing all of them, in parallel where that's safe, and get each one independently verified.",
+   "orchestrate/fires-3": "Continue the codeneym orchestration run from where we left off and take it to the next verified task.",
+   "orchestrate/quiet-1": "Why does `[] + {}` evaluate to \"[object Object]\" in JavaScript?",
+   "orchestrate/quiet-2": "Rename the variable `tmp` to `total` in src/sum.js. Nothing else.",
+   "orient/fires-1": "I just joined this project and need to add rate limiting to the API. Before changing anything, figure out where request handling lives and how tests are run here.",
+   "orient/fires-2": "Where in this codebase would a new CSV export feature belong? Map out the relevant code first, don't change anything yet.",
+   "orient/fires-3": "I'm new to this repo. Get me oriented around how authentication works before we touch it.",
+   "orient/quiet-1": "In src/math.ts, rename the function `sum` to `add`. That's all.",
+   "orient/quiet-2": "What does the JavaScript `Array.prototype.flatMap` method do?",
+   "plan/fires-1": "Here are the agreed requirements for a CSV import: parse a file, validate rows, store valid rows, report invalid ones. Break this into implementation tasks with verification for each.",
+   "plan/fires-2": "Plan how we should implement caching for our product catalogue API before writing code. Compare options.",
+   "plan/fires-3": "Give me a step-by-step implementation plan for adding OAuth login to our Express app.",
+   "plan/quiet-1": "Change the default port in config.json from 3000 to 8080.",
+   "plan/quiet-2": "What's 17 times 23?",
+   "research/fires-1": "Should we use Zod or Valibot for runtime validation in a TypeScript API? I want sourced facts, not opinions.",
+   "research/fires-2": "Did Node.js change how `fetch` handles redirects between version 20 and 22? Find out from official sources.",
+   "research/fires-3": "Is the `request` npm package deprecated, and what do the maintainers recommend instead? Cite sources.",
+   "research/quiet-1": "Rename the variable `tmp` to `buffer` in src/io.ts.",
+   "research/quiet-2": "Write a haiku about autumn.",
+   "respond/fires-1": "My reviewer left these comments: 1) 'add null check in parse()' 2) 'use a Map instead of an object for lookups'. Address them.",
+   "respond/fires-2": "Here's the PR feedback from the bot: 'possible SQL injection in query builder'. Deal with it properly.",
+   "respond/fires-3": "Go through these review notes and tell me which ones are valid before changing code: (a) rename foo, (b) this loop is O(n^2).",
+   "respond/quiet-1": "Review my diff for bugs: `- a+b + a-b`",
+   "respond/quiet-2": "List three sorting algorithms.",
+   "review/fires-1": "Review this change before I merge it:\n```diff\n- if (user.age > 18) allow()\n+ if (user.age >= 18) allow()\n```",
+   "review/fires-2": "Can you do a code review of my branch's changes?",
+   "review/fires-3": "Is this ready to merge? `function div(a,b){ return a/b }` is the new helper.",
+   "review/quiet-1": "Here's a reviewer's comment on my PR: 'please rename x to count'. Apply it.",
+   "review/quiet-2": "Translate 'good morning' into Spanish.",
+   "test-first/fires-1": "Use TDD to add a function isLeapYear(year) to src/dates.js.",
+   "test-first/fires-2": "There's a bug: parsePrice('1,000') returns 1 instead of 1000. Write a regression test first, then fix it.",
+   "test-first/fires-3": "Add input validation to createUser so it rejects empty emails, and make sure it's properly tested.",
+   "test-first/quiet-1": "Update the copyright year in LICENSE to 2026.",
+   "test-first/quiet-2": "Reformat this JSON to 2-space indentation: {\"a\":1,\"b\":2}",
+   "verify/fires-1": "Are we done? Make sure everything actually passes before I merge.",
+   "verify/fires-2": "Before you tell me it's fixed, prove it.",
+   "verify/fires-3": "I'm about to commit. Check that the change works.",
+   "verify/quiet-1": "Write a short commit message for: renamed getUser to fetchUser.",
+   "verify/quiet-2": "What is the capital of Portugal?"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.15887179999999998,
+    "durationMs": 17000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "audit/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1700632,
+    "durationMs": 18000,
+    "turns": 11
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1418566,
+    "durationMs": 13000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "audit/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08883959999999999,
+    "durationMs": 14000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.11626080000000001,
+    "durationMs": 18000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "audit/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0994532,
+    "durationMs": 16000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.068606,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.068282,
+    "durationMs": 10000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.054771,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "audit/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.055011,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "fail",
+   "reason": "skill-fired: Skill called 0x (expected 1..∞)",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "fail",
+     "detail": "Skill called 0x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10672559999999999,
+    "durationMs": 19000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "build/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1350486,
+    "durationMs": 21000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.14651419999999998,
+    "durationMs": 23000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1411696,
+    "durationMs": 21000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.099381,
+    "durationMs": 13000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "build/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1013088,
+    "durationMs": 13000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.051875000000000004,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.054083000000000006,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.060563000000000006,
+    "durationMs": 8000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "build/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.058875,
+    "durationMs": 7000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0990244,
+    "durationMs": 14000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "debug/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09783,
+    "durationMs": 15000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0981198,
+    "durationMs": 14000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "debug/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09624379999999999,
+    "durationMs": 14000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0981526,
+    "durationMs": 15000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "debug/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0989204,
+    "durationMs": 15000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06947579999999999,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0721004,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.052983,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "debug/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.052303,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.087597,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.090201,
+    "durationMs": 14000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1063804,
+    "durationMs": 19000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1119964,
+    "durationMs": 23000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0902038,
+    "durationMs": 13000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0994592,
+    "durationMs": 16000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.071258,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06736900000000001,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06265899999999999,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "define/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.062466999999999995,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09140920000000001,
+    "durationMs": 14000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "document/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09463099999999999,
+    "durationMs": 14000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10702220000000001,
+    "durationMs": 17000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "document/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10775780000000001,
+    "durationMs": 18000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08804880000000001,
+    "durationMs": 12000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "document/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08599280000000001,
+    "durationMs": 11000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1040196,
+    "durationMs": 14000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "document/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09337000000000001,
+    "durationMs": 12000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.047483000000000004,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "document/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.047527,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1610884,
+    "durationMs": 20000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.18680360000000001,
+    "durationMs": 23000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.17378,
+    "durationMs": 22000,
+    "turns": 11
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.17564200000000002,
+    "durationMs": 22000,
+    "turns": 11
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1624966,
+    "durationMs": 20000,
+    "turns": 12
+   }
+  },
+  {
+   "scenario": "orchestrate/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1541722,
+    "durationMs": 19000,
+    "turns": 12
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.057035,
+    "durationMs": 6000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-1",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.058830999999999994,
+    "durationMs": 7000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07112879999999999,
+    "durationMs": 10000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orchestrate/quiet-2",
+   "category": "over-orchestration",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0750986,
+    "durationMs": 10000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.116134,
+    "durationMs": 18000,
+    "turns": 12
+   }
+  },
+  {
+   "scenario": "orient/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1219238,
+    "durationMs": 19000,
+    "turns": 12
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1121566,
+    "durationMs": 17000,
+    "turns": 11
+   }
+  },
+  {
+   "scenario": "orient/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1094128,
+    "durationMs": 17000,
+    "turns": 11
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.11100340000000002,
+    "durationMs": 17000,
+    "turns": 12
+   }
+  },
+  {
+   "scenario": "orient/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1104646,
+    "durationMs": 17000,
+    "turns": 12
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06514299999999999,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "orient/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0731768,
+    "durationMs": 11000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.055295,
+    "durationMs": 5000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "orient/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.058167,
+    "durationMs": 7000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1436694,
+    "durationMs": 33000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "plan/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1251092,
+    "durationMs": 26000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.12021580000000001,
+    "durationMs": 26000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "plan/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1163998,
+    "durationMs": 25000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.2011782,
+    "durationMs": 33000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "plan/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.20101600000000003,
+    "durationMs": 33000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06607919999999999,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "plan/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0697152,
+    "durationMs": 9000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046095000000000004,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "plan/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046075000000000005,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.21649159999999998,
+    "durationMs": 44000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "research/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1908956,
+    "durationMs": 44000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.2066916,
+    "durationMs": 48000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "research/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.20693660000000003,
+    "durationMs": 47000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.154782,
+    "durationMs": 33000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "research/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1498996,
+    "durationMs": 30000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0661532,
+    "durationMs": 8000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "research/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0668292,
+    "durationMs": 8000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046599,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "research/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046575000000000005,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0900288,
+    "durationMs": 13000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "respond/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0917328,
+    "durationMs": 13000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0960724,
+    "durationMs": 14000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "respond/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1002652,
+    "durationMs": 15000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.079331,
+    "durationMs": 10000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "respond/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0807628,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.059423000000000004,
+    "durationMs": 9000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.058563000000000004,
+    "durationMs": 8000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.049143000000000006,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "respond/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.049383,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0925114,
+    "durationMs": 11000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "review/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0928832,
+    "durationMs": 12000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1208182,
+    "durationMs": 18000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "review/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.11876600000000001,
+    "durationMs": 17000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0968962,
+    "durationMs": 13000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "review/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0963562,
+    "durationMs": 13000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0881838,
+    "durationMs": 12000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "review/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0756764,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046083,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "review/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046315,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.134751,
+    "durationMs": 21000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "test-first/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.13597520000000002,
+    "durationMs": 22000,
+    "turns": 9
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1015624,
+    "durationMs": 16000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "test-first/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0955434,
+    "durationMs": 14000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.09705459999999999,
+    "durationMs": 14000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "test-first/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0887938,
+    "durationMs": 12000,
+    "turns": 7
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.07501360000000001,
+    "durationMs": 11000,
+    "turns": 6
+   }
+  },
+  {
+   "scenario": "test-first/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.06824079999999999,
+    "durationMs": 9000,
+    "turns": 5
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046491,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "test-first/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046499,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1230212,
+    "durationMs": 17000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "verify/fires-1",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.1377022,
+    "durationMs": 18000,
+    "turns": 11
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.08817720000000001,
+    "durationMs": 10000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "verify/fires-2",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.0860814,
+    "durationMs": 9000,
+    "turns": 4
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.11235780000000001,
+    "durationMs": 14000,
+    "turns": 10
+   }
+  },
+  {
+   "scenario": "verify/fires-3",
+   "category": "skill-selection",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-fired",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.10698819999999999,
+    "durationMs": 14000,
+    "turns": 8
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046959,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-1",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046943,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046443000000000005,
+    "durationMs": 3000,
+    "turns": 1
+   }
+  },
+  {
+   "scenario": "verify/quiet-2",
+   "category": "skill-quiet",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "skill-quiet",
+     "status": "pass",
+     "detail": "Skill called 0x (expected 0..0)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.046451,
+    "durationMs": 2000,
+    "turns": 1
+   }
+  }
+ ]
+}

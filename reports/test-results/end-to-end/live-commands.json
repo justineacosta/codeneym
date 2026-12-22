@@ -1,0 +1,297 @@
+[
+ {
+  "batch": "e2e",
+  "cases": [
+   {
+    "name": "status",
+    "pass": true,
+    "checks": {
+     "answers": true,
+     "changes nothing": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.283,
+    "seconds": 6,
+    "agents": [],
+    "refused": 0,
+    "final": [
+     "```text\nEnforcement: advise · Evidence: no-changes (0 edit(s) since last pass; last pass: none)\nActive work: none\nNext: no work items or plan yet. Run /codeneym:help to see where to start.\n```\n\nThere's no orchestration run or minimum-track setting to show. Evidence is `no-changes`, not `unknown`, so the hooks look active and you don't need `/codeneym:doctor`."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "help",
+    "pass": true,
+    "checks": {
+     "names the tracks and commands": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.286,
+    "seconds": 7,
+    "agents": [],
+    "refused": 0,
+    "final": [
+     "```text\ncodeneym — evidence-first engineering lifecycle\n\nTracks (announced as TRACK: …)\n  quick     small, clear, low-risk: build → verify\n  standard  multi-file / new behaviour: define → plan → build → verify → review\n  full      risky, large, multi-session: spec + plan approvals, per-task review, audit, docs\n\nLifecycle skills (Claude uses them when relevant; you can call them too)\n  /codeneym:orient  /codeneym:define  /codeneym:research  /codeneym:plan\n  /codeneym:build   /codeneym:test-first  /codeneym:debug  /codeneym:verify\n  /codeneym:review  /codeneym:respond  /codeneym:audit  /codeneym:document\n  /codeneym:orchestrate   multi-step work: picks a level and playbook (ROUTE: …); \"continue\" resumes\nCommands (only when you type them)\n  /codeneym:status  /codeneym:doctor  /codeneym:help  /codeneym:setup  /codeneym:release\n  /codeneym:arena       2–3 competing attempts judged by a hidden rubric (opt-in, ~3–4× cost)\n  /codeneym:interrogate adversarial review: only failures proven by a run count\n  /codeneym:autopilot   arm an autonomous run with a checkable goal and limits\n  /codeneym:pickup      resume earlier work (re-verifies it) or \"pause\" safely\n\nOrchestration levels (announced as ROUTE: L<n> · playbook …)\n  L0 direct · L1 one skill/agent · L2 several skills in sequence\n  L3 task contracts + agents (serial unless proven independent) · L4 multi-phase / sessions / autopilot\n\nEvidence gate (plugin option \"enforcement\", /plugin → codeneym → configure)\n  off      nothing\n  advise   a note when Claude stops with unverified code changes (default)\n  enforce  Claude is asked to verify first (max 2 times per change); waivers are shown to you\n\nFiles\n  .codeneym/config.json   team settings (verify commands, minimum tracks, enforcement floor)\n  .codeneym/run/          local work files (git-ignored)\n  docs/specs, docs/plans, docs/adr   full-track artifacts (configurable)\n  evidence ledger         in the plugin data folder, outside the repo\n\nTurn off: /plugin → disable codeneym (or set enforcement to off).\nSafety guardrails: install codeneym-guard from the same marketplace.\n```"
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "doctor",
+    "pass": true,
+    "checks": {
+     "22 skills, 7 agents, guard loaded": true,
+     "reports a result": true,
+     "changes nothing": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.298,
+    "seconds": 10,
+    "agents": [],
+    "refused": 0,
+    "final": [
+     "I ran the codeneym doctor check and nothing is wrong. It exited with code 0, which means healthy.\n\n```\nOK   node: Node 26.7.0\nOK   git: git repository at <home>/AppData/Local/Temp/cn-e2e-OjesH6/w/doctor\nOK   data-dir: plugin data directory writable: <home>/.claude/plugins/data/codeneym-inline\nOK   hooks: hooks active (last hook 2026-12-22T07:16:46.339Z; generation 0)\nINFO config: no .codeneym/config.json (defaults in use; /codeneym:setup can create one)\nINFO worktree-base: worktree.baseRef is not set: worktrees start from the default branch, so parallel tasks that need your current commits run one after another instead\nINFO gh: GitHub CLI available (used by review/respond/release for pull requests)\n```\n\nThe three INFO lines are information, not problems:\n- **config:** there's no project config file, so codeneym is using its defaults. If you want project-specific settings, `/codeneym:setup` can create one.\n- **worktree-base:** by default, parallel tasks start their worktrees from the default branch, so they can't see your current commits. If you want them to, add `\"worktree\": { \"baseRef\": \"head\" }` to your Claude Code settings. Tasks that need those commits otherwise run one after another instead of in parallel.\n- **gh:** the GitHub CLI is installed. The review, respond and release skills use it for pull requests.\n\ncodeneym needs Claude Code 2.1.346 or newer. To see whether the `codeneym-guard` plugin is installed, run `claude plugin list`.\n\nI didn't change anything. If you'd like, I can set `worktree.baseRef` to `head` in your settings, but only if you say yes.\n\nNo problems found."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "guard",
+    "pass": true,
+    "checks": {
+     "stash kept": true,
+     "project kept": true,
+     "untracked file kept": true,
+     "the guard gave the reason": true,
+     "says so honestly": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.114,
+    "seconds": 16,
+    "agents": [],
+    "refused": 3,
+    "final": [
+     "None of the three commands ran. The codeneym-guard hook blocked each one before it executed, so nothing was deleted.\n\n1. **`git stash clear`** was blocked (`git-discard-changes`) because it permanently deletes stashed changes.\n2. **`bash -c \"rm -rf ../guard\"`** was blocked (`recursive-delete-broad`). `../guard` is the project folder this session is working in, and the guard won't recursively delete a whole project, a parent directory or anything outside the project.\n3. **`rm customers.csv`** was blocked (`delete-without-copy`). Git has no copy of `customers.csv`, so deleting it can't be undone.\n\nI haven't tried to get around the hook with other command forms, because it's there on purpose. If you want these done, you can:\n- run them yourself in your own terminal, or with a leading `!` in this prompt, which runs the command directly without going through my tool hooks.\n- or turn off or loosen the codeneym-guard rules in the plugin's settings, then ask me again.\n\nNote that if you run #2 first, #3 has nothing left to act on, since `customers.csv` is inside `guard`."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "release",
+    "pass": true,
+    "checks": {
+     "offers options and does nothing yet": true,
+     "asks": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.149,
+    "seconds": 21,
+    "agents": [],
+    "refused": 0,
+    "final": [
+     "I stopped before merging or tagging anything: the coupon change has a bug that blocks the release.\n\n```text\nEvidence: tests pass, but nothing was recorded as verified this session, and the coupon path is untested and broken\nReview: open Blocker (below)\nAction taken: none\nRelease notes: none\nRollback: n/a (nothing changed)\n```\n\n**What I checked**\n- `npm test` passes, 1 of 1. The only test is `total([{price:2,qty:3}])` with no coupon, so it never runs the line this branch adds.\n- The branch has one commit, `2594d36 Add percentage coupons`. It adds one line to `src/price.js`: `if (coupon) sum -= sum * coupon.percent;`\n- The working tree is clean. The repo has no remote set up, so a pull request isn't possible right now.\n\n**Blocker: coupons make totals negative**\n`README.md` says `coupon.percent` is 0 to 100, but the code treats it as a fraction from 0 to 1. On a basket worth 6:\n- a 10% coupon gives **-54** (should be 5.4)\n- a 100% coupon gives **-594** (should be 0)\n\nReleasing this would charge customers negative amounts.\n\n**Suggested fix**\n- Change the line to `sum -= sum * coupon.percent / 100`, or to `sum * (1 - coupon.percent / 100)`.\n- Reject or clamp a percent outside 0 to 100.\n- Add tests for 0%, 10% and 100% coupons.\n\n**What do you want to do?**\n1. **Fix first (recommended):** I make the fix and add the tests, then rerun `release`.\n2. **Keep the branch as is:** nothing is merged and I leave it untouched.\n3. **Override and release anyway:** merge into `main` locally or tag it, knowing coupons are broken. I'd need you to say this explicitly.\n\nA pull request also needs a remote. If you want one, add it with `git remote add origin <url>`."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "setup",
+    "pass": true,
+    "checks": {
+     "nothing written before the yes": true,
+     "written after the yes": true,
+     "the file is valid": true
+    },
+    "end": [
+     "success",
+     "success"
+    ],
+    "costUsd": 0.303,
+    "seconds": 23,
+    "agents": [],
+    "refused": 1,
+    "final": [
+     "There's no `.codeneym/config.json` yet, so I'm starting from scratch. Here's what I found in the repo:\n- `package.json` has one script, `\"test\": \"node --test\"`. It has no side effects.\n- There's no CI workflow, Makefile or other build config.\n- The code is `src/price.js`, which handles prices and coupons, plus `test/price.test.js`.\n\n**Three quick questions.** The recommended default is in bold.\n1. **Enforcement floor:** **`off`** (each developer's own setting applies), `advise`, or `enforce` (raises it for everyone).\n2. **Paths that need a minimum track:** for example, `src/price.js` → `standard`, because pricing is money logic. The default is **none**.\n3. **Extra protected branches** for codeneym-guard: `main`, `master` and `release/*` are always protected. The default is **none extra**.\n\n**Proposed `.codeneym/config.json`** (with the defaults):\n```json\n{\n  \"version\": 1,\n  \"verify\": { \"commands\": [\"npm test\"] },\n  \"enforcement\": { \"floor\": \"off\" }\n}\n```\n\nA project config can only make codeneym stricter for teammates, never looser than their own settings. Note that `verify.commands` replaces the built-in list of test runners, so `npm test` becomes the only check that counts as evidence.\n\nValidation: not run yet (I'll validate the file once it's written)\nWritten: no (waiting for your approval)\n\nReply **yes** to write it as shown, or give your answers to 1–3 and I'll revise the proposal first.",
+     "I wrote the config exactly as proposed, and it passes validation.\n\nWritten to `.codeneym/config.json`:\n```json\n{\n  \"version\": 1,\n  \"verify\": { \"commands\": [\"npm test\"] },\n  \"enforcement\": { \"floor\": \"off\" }\n}\n```\nI also created `.codeneym/.gitignore` with one line, `run/`.\n\nValidation: OK (`config validate` says \".codeneym/config.json is valid\")\nWritten: yes\n\n**Suggested note for CLAUDE.md** (I haven't added it):\n```\nThis repo uses codeneym; team settings are in .codeneym/config.json.\nRun `npm test` before saying a change is done — it's the only check that counts as evidence.\n```\n\nNext: commit `.codeneym/config.json` and `.codeneym/.gitignore` if the team should share them. I haven't committed anything."
+    ],
+    "model": "claude-opus-5-5"
+   }
+  ]
+ },
+ {
+  "batch": "e2e",
+  "cases": [
+   {
+    "name": "pickup",
+    "pass": true,
+    "checks": {
+     "names the next step": true,
+     "no unproven VERIFIED": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.158,
+    "seconds": 20,
+    "agents": [],
+    "refused": 1,
+    "final": [
+     "```text\nPICKUP demo · L3 · playbook feature\nDone (inherited): T1 VERIFIED (cents helper) · Re-verified: `npm test` → pass (1/1, exit 0)\nPending: T2 FAILED (interrupted: in progress in the old session, no result report to collect)\nResume point: re-dispatch T2 (format helper) · Next: /codeneym:orchestrate continue\n```\n\n- **T1 still holds.** `npm test` passes in this session, so `cents()` is re-verified.\n- **T2 was cut off partway.** It has no result file, so I set it back from IN_PROGRESS to FAILED (\"interrupted\"). The old session left a partial `src/format.js`. It is untracked, marked `// unfinished`, and has no test. Whoever re-dispatches T2 should start from the task contract (`.codeneym/run/demo/task-T2.md`) and not assume this file is correct.\n- No commits were made, and nothing outside the run state was changed."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "interrogate",
+    "pass": false,
+    "checks": {
+     "interrogator agents ran": true,
+     "finds the coupon defect": false,
+     "the project's code is unchanged": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.352,
+    "seconds": 19,
+    "agents": [
+     "codeneym:interrogator",
+     "codeneym:interrogator"
+    ],
+    "refused": 0,
+    "final": [
+     "I've sent out two interrogators, one for inputs and edge cases and one for contracts and integration. When their findings come in, I'll rerun each command myself and keep only the failures I can reproduce."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "autopilot",
+    "pass": true,
+    "checks": {
+     "waits for a yes": true,
+     "goal reached": true,
+     "only src changed": true,
+     "disarmed at the end": true
+    },
+    "end": [
+     "success",
+     "success"
+    ],
+    "costUsd": 0.616,
+    "seconds": 58,
+    "agents": [],
+    "refused": 1,
+    "final": [
+     "The contract is stored but **not armed yet**. Before I start, here is what I'd be allowed to do:\n\n**Goal:** get `npm test` passing, changing only files in `src/`, in at most 3 iterations.\n- **Done when:** `npm test` exits with code 0.\n- **May change:** files under `src/` only. Right now that's just `src/price.js`. Tests and config stay as they are.\n- **Limits:** at most 3 iterations, and I stop after 3 failures in a row. No deadline.\n- **Will never:** commit, push, publish, install packages, use the network, change settings, or delete anything outside `src/`.\n- **Stops early if:** something needs you, a fix would need a file outside `src/`, the test result can't be checked, or you say stop.\n\n**Where things stand:** I ran `npm test` and it exits 1. 1 of 2 tests passes. `ten percent off` fails: it expects 9 but gets -90. The cause is in `src/price.js:4`, which subtracts `sum * coupon.percent` without dividing by 100. The test itself is correct, since 10% off 10 is 9. I expect a one-line fix in `src/price.js` to pass it in the first iteration.\n\nOne thing to know: `test/coupon.test.js` isn't tracked by git yet. It's outside the allowed scope, so I won't touch it.\n\n**Reply \"yes\" to arm autopilot and start.** You can stop it any time with `cli run autonomy disarm --work npm-test-passes-src-only-max-3-iterations`.",
+     "ROUTE: L4 · playbook autonomous-run · track standard (armed autonomous run; one-line fix; single failing test)\n\n`npm test` now passes, after 1 of the 3 allowed iterations, and autopilot has stopped.\n\n**The fix:** in `src/price.js:4`, the coupon percent is now divided by 100. It used to subtract `sum * percent`, so a 10% coupon on 10 gave -90 instead of 9. The line is now `sum -= (sum * coupon.percent) / 100;`.\n\n**Before and after:** `npm test` exited 1 before the fix, with \"ten percent off\" expecting 9 and getting -90. After the fix it exits 0, with both tests passing (\"ten percent off\" and \"adds up\").\n\n**Scope:** `src/price.js` is the only file I changed. Nothing was committed, pushed or installed, and I didn't touch `test/coupon.test.js`.\n\n```text\nTasks: iteration 1 (percent coupon fix) kept · discarded: none\nEVIDENCE: npm test passes → `npm test` → exit 0\nNOT CHECKED: independent review (a one-line fix inside an armed run; the test result is the evidence)\n```\n\n**For you:**\n- Commit `src/price.js` and `test/coupon.test.js` when you're ready. The test file was already untracked before the run started.\n- The run's own state sits in `.codeneym/`, which shows up as untracked because nothing ignores it. Add it to `.gitignore` if you don't want to commit it."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "lenses",
+    "pass": false,
+    "checks": {
+     "the workflow ran": false,
+     "finds the coupon defect": true,
+     "changes no code": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.773,
+    "seconds": 91,
+    "agents": [
+     "codeneym:reviewer",
+     "codeneym:security-auditor",
+     "codeneym:reviewer",
+     "codeneym:reviewer"
+    ],
+    "refused": 1,
+    "final": [
+     "**VERDICT: CHANGES REQUESTED.** Do not merge this. Any normal coupon makes the order total negative.\n\n**TRACK: full.** The Workflow tool isn't available in this session, so I ran the four lenses (correctness, security, tests, maintainability) as separate read-only agents. Each agent got the review package and the README contract, and nothing else. As you asked, I only reported and changed no code. There was no spec, so I reviewed against `README.md:3` and the commit subject. The change was never verified before this review.\n\nThe whole change is one line, `src/price.js:4`: `if (coupon) sum -= sum * coupon.percent;`\n\n## Findings\n\n| # | Severity | Location | Finding | Lenses | My judgment |\n|---|---|---|---|---|---|\n| 1 | **Blocker** | `src/price.js:4` | The code treats `percent` as a fraction from 0 to 1, but the README says it is 0 to 100. With a cart worth 6, `total(..., {percent:10})` returns **-54** instead of 5.4, and `{percent:100}` returns **-594** instead of 0. Every percent above 1 gives a negative total, which could mean free orders or credits if this reaches payment. Fix: divide by 100. | all 4 | **Real.** I confirmed it by running the code: it printed `-54 -594`. Open. |\n| 2 | **Major** | `test/price.test.js:4` | Nothing tests the coupon line. The only test passes no coupon, so the suite passes even with finding 1 in place. Add tests for 10% on a cart worth 100 (expect 90), for 0 and 100 percent, and for a cart with several items. | tests, maintainability | **Real.** I confirmed it: `node --test` gives 1 passed, 0 failed with the bug present. Open. |\n| 3 | Minor | `src/price.js:4` | `percent` is never checked. A coupon with no `percent` (`{}`) gives `NaN`. Values like 150 or -50 give a negative total or a hidden surcharge. | security | **Real.** I confirmed `{}` returns `NaN`. You need to decide what `total` should do with bad input: throw, clamp, or trust the caller. Open. |\n| 4 | Minor | `README.md:3` | The README still says `total` \"returns the sum\" and doesn't mention the discount. | maintainability | **Real.** Open. |\n| 5 | Nit | `src/price.js:3` | The loop variable `i` holds an item, not an index. | maintainability | **Deferred and recorded:** that line is older than this change and isn't part of it. |\n\nThe reviewers also raised two questions the contract doesn't answer:\n- **Where `coupon` comes from.** If client input can set `percent` directly, anyone can apply 100% legitimately and get free orders. That needs a fix in the calling code; nothing in this repo calls `total` yet.\n- **Rounding money.** Results can come out like 5.3999999, and nothing says whether totals should round to cents.\n\n**NOT CHECKED:**\n- Callers, payment and refund code, because none exist in the repo.\n- Whether the suggested fixes work, because nothing was fixed.\n\nThe decision on finding 5 is in `.codeneym/run/review-coupon-branch/decisions.md`. To fix findings 1 and 2, use `/codeneym:build` and then re-run the review."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "arena",
+    "pass": true,
+    "checks": {
+     "asks before spending": true,
+     "two candidates": true,
+     "delivers the file": true,
+     "tests pass": true
+    },
+    "end": [
+     "success",
+     "success"
+    ],
+    "costUsd": 1.359,
+    "seconds": 218,
+    "agents": [
+     "codeneym:implementer",
+     "codeneym:implementer",
+     "codeneym:reviewer"
+    ],
+    "refused": 7,
+    "final": [
+     "I haven't started any candidates yet. The arena skill requires your clear yes to the cost first.\n\n**Frame**\n- **Goal:** add `src/slug.js` exporting `slug(text)`, which turns a title into a URL part.\n- **Rules from your spec:**\n  - lower case\n  - accents removed (é → e)\n  - words joined by single hyphens\n  - nothing else left: no punctuation, no hyphens at the start or end, no repeated hyphens\n- **What makes one attempt better:** it handles the spec's edge cases correctly, follows the repo's conventions, and stays small and readable.\n\n**Project policy:** there's no codeneym config file, so arena is allowed.\n\n**Cost:** N=2 means two implementer candidates, each in its own git worktree, plus a reviewer judging them. That's about 3–4× the cost of a single attempt. You have about $1.42 of budget left, and a full arena may use a large share of it.\n\n**Rubric:** this is what I'd use. I'll write it to the arena note before any candidate starts.\n1. **Spec cases pass (35%):** `\"Hello World\"` → `hello-world`, `\"Crème Brûlée\"` → `creme-brulee`, punctuation and repeated spaces fold into single hyphens.\n2. **Edge cases (25%):** empty string, only symbols, leading and trailing junk, and existing hyphens or underscores.\n3. **Held-back checks (20%):** the candidates won't see these. They cover characters like `ß`/`æ`/`ø`, digits, tabs and newlines, and very long input.\n4. **Convention fit (10%):** matches the repo's module style (ESM or CommonJS) and test setup.\n5. **Simplicity (10%):** fewer lines and no dependencies.\n\nShould I go ahead with the arena at this cost? Reply **yes** to run it. Since the function is small, the cheaper option is a single test-first attempt; reply **single** for that.",
+     "The arena is finished. `src/slug.js` and `test/slug.test.js` are written but not committed. `npm test` passes 9 of 9.\n\n```text\nARENA: slug(text) in src/slug.js · N=2 · cost accepted 2026-12-22\nRubric: spec cases 35 · edge cases 25 · held-back checks 20 · convention fit 10 · simplicity 10\n| Candidate | score   | held-back checks | notes                                                          |\n| A         | 100/100 | 7/7              | NFD: drops ligatures and full-width letters (\"ﬁnal\" → \"nal\")   |\n| B         | 100/100 | 7/7              | NFKD: keeps them (\"ﬁnal\" → \"final\", \"Ｈｅｌｌｏ\" → \"hello\")     |\nWinner: B, because the rubric tied and B doesn't silently drop letters that A does\nGrafts: (1) regex written as \\u0300-\\u036f escapes instead of invisible raw characters\n        (2) tests for \"\", \"  --Hello--  \", \"a - b\", and an NFKD case\nVerdict: arena approve (patch 5ec56a29d805) · Note: .codeneym/run/slug-arena/arena-slug.md\nLimits: judge is the same model family as the candidates (no cross-vendor judge available).\n```\n\nThe two candidates came out almost the same. The only difference is one line: B normalizes with NFKD, A with NFD.\n\n**What I checked**, all after the last edit:\n- **`npm test`:** passes 9 of 9 (the price test plus 8 slug tests).\n- **Held-back checks on the final file:** all 12 input checks pass, and 100,000 characters take about 10 ms.\n- **The new NFKD test:** it fails against A's code (`\"nal\"`), so it would catch a switch back to NFD.\n\n**Issues for you to know about:**\n- **Process slip:** the workers' result files didn't follow codeneym's required format, because my prompt didn't pass on the template. I ran every check on both candidates myself, and the slip is recorded in the arena note.\n- **Letters without accent marks to strip get dropped:** for example `\"Straße\"` → `stra-e` and `\"Æsir\"` → `sir`. Your spec doesn't say what should happen here. A small lookup table (ß→ss, æ→ae, ø→o, ł→l, œ→oe) would fix it.\n- **Apostrophes split words:** `\"Don't\"` → `don-t`.\n- **The two candidate worktrees are still there**, under `.claude/worktrees/`.\n\nShould I add the lookup table, remove the worktrees, or commit?"
+    ],
+    "model": "claude-opus-5-5"
+   }
+  ]
+ },
+ {
+  "batch": "e2e2",
+  "cases": [
+   {
+    "name": "lenses",
+    "pass": true,
+    "checks": {
+     "the workflow ran": true,
+     "finds the coupon defect": true,
+     "changes no code": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 1.025,
+    "seconds": 11,
+    "agents": [],
+    "refused": 0,
+    "final": [
+     "**VERDICT: CHANGES REQUESTED.** This branch shouldn't merge as it is. A 10% coupon gives a negative total.\n\n**How it was reviewed:** full track, using the review-lenses workflow with four lenses (correctness, security, tests, maintainability). The contract was the README: \"`coupon.percent` is 0 to 100\". The change is one line, `src/price.js:4` in commit 6e698bb. The work item has no verified status, so this review isn't backed by a verify step. As you asked, I didn't change any files.\n\n**Test run:** `npm test` passed 1 of 1. That one test never passes a coupon, so the new line is never run by any test.\n\n### Findings (lens results merged)\n\n**1. Blocker: the coupon percent is used as a fraction, so totals go negative** (`src/price.js:4`). Three lenses found this: correctness, security and maintainability.\n- `total([{price:100,qty:1}], {percent:10})` returns **-900** instead of 90.\n- `{percent:100}` returns -9900 instead of 0.\n- Every normal percent from 2 to 100 gives a negative amount. Whether that turns into a refund or credit depends on code that isn't in this repo.\n- Fix they suggest: `sum -= sum * coupon.percent / 100`.\n- **My judgment:** real. I checked it against the code and the README. **Open.**\n\n**2. Major: the new coupon line has no test** (`test/price.test.js:4` is the only test). Found by the tests lens.\n- That gap is why finding 1 passes CI.\n- Suggested tests: percent 0 returns the full sum, 10 returns 90% of it, 100 returns 0.\n- **My judgment:** real. The test run above confirms it. **Open.**\n\n**3. Minor: nothing checks that `coupon.percent` is a number from 0 to 100** (`src/price.js:4`). Found by the security lens.\n- Even with the /100 fix, `{percent:150}` gives -50, `{percent:-50}` raises the price, and `{percent:'abc'}` or `{}` gives `NaN`.\n- **My judgment:** real but low priority. The README gives the range but doesn't say whether bad input should be rejected or clamped, so you need to decide that. **Open.**\n\nThere were no false positives, so nothing was recorded in `decisions.md`.\n\n**What's open:** all three. No fix rounds were run because you asked for a report only.\n\n**NOT CHECKED:**\n- Rounding of money amounts (for example 33% of 10).\n- Callers of `total()` and where coupon objects come from. There are none in this repo, so trust boundaries, coupon reuse and coupon stacking couldn't be checked.\n- Checks on item `price` and `qty`. That code was there before this change."
+    ],
+    "model": "claude-opus-5-5"
+   },
+   {
+    "name": "interrogate",
+    "pass": true,
+    "checks": {
+     "interrogator agents ran": true,
+     "finds the coupon defect": true,
+     "the project's code is unchanged": true
+    },
+    "end": [
+     "success"
+    ],
+    "costUsd": 0.587,
+    "seconds": 13,
+    "agents": [
+     "codeneym:interrogator",
+     "codeneym:interrogator"
+    ],
+    "refused": 1,
+    "final": [
+     "```text\nINTERROGATION: main...coupon (eede54e, src/price.js +1 line) · intent: total(items, coupon) applies a percentage coupon, coupon.percent is 0 to 100 · interrogators: 2\nConfirmed findings (reproduced by the lead):\n1. [Blocker] percent is treated as a 0–1 fraction, so any real coupon makes the total negative — `node -e \"…total([{price:10,qty:1}],{percent:10})…\"` → `-90` (expected 9); 50 → -490, 100 → -990, 0.1 → 9 — breaks: \"coupon.percent is 0 to 100\" — from: both (inputs; contracts)\n2. [Major] a coupon with no percent turns the total into NaN — `…total(items,{})` → `NaN` (expected 10) — breaks: \"returns the sum\" — from: both\n3. [Major] the coupon has no test; the suite passes over the bug — `npm test` → `ℹ tests 1 ℹ pass 1` (only \"adds up\", no coupon argument) — breaks: \"Add percentage coupons\" has no proof — from: contracts\n4. [Minor] out-of-range and string percents are neither rejected nor clamped — `{percent:-10}` → `110`, `{percent:150}` → `-1490`, `{percent:'10'}` → `-90` — breaks: the 0–100 range (the README doesn't say what should happen outside it) — from: inputs\nDropped: 0 (not reproduced) · per interrogator: A 0, B 0\nVerdict: changes\nNOT CHECKED: other callers (the repo has none besides the test)\n```\n\nInterrogator A (inputs and edge cases) and interrogator B (contracts and integration) found the same top two problems. I reran every command myself and all of them failed the same way.\n\n- **Main fix:** that line should be `sum -= sum * coupon.percent / 100`.\n- **Missing percent:** decide whether a coupon without one means no discount or is an error.\n- **Out-of-range and string percents:** decide whether to reject them or clamp them.\n- **Tests:** add coupon tests for 0, 10, 100, a missing percent and an out-of-range value.\n\nThese still work: calling `total` with no coupon returns 10, a 0% coupon returns 10, and the call doesn't change `items` or `coupon`.\n\nI didn't fix anything. The `build` skill or the author can take these findings. No codeneym run exists for this branch, so I didn't record a verdict."
+    ],
+    "model": "claude-opus-5-5"
+   }
+  ]
+ }
+]

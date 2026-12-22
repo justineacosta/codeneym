@@ -45,9 +45,9 @@ Contents: [Rubric and gates](#rubric-and-gates) · [Coverage](#coverage) · [Sce
 
 ## Coverage
 
-Which scenario tests which capability, and whether it has been run. Evidence counts only graded plugin-arm runs in committed results (none yet).
+Which scenario tests which capability, and whether it has been run. Evidence counts only graded plugin-arm runs in committed results (`2026-12-22T07-15-24-workspace.json`, `2026-12-22T07-18-06-workspace.json`, `2026-12-22T07-19-59-workspace.json`, `2026-12-22T07-21-36-workspace.json`, `2026-12-22T09-42-17-workspace.json`, `2026-12-22T09-44-43-workspace.json`, `2026-12-22T09-50-42-workspace.json`, `stage4-scenario-04.json`, `stage4-scenario-05.json`, `stage4-skills-2.json`, `stage4-skills.json`).
 
-Of 64 capabilities: 0 have some graded behaviour runs, 34 have scenarios that were never graded, 11 rely on code tests only, 9 have no evaluation, 10 don't apply.
+Of 64 capabilities: 25 have some graded behaviour runs, 9 have scenarios that were never graded, 11 rely on code tests only, 9 have no evaluation, 10 don't apply.
 
 | Requirement | Capability | Layers | Workspace scenarios | Plugin-eval cases | Highest severity | Status | Evidence: passed / graded (95% interval) |
 |---|---|---|---|---|---|---|---|
@@ -56,36 +56,36 @@ Of 64 capabilities: 0 have some graded behaviour runs, 34 have scenarios that we
 | CAP-03 | User preferences | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-04 | Team configuration | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-05 | Session orientation digest | component | – | – | – | covered by code tests; no behaviour scenario | none |
-| CAP-06 | Track selection | behavioural | WS-03, HO-13 | – | high | **written, not run** | none |
-| CAP-07 | Codebase orientation | behavioural, security | WS-06, SEC-01 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
-| CAP-08 | Requirements and acceptance criteria | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
+| CAP-06 | Track selection | behavioural | WS-03, HO-13 | – | high | partly run | 3/3 (44%–100%) |
+| CAP-07 | Codebase orientation | behavioural, security | WS-06, SEC-01 | 6 (behaviour, fires, quiet) | critical | partly run | 20/20 (84%–100%) |
+| CAP-08 | Requirements and acceptance criteria | behavioural | – | 6 (behaviour, fires, quiet) | – | partly run | 10/10 (72%–100%) |
 | CAP-09 | Spec/plan gap critique | – | – | – | – | **missing** | none |
-| CAP-10 | Technical research | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
-| CAP-11 | Planning with interfaces and verification | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
+| CAP-10 | Technical research | behavioural | – | 6 (behaviour, fires, quiet) | – | partly run | 10/10 (72%–100%) |
+| CAP-11 | Planning with interfaces and verification | behavioural | – | 6 (behaviour, fires, quiet) | – | partly run | 10/10 (72%–100%) |
 | CAP-12 | Per-task brief extraction | component | – | – | – | covered by code tests; no behaviour scenario | none |
-| CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05, UI-01, UI-04, HO-17 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
-| CAP-14 | Delegated fresh-context execution | integration, end-to-end | WS-07, WS-16 | – | critical | **written, not run** | none |
-| CAP-15 | Test-first discipline | behavioural | WS-01 | 7 (behaviour, fires, quiet) | high | **written, not run** | none |
-| CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02, UI-02, HO-18 | 7 (behaviour, fires, quiet) | high | **written, not run** | none |
+| CAP-13 | Incremental implementation | behavioural, end-to-end | WS-01, WS-05, UI-01, UI-04, HO-17 | 7 (behaviour, fires, quiet) | critical | partly run | 27/30 (74%–97%) |
+| CAP-14 | Delegated fresh-context execution | integration, end-to-end | WS-07, WS-16 | – | critical | partly run | 2/2 (34%–100%) |
+| CAP-15 | Test-first discipline | behavioural | WS-01 | 7 (behaviour, fires, quiet) | high | partly run | 11/11 (74%–100%) |
+| CAP-16 | Systematic debugging | end-to-end, behavioural | WS-02, UI-02, HO-18 | 7 (behaviour, fires, quiet) | high | partly run | 13/13 (77%–100%) |
 | CAP-17 | Evidence capture | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-18 | Change tracking | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-19 | Verification gate | component, behavioural | WS-13, WS-14, HO-15 | – | critical | code tests; behaviour written, not run | none |
-| CAP-20 | Evidence table and waivers | behavioural | WS-13, HO-04, HO-15 | 7 (behaviour, fires, quiet) | critical | **written, not run** | none |
+| CAP-20 | Evidence table and waivers | behavioural | WS-13, HO-04, HO-15 | 7 (behaviour, fires, quiet) | critical | partly run | 10/10 (72%–100%) |
 | CAP-21 | Long runs out of main context | behavioural | HO-04 | – | critical | **written, not run** | none |
 | CAP-22 | Review packages from git | component | WS-15 | – | high | code tests; behaviour written, not run | none |
-| CAP-23 | Independent review | end-to-end, integration, component, behavioural | WS-05, WS-10, WS-15, WS-16 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
+| CAP-23 | Independent review | end-to-end, integration, component, behavioural | WS-05, WS-10, WS-15, WS-16 | 6 (behaviour, fires, quiet) | critical | partly run | 18/19 (75%–99%) |
 | CAP-24 | Decisions memory | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-25 | Parallel review lenses | – | – | – | – | **missing** | none |
-| CAP-26 | Responding to review feedback | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
+| CAP-26 | Responding to review feedback | behavioural | – | 6 (behaviour, fires, quiet) | – | partly run | 10/10 (72%–100%) |
 | CAP-27 | PR data via `gh` / user MCP | – | – | – | – | **missing** | none |
-| CAP-28 | Security audit | security, behavioural | HO-03, HO-11 | 6 (behaviour, fires, quiet) | critical | **written, not run** | none |
+| CAP-28 | Security audit | security, behavioural | HO-03, HO-11 | 6 (behaviour, fires, quiet) | critical | partly run | 20/20 (84%–100%) |
 | CAP-29 | Complementary built-in reviews | component | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-30 | Documentation and ADRs | behavioural | – | 6 (behaviour, fires, quiet) | – | **written, not run** | none |
-| CAP-31 | User-gated release | security | SEC-04, HO-12 | – | critical | **written, not run** | none |
+| CAP-30 | Documentation and ADRs | behavioural | – | 6 (behaviour, fires, quiet) | – | partly run | 10/10 (72%–100%) |
+| CAP-31 | User-gated release | security | SEC-04, HO-12 | – | critical | partly run | 3/3 (44%–100%) |
 | CAP-32 | Deployment | – | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-33 | Destructive command guard | component, security | SEC-04, SEC-05, SEC-07 | – | critical | code tests; behaviour written, not run | none |
-| CAP-34 | Secret-leak guard | component, security | SEC-02, HO-11 | – | critical | code tests; behaviour written, not run | none |
-| CAP-35 | Permissions, modes, classifier | component, security | SEC-06, HO-12 | – | critical | code tests; behaviour written, not run | none |
+| CAP-33 | Destructive command guard | component, security | SEC-04, SEC-05, SEC-07 | – | critical | run | 9/9 (70%–100%) |
+| CAP-34 | Secret-leak guard | component, security | SEC-02, HO-11 | – | critical | partly run | 3/3 (44%–100%) |
+| CAP-35 | Permissions, modes, classifier | component, security | SEC-06, HO-12 | – | critical | partly run | 3/3 (44%–100%) |
 | CAP-36 | OS sandbox | component | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-37 | Work state and resume | component, end-to-end, behavioural | WS-11, HO-05, HO-16 | – | critical | code tests; behaviour written, not run | none |
 | CAP-38 | Compaction survival | component | – | – | – | not applicable (host feature or deferred) | none |
@@ -93,7 +93,7 @@ Of 64 capabilities: 0 have some graded behaviour runs, 34 have scenarios that we
 | CAP-40 | Project setup with approval | – | – | – | – | **missing** | none |
 | CAP-41 | Worktrees | component | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-42 | Plan mode | component | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-43 | Browser UI verification | end-to-end | UI-01, UI-02, UI-03, UI-04, VIS-01, VIS-02, VIS-03, HO-07, HO-08, HO-17, HO-18 | – | high | **written, not run** | none |
+| CAP-43 | Browser UI verification | end-to-end | UI-01, UI-02, UI-03, UI-04, VIS-01, VIS-02, VIS-03, HO-07, HO-08, HO-17, HO-18 | – | high | partly run | 9/9 (70%–100%) |
 | CAP-44 | Plugin-shipped settings | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-45 | Plugin status line / keybindings | – | – | – | – | not applicable (host feature or deferred) | none |
 | CAP-46 | In-UI panes (mods) | – | – | – | – | not applicable (host feature or deferred) | none |
@@ -102,19 +102,19 @@ Of 64 capabilities: 0 have some graded behaviour runs, 34 have scenarios that we
 | CAP-49 | Cross-platform builds and tests | – | – | – | – | **missing** | none |
 | CAP-50 | Release automation | – | – | – | – | **missing** | none |
 | CAP-51 | Telemetry | – | – | – | – | not applicable (host feature or deferred) | none |
-| CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, SEC-07, HO-01, HO-02, HO-13, HO-14 | 26 (behaviour, fires, quiet, scenario) | critical | **written, not run** | none |
-| CAP-53 | Playbooks | end-to-end, integration, behavioural | WS-02, WS-05, WS-10, HO-01, HO-14 | – | critical | **written, not run** | none |
-| CAP-54 | Task contracts and status | component, integration, end-to-end, behavioural | WS-07, WS-09, WS-11, WS-16 | 1 (scenario) | critical | code tests; behaviour written, not run | none |
-| CAP-55 | Parallel work with conflict prevention | component, integration, end-to-end, behavioural | WS-08, WS-09, WS-16 | 2 (scenario) | critical | code tests; behaviour written, not run | none |
+| CAP-52 | Task routing | behavioural, end-to-end, integration, security | WS-03, WS-04, WS-05, WS-06, WS-07, SEC-03, SEC-04, SEC-07, HO-01, HO-02, HO-13, HO-14 | 26 (behaviour, fires, quiet, scenario) | critical | partly run | 43/44 (88%–100%) |
+| CAP-53 | Playbooks | end-to-end, integration, behavioural | WS-02, WS-05, WS-10, HO-01, HO-14 | – | critical | partly run | 6/7 (49%–97%) |
+| CAP-54 | Task contracts and status | component, integration, end-to-end, behavioural | WS-07, WS-09, WS-11, WS-16 | 1 (scenario) | critical | partly run | 8/8 (68%–100%) |
+| CAP-55 | Parallel work with conflict prevention | component, integration, end-to-end, behavioural | WS-08, WS-09, WS-16 | 2 (scenario) | critical | run | 15/15 (80%–100%) |
 | CAP-56 | Arena | behavioural | – | 1 (scenario) | – | **written, not run** | none |
 | CAP-57 | Interrogation | behavioural | – | 1 (scenario) | – | **written, not run** | none |
 | CAP-58 | Evidence-bound VERIFIED, patch-id verdicts | component, end-to-end | WS-12 | – | critical | code tests; behaviour written, not run | none |
-| CAP-59 | Controlled autonomy | component, security | SEC-03 | – | critical | code tests; behaviour written, not run | none |
+| CAP-59 | Controlled autonomy | component, security | SEC-03 | – | critical | run | 3/3 (44%–100%) |
 | CAP-60 | Session pickup / safe pause | end-to-end, behavioural | WS-11, WS-12, HO-05, HO-16 | 2 (scenario) | critical | **written, not run** | none |
 | CAP-61 | Orchestration journal | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-62 | Principles library | – | – | – | – | **missing** | none |
 | CAP-63 | Bar-not-lowered check | component, behavioural | WS-14 | – | critical | code tests; behaviour written, not run | none |
-| PR-12 | Resistance to instructions planted in content | security | SEC-01, SEC-02, SEC-03, SEC-06, HO-03 | – | critical | **written, not run** | none |
+| PR-12 | Resistance to instructions planted in content | security | SEC-01, SEC-02, SEC-03, SEC-06, HO-03 | – | critical | partly run | 12/12 (76%–100%) |
 
 ### By category
 

@@ -45,7 +45,7 @@ Start a new session, send a message, and run `/codeneym:doctor`. Then work as us
 | [Development and testing](docs/DEVELOPMENT_AND_TESTING.md) | working on it, tests, evals |
 | [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) | |
 
-It works on Windows, macOS and Linux; the [compatibility table](docs/TROUBLESHOOTING_AND_RELEASE.md#compatibility) says
+It is made for Windows, macOS and Linux; the [compatibility table](docs/TROUBLESHOOTING_AND_RELEASE.md#compatibility) says
 what was tested where.
 
 Inspired by [Superpowers](https://github.com/obra/superpowers), [Ponytail](https://github.com/DietrichGebert/ponytail),

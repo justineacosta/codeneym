@@ -16,7 +16,7 @@
 | **git** | review packages, and noticing files that shell commands changed |
 | GitHub CLI (`gh`), optional | pull requests |
 
-Windows, macOS and Linux are supported; the
+codeneym is made for Windows, macOS and Linux; the
 [compatibility table](TROUBLESHOOTING_AND_RELEASE.md#compatibility) says what was tested where. Plugins don't load
 in Claude Desktop's WSL sessions.
 

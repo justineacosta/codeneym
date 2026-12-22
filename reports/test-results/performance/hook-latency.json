@@ -1,0 +1,45 @@
+{
+  "unit": "ms",
+  "runsPerHook": 25,
+  "latencyMs": {
+    "session-digest": {
+      "median": 46,
+      "p95": 49,
+      "max": 50
+    },
+    "change-tracker": {
+      "median": 45,
+      "p95": 47,
+      "max": 49
+    },
+    "evidence-recorder pass": {
+      "median": 97,
+      "p95": 104,
+      "max": 114
+    },
+    "evidence-recorder fail": {
+      "median": 95,
+      "p95": 101,
+      "max": 102
+    },
+    "stop-gate": {
+      "median": 46,
+      "p95": 59,
+      "max": 59
+    },
+    "bash-guard": {
+      "median": 45,
+      "p95": 48,
+      "max": 56
+    },
+    "write-guard": {
+      "median": 42,
+      "p95": 44,
+      "max": 46
+    }
+  },
+  "environment": {
+    "node": "v26.7.0",
+    "platform": "win32"
+  }
+}
