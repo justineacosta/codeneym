@@ -80,7 +80,7 @@ folder in `.codeneym/run/`.
 | IDE extensions, desktop app | not tested |
 | Desktop WSL sessions | plugins don't load |
 
-Details and evidence: [Stage 4 report](reports/STAGE_4_REPORT.md#11-compatibility-and-environment-validation).
+Details and evidence: [Stage 4 report](../reports/STAGE_4_REPORT.md#11-compatibility-and-environment-validation).
 
 ## Update, reinstall, remove
 
@@ -103,7 +103,7 @@ Then start a new session. Your options and session records stay.
 /plugin uninstall codeneym-guard@codeneym
 ```
 
-Your projects aren't touched. If you no longer want them, delete `.codeneym/` and, from full-track work,
+This also removes the plugins' session records. Your projects aren't touched. If you no longer want them, delete `.codeneym/` and, from full-track work,
 `docs/specs`, `docs/plans` and `docs/adr` yourself.
 
 ## Versions

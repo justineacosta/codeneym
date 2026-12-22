@@ -75,7 +75,7 @@ agents of the review-lenses workflow aren't limited to reading; they are only to
 - Hooks write to the plugin's data folder, and one session id to `.codeneym/run/`, if that folder exists.
 - The CLI writes to `.codeneym/` and the data folder and refuses paths outside the project.
 - git is started directly with separate arguments. References that look like options are refused.
-- The guard's rules and what they don't cover: [The guard plugin](../USER_GUIDE.md#the-guard-plugin).
+- The guard's rules and what they don't cover: [The guard plugin](USER_GUIDE.md#the-guard-plugin).
 
 ## Secrets
 
@@ -112,7 +112,7 @@ development tools. Each release archive has SHA-256 checksums and a file list.
   it. If Node can't start, or by default if the guard itself fails, the command goes on to Claude Code's own checks.
 - Resistance to planted instructions depends on the model. It was tested with a small set of attacks, not proven.
 - A symlink inside the project that points outside counts as inside.
-- Hooks don't run in every environment; see [When hooks don't run](../USER_GUIDE.md#when-hooks-dont-run).
+- Hooks don't run in every environment; see [When hooks don't run](USER_GUIDE.md#when-hooks-dont-run).
 - Releases aren't signed.
 
-Test results: [Stage 4 report](../../reports/STAGE_4_REPORT.md#9-security-assessment).
+Test results: [Stage 4 report](../reports/STAGE_4_REPORT.md#9-security-assessment).

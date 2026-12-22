@@ -36,8 +36,8 @@ plugins have no dependencies.
 | `src/` | sources of hooks, guard and CLI |
 | `scripts/` | build, checks, packaging, eval tooling |
 | `tests/` | `unit`, `contract` (bundled CLI and hooks), `process` (hooks as real processes), `eval` (eval tooling) |
-| `evals/` | scenarios, cases, labels, pass marks and the [generated reference](evals/REFERENCE.md) |
-| `docs/` | current documents; [`archive/`](contributing/archive/README.md) holds the records of earlier stages |
+| `evals/` | scenarios, cases, labels, pass marks and the [generated reference](../evals/REFERENCE.md) |
+| `docs/` | current documents; [`archive/`](archive/README.md) holds the records of earlier stages |
 | `reports/` | the Stage 4 report and its raw results |
 
 ## Commands
@@ -89,7 +89,7 @@ plugins have no dependencies.
 - At most 1,200 tokens, with an `## Output` section that names the status or verdict line. No `Agent` tool.
 
 **Changing words changes behaviour.** Run the affected evals before and after and give both results. Wording that
-didn't help goes into [REJECTIONS.md](evals/REJECTIONS.md).
+didn't help goes into [REJECTIONS.md](../evals/REJECTIONS.md).
 
 ## Tests
 
@@ -161,7 +161,7 @@ that, so scenarios with a rubric need someone to read the run.
 right answer in other words can fail. Unseen tests can be stricter than the request. Read a failed run before blaming
 the plugin.
 
-Rubric, pass marks, coverage and every scenario: [Evaluation reference](evals/REFERENCE.md).
+Rubric, pass marks, coverage and every scenario: [Evaluation reference](../evals/REFERENCE.md).
 
 ## Dataset
 
@@ -194,7 +194,7 @@ aren't compared.
 | every pull request and push to `main` | format, types, static checks, bundles, plugin tests on Windows, macOS and Linux with Node 22, 24 and 26; eval tooling on Node 24 | `ci.yml` |
 | the same | known vulnerabilities in development tools; validation, install test, and the release archive built and installed | `ci.yml` |
 | at night, or by hand | live evals; needs the `ANTHROPIC_API_KEY` secret | `evals.yml` |
-| before a release candidate | all of that, all nine eval gates on that version, the archive tested with an upgrade | [release steps](contributing/TROUBLESHOOTING_AND_RELEASE.md#preparing-a-release) |
+| before a release candidate | all of that, all nine eval gates on that version, the archive tested with an upgrade | [release steps](TROUBLESHOOTING_AND_RELEASE.md#preparing-a-release) |
 | only a person | merging, tags, publishing, new pass marks | – |
 
 CI never publishes anything. Live evals don't run on pull requests, because they cost money.

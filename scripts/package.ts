@@ -123,7 +123,9 @@ function lifecycle(): Step[] {
       stdio: ["ignore", "pipe", "pipe"],
       timeout: 120_000,
     });
-  const installed = (): { id: string; version: string }[] => JSON.parse(claude("plugin", "list", "--json"));
+  // Claude Code lists plugins of its own as well.
+  const installed = (): { id: string; version: string }[] =>
+    JSON.parse(claude("plugin", "list", "--json")).filter((x: { id: string }) => x.id.endsWith("@codeneym"));
   const versions = () =>
     installed()
       .map((x) => `${x.id.split("@")[0]} ${x.version}`)
