@@ -52,10 +52,12 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 43 | 2026-12-22 | routing gate missed, 9/15 | the skill says why the route must be written; also in the final reply | 12/12; without a shell only at the end | F-07 stays open for sessions without a shell |
 | 44 | 2026-12-22 | E-24 | the plugin-eval runner claims its folder too | code test | – |
 | 45 | 2026-12-22 | trigger and quiet gates not measured on the current version | 130 runs, no change to the plugin | 67/72 and 48/48, both met | F-17 is new |
+| 46 | 2026-12-22 | held-out split, run once | no change to the plugin | 18/24 as graded; HO-06 critical in 3 of 3 | F-18, E-25, E-26 |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
 
 ## Next step in the loop
 
-The held-out split, once, on the current version. F-17 can wait: a change to the plugin would reopen the gates.
+The owner's decision on F-18. After a fix: move HO-06 to the development split, write new held-out scenarios (someone
+other than the author of the fix, if possible), check every fixture's premise by running it, and repeat the gates.

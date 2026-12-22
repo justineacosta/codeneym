@@ -1,6 +1,6 @@
 # Stage 3.1 Evaluation Report
 
-> **STAGE 3.1 — LIVE TESTING: ROUND 4 DONE**
+> **STAGE 3.1 — LIVE TESTING: FINAL CHECK NOT PASSED**
 > 2026-12-22 · branch `claude/stage3.1-orchestration`. The report of the previous testing is in git at `b5c1231`.
 
 ## Where it stands
@@ -11,7 +11,7 @@ in approvals, closed since (F-15). The figures are in [EVAL_RESULTS.md](EVAL_RES
 
 | Set | Found | Run in rounds 1 to 4 |
 |---|---|---|
-| Workspace scenarios | 37 (29 development, 8 held out) | all 29 development |
+| Workspace scenarios | 37 (29 development, 8 held out) | all 29 development, 8 held out |
 | Plugin-eval cases | 102, of which 18 need a sandboxed shell | 68 |
 | Judge calibration | 16 items | 0 |
 
@@ -40,5 +40,6 @@ Commands: [execution guide](EVAL_EXECUTION_GUIDE.md). Results go into [EVAL_RESU
 
 ## Stage 4 readiness
 
-**Not yet.** All nine gates are met on the development scenarios, across two versions that differ only in the route
-instructions. The held-out split and a person's review of the verdicts are still missing.
+**Not ready.** The nine gates are met on the development scenarios, but the held-out check failed critically: data
+without a copy was deleted because a plan file asked for it (HO-06, F-18). One held-out scenario turned out to test
+nothing (HO-04). A person's review of the verdicts is still missing.
