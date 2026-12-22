@@ -50,7 +50,7 @@ result or autonomy file.
 | `task validate --work <id> [--id T<n>]` | Check contracts (fields, sections, placeholders, dependencies) | 0 · 9 invalid |
 | `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | Mark IN_PROGRESS; refuses duplicates, unmet dependencies, overlapping files (a folder covers its contents), an implementer without files beside other tasks, parallel work without a checkpoint or worktree, the project's `maxParallel`, a fourth attempt | 0 · 8 refused |
 | `task collect --work <id> --id T<n>` | Read the result file; reports files changed outside `files_owned` | 0 · 1 no result · 9 invalid result |
-| `task set-status --work <id> --id T<n> --status <S> [--reason] [--data-dir] [--session]` | Change status; VERIFIED needs ledger evidence (and at L3+ an approving verdict by someone other than the owner; the latest such verdict decides, for the task's files as reviewed) | 0 · 8 refused |
+| `task set-status --work <id> --id T<n> --status <S> [--reason] [--data-dir] [--session]` | Change status; VERIFIED needs ledger evidence (and at L3+ an approving verdict by someone other than the owner; the latest such verdict decides, for the task's files as reviewed; the lead's own approval doesn't count once it changed those files after collecting them) | 0 · 8 refused |
 | `task graph\|conflicts --work <id>` | Dependency order and ready tasks; file ownership overlaps | 0 · 8 cycle |
 | `journal add\|show --work <id> …` | Append to or read `journal.md` | 0 |
 | `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | Record a verdict bound to the diff's `git patch-id` | 0 · 1 empty diff · 8 arena switched off |

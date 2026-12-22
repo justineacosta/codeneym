@@ -41,6 +41,7 @@ Orchestration system (Stage 3.1):
 - Fix: a passing check no longer hides a different one that failed; the failed check has to pass again.
 - Fix: at L3+, a later `changes` or `reject` verdict overrides an earlier approval of a task.
 - Fix: `verdict` and `check-bar` against the working tree now see new files that git doesn't track yet.
+- At L3+, the lead can no longer approve a task whose files it changed after the worker handed them in.
 - Fix: a folder in `files_owned` covers everything in it, in overlap and scope checks.
 - Fix: at L3+, an approval counts only while the task's own files are as they were reviewed.
 - Fix: two overlapping tasks dispatched at the same moment can no longer both start.

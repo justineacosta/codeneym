@@ -2,8 +2,11 @@
 // of the reviewed diff. Survives rebases that don't change the code; any code change alters it.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { lstatSync } from "node:fs";
+import { join } from "node:path";
 import { CnError } from "./errors.ts";
-import { filteredDiff, rangeDiff } from "./git.ts";
+import { filteredDiff, git, rangeDiff } from "./git.ts";
 import { scopeViolations } from "./task.ts";
 
 /** patch-id of the diff base..head (or base..working tree, new files included, when head is null); null when empty. */
@@ -23,6 +26,29 @@ export function taskPatchId(
     cwd,
     filteredDiff(cwd, base, head, (f) => scopeViolations([f], owned).length === 0),
   );
+}
+
+/**
+ * Fingerprint of the content of a task's own files in a checkout, whether committed or not. The same
+ * files give the same value in a worktree and in the main tree. Null when it can't be known.
+ */
+export function ownedContent(cwd: string, owned: readonly string[]): string | null {
+  if (owned.length === 0) return null;
+  try {
+    const listed = git(cwd, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"]).split("\0");
+    const files = [...new Set(listed)]
+      .filter((f) => f && !/[\r\n]/.test(f) && scopeViolations([f], owned).length === 0)
+      .filter((f) => lstatSync(join(cwd, f), { throwIfNoEntry: false })?.isFile())
+      .sort();
+    const hashes = files.length
+      ? git(cwd, ["hash-object", "--stdin-paths"], { input: `${files.join("\n")}\n` })
+      : "";
+    return createHash("sha256")
+      .update(JSON.stringify([files, hashes.trim()]))
+      .digest("hex");
+  } catch {
+    return null;
+  }
 }
 
 export function patchIdOfDiff(cwd: string, diff: string): string | null {

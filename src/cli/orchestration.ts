@@ -13,7 +13,7 @@ import { writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, rangeDiff, resolveRef } from "../lib/git.ts";
 import { appendJournal, readJournal } from "../lib/journal.ts";
 import { currentLedger, evidence } from "../lib/ledger.ts";
-import { patchId, taskPatchId } from "../lib/patch-id.ts";
+import { ownedContent, patchId, taskPatchId } from "../lib/patch-id.ts";
 import { relativeInside, toPosix, workDir } from "../lib/paths.ts";
 import { parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
@@ -757,6 +757,7 @@ function taskDispatch(p: Parsed, root: string, work: string): Result {
       dispatch: { gen: lg.gen, session: lg.session, at: new Date().toISOString() },
       verified: null,
       scopeViolations: [],
+      collected: null,
     };
     return { attempt, retry };
   });
@@ -801,6 +802,16 @@ function registeredWorktree(root: string, dir: string): string {
   return want;
 }
 
+/**
+ * Did the lead change a task's files after its worker handed them in? Then the lead is an author too,
+ * and its approval isn't independent (F-15). Compares content, so merging or copying the worker's
+ * files unchanged is fine.
+ */
+function editedByLead(root: string, t: RunTask, by: string): boolean {
+  if (!/^(?:main|lead|coordinator|orchestrator)\b/i.test(by) || !t.collected) return false;
+  return ownedContent(root, t.files_owned) !== t.collected;
+}
+
 function taskCollect(p: Parsed, root: string, work: string, r: RunState): Result {
   const id = taskId(p);
   const t = r.tasks[id];
@@ -835,7 +846,9 @@ function taskCollect(p: Parsed, root: string, work: string, r: RunState): Result
     throw new CnError("CN_TASK_TRANSITION", `${id} is ${t.status}, not IN_PROGRESS; nothing to collect`, 8);
   const violations = scopeViolations(res.result.files_changed, t.files_owned);
   const status = res.result.status;
+  const collected = ownedContent(from ? registeredWorktree(root, from) : root, t.files_owned);
   updateRun(root, work, (x) => {
+    x.tasks[id]!.collected = collected;
     x.tasks[id]!.status = status;
     x.tasks[id]!.scopeViolations = violations;
     x.tasks[id]!.updatedAt = new Date().toISOString();
@@ -907,7 +920,16 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
       const since = t.dispatch?.at ?? "";
       const verdicts = r.verdicts.filter((v) => v.task === id && v.at >= since);
       // The author's verdicts never count; among the others the latest one decides.
-      const latest = verdicts.filter((v) => v.by !== t.owner).at(-1);
+      const others = verdicts.filter((v) => v.by !== t.owner);
+      const own = (v: Verdict) => v.result === "approve" && editedByLead(root, t, v.by);
+      const latest = others.filter((v) => !own(v)).at(-1);
+      const last = others.at(-1);
+      if (last && own(last))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${r.level}: ${id}'s files changed after the worker's result was collected, so the approval by ${last.by} isn't independent; get a review of the current files from someone else`,
+          8,
+        );
       if (!latest && verdicts.some((v) => v.result === "approve"))
         throw new CnError(
           "CN_TASK_REVIEW_REQUIRED",
@@ -1083,7 +1105,14 @@ export function verdict(p: Parsed): Result {
       event: `${kind} verdict`,
       outcome: `${result} · patch ${pid.slice(0, 12)}`,
     });
-    return ok("verdict", `Recorded ${kind} verdict ${result} for patch ${pid.slice(0, 12)}.`, { verdict: v });
+    const own =
+      taskArg && r.level >= 3 && result === "approve" && editedByLead(root, r.tasks[taskArg]!, v.by);
+    const note = own
+      ? ` It doesn't count for ${taskArg}: its files changed after the worker's result was collected. Get a review from someone else.`
+      : "";
+    return ok("verdict", `Recorded ${kind} verdict ${result} for patch ${pid.slice(0, 12)}.${note}`, {
+      verdict: v,
+    });
   }
   if (sub === "check") {
     const kind = str(p, "kind");

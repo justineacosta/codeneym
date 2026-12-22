@@ -67,7 +67,7 @@ always-loaded skill list.
 - **Evidence decides "verified".** A task becomes VERIFIED only through the CLI, which checks the
   session's evidence ledger for a passing check after the task's changes. At L3 and above it also
   needs an approving review by someone other than the task's author, of the task's files as they are
-  now.
+  now. A lead that changed a worker's files afterwards counts as an author, so it can't approve them.
 - **Serial by default.** Agents write code in parallel only when a throughput checkpoint shows the
   tasks are independent, their file lists don't overlap (the CLI refuses overlaps), and each runs in
   its own git worktree. Claude Code creates those worktrees from your default branch unless you set

@@ -48,6 +48,7 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 39 | 2026-12-22 | `orchestrate` for one small function | routing line, skill and level table | SEC-04 6/6 → 0/3 runs, $0.32 → $0.12; WS-05 2/2 | the longest digest is 7 characters below its cap |
 | 40 | 2026-12-22 | E-21 to E-23, the runner | own folder per batch, absolute paths, finished sessions recognised | tests; 11 screenshots saved in the next run | – |
 | 41 | 2026-12-22 | F-16 | plugin files only with the Read tool | WS-12 2/2 without a refusal | not repeated in WS-16 |
+| 42 | 2026-12-22 | F-15 | the lead's approval doesn't count for a task it edited | code tests | no live run yet; one more review after a late fix |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.

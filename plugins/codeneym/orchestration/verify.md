@@ -40,7 +40,8 @@ The integrated change, acceptance criteria, ledger flags, the level and track.
    refuses without a ledger pass (or waiver) for the current change, and at L3+ without an
    approving verdict from someone other than the task's owner. The latest such verdict decides: after
    `changes` or `reject`, fix it and get a new review. It covers the task's own files as reviewed:
-   merge a worker's branch first, and review again if those files changed. Don't argue with a refusal; supply the
+   merge a worker's branch first, and review again if those files changed. If you changed them yourself after
+   collecting the result, you are an author too: your approval doesn't count, so send them to a reviewer. Don't argue with a refusal; supply the
    missing evidence.
 6. Before `ship`: `cli verdict check --work <id> --base <ref>` must say current. Any code change
    since the verdict makes it stale; re-review the change.
@@ -58,4 +59,5 @@ An evidence table (criterion → command → outcome), verdicts with patch-ids, 
 
 - Check fails → `orchestration/recover.md` (re-dispatch with the failure, fresh agent).
 - Reviewer agent unavailable → the main thread reviews and records `--by main`, labelled "not
-  independent" in the report. The CLI accepts it only when `main` isn't the task's owner.
+  independent" in the report. The CLI accepts it only when `main` isn't the task's owner and
+  hasn't changed the task's files since collecting them. Otherwise the task stays IMPLEMENTED_NOT_VERIFIED: say so.

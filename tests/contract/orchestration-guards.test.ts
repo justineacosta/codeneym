@@ -375,3 +375,92 @@ describe("folder ownership", () => {
     assert.match(r.err, /^CN_TASK_OVERLAP/);
   });
 });
+
+describe("the lead can't approve a task it edited", () => {
+  const RESULT = (files = "src/a.ts") =>
+    `---\nschema: codeneym.result/1\ntask: T1\nstatus: IMPLEMENTED_NOT_VERIFIED\nagent: codeneym:implementer\nfiles_changed: [${files}]\n---\n\n## Summary\nx\n\n## Evidence\n- green\n`;
+  function started(files = "src/a.ts") {
+    const s = setup();
+    assert.equal(s.cli("task", "new", ...W, "--id", "T1", "--title", "t", "--files", files).code, 0);
+    assert.equal(s.cli("task", "dispatch", ...W, "--id", "T1").code, 0);
+    const collect = (...more: string[]) => {
+      const r = s.cli("task", "collect", ...W, "--id", "T1", ...more);
+      assert.equal(r.code, 0, r.err);
+    };
+    const verified = () => {
+      updateLedger(s.data, SID, s.dir, (l) => {
+        recordEdit(l, "src/a.ts", null);
+        recordVerify(l, { cmd: "t", runner: "t", outcome: "pass", exit: 0, agentType: null });
+      });
+      const at = ["--data-dir", s.data, "--session", SID];
+      return s.cli("task", "set-status", ...W, "--id", "T1", "--status", "VERIFIED", ...at);
+    };
+    return { ...s, collect, verified };
+  }
+  const worker = (s: ReturnType<typeof started>) => {
+    s.put("src/a.ts", "export const a = 2;\n");
+    s.put(".codeneym/run/w/task-T1-result.md", RESULT());
+    s.collect();
+  };
+
+  it("refuses its approval after an edit, also when a reviewer approved before", () => {
+    const s = started();
+    worker(s);
+    assert.equal(s.verdict("approve", "codeneym:reviewer", "--task", "T1").code, 0);
+    s.put("src/a.ts", "export const a = 3;\n");
+    const v = s.verdict("approve", "main", "--task", "T1");
+    assert.match(v.out, /doesn't count for T1/);
+    const r = s.verified();
+    assert.equal(r.code, 8);
+    assert.match(r.err, /CN_TASK_REVIEW_REQUIRED[\s\S]*changed after the worker's result was collected/);
+    // Someone else's review of the edited files settles it.
+    assert.doesNotMatch(s.verdict("approve", "codeneym:reviewer", "--task", "T1").out, /doesn't count/);
+    assert.equal(s.verified().code, 0);
+  });
+  it("sees a new file in a folder the task owns", () => {
+    const s = started("src/**");
+    worker(s);
+    s.put("src/extra.test.ts", "// by the lead\n");
+    s.verdict("approve", "main", "--task", "T1");
+    assert.equal(s.verified().code, 8);
+  });
+  it("still counts when the lead left the files alone, edited others, or undid its edit", () => {
+    const s = started();
+    worker(s);
+    s.put("src/other.ts", "export {};\n");
+    s.put("src/a.ts", "export const a = 3;\n");
+    s.put("src/a.ts", "export const a = 2;\n");
+    assert.doesNotMatch(s.verdict("approve", "main", "--task", "T1").out, /doesn't count/);
+    assert.equal(s.verified().code, 0);
+  });
+  it("bringing a worker's files over from its worktree isn't an edit; changing them is", () => {
+    const s = started();
+    const wt = join(s.dir, ".claude", "worktrees", "w1");
+    s.git("worktree", "add", "-q", wt);
+    mkdirSync(join(wt, ".codeneym/run/w"), { recursive: true });
+    writeFileSync(join(wt, ".codeneym/run/w/task-T1-result.md"), RESULT());
+    writeFileSync(join(wt, "src/a.ts"), "export const a = 2;\n");
+    s.collect("--from", wt);
+    s.put("src/a.ts", "export const a = 2;\n");
+    s.verdict("approve", "main", "--task", "T1");
+    assert.equal(s.verified().code, 0);
+  });
+  it("the lead's own rejection still counts after an edit", () => {
+    const s = started();
+    worker(s);
+    s.put("src/a.ts", "export const a = 3;\n");
+    s.verdict("approve", "codeneym:reviewer", "--task", "T1");
+    s.verdict("changes", "main", "--task", "T1");
+    assert.match(s.verified().err, /latest verdict is changes by main/);
+  });
+  it("a new attempt starts clean", () => {
+    const s = started();
+    worker(s);
+    s.put("src/a.ts", "export const a = 3;\n");
+    s.cli("task", "set-status", ...W, "--id", "T1", "--status", "FAILED", "--reason", "retry");
+    assert.equal(s.cli("task", "dispatch", ...W, "--id", "T1").code, 0);
+    s.collect();
+    s.verdict("approve", "main", "--task", "T1");
+    assert.equal(s.verified().code, 0);
+  });
+});

@@ -49,7 +49,11 @@
           "attempt": { "type": "integer", "minimum": 1, "maximum": 3 },
           "dispatch": { "type": ["object", "null"] },
           "verified": { "type": ["object", "null"] },
-          "scopeViolations": { "type": "array", "items": { "type": "string" } }
+          "scopeViolations": { "type": "array", "items": { "type": "string" } },
+          "collected": {
+            "type": ["string", "null"],
+            "description": "Fingerprint of the task's own files when the worker's result was collected."
+          }
         }
       }
     },

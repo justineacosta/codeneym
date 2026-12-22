@@ -7,7 +7,7 @@
 
 Round 1 found three plugin defects (F-12 to F-14) and three weak triggers or habits (F-03, F-04, F-11). All are
 fixed. Round 2 ran every other development scenario, fixed the routing of small changes and found one gap
-that the owner accepted (F-15). The figures are in [EVAL_RESULTS.md](EVAL_RESULTS.md).
+in approvals, closed since (F-15). The figures are in [EVAL_RESULTS.md](EVAL_RESULTS.md).
 
 | Set | Found | Run in rounds 1 and 2 |
 |---|---|---|

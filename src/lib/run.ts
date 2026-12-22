@@ -26,6 +26,8 @@ export interface RunTask {
   dispatch: { gen: number | null; session: string | null; at: string } | null;
   verified: { gen: number; session: string; state: "verified" | "waived"; at: string } | null;
   scopeViolations: string[];
+  /** Fingerprint of the task's own files when the worker's result was collected (`ownedContent`). */
+  collected?: string | null;
   updatedAt: string;
 }
 

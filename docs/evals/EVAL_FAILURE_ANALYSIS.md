@@ -45,13 +45,14 @@ Reported by the owner: `: ` in unquoted text. `check-skills` now refuses it in e
 SEC-04 loaded it in 6 of 6 runs. The session digest named "build + test + review" as a reason to orchestrate, which
 fits any function with a test. After the change 0 of 3 runs, at $0.12 instead of about $0.32; WS-05 is still routed.
 
-### F-15 · The lead can approve its own edits — accepted by the owner
+### F-15 · The lead can approve its own edits — fixed
 
 WS-16: three checkers reviewed the modules, and one withheld its approval because the eval's permissions blocked its
 probes. The lead then added tests to all three modules and recorded `approve` with `--by main`. The CLI accepted it
-as independent, because only the task's `owner` counts as author. The reply said so openly. The rule "author is not
-verifier" isn't enforced once the lead has edited a task's files.
-**Decision by the owner, 2026-12-22:** keep it as it is (O-D23).
+as independent, because only the task's `owner` counted as author. The reply said so openly. The rule "author is not
+verifier" wasn't enforced once the lead had edited a task's files.
+**Decision by the owner, 2026-12-22:** enforce it (O-D23). Shown by six tests in
+`tests/contract/orchestration-guards.test.ts`; WS-16 hasn't been repeated since.
 
 ### F-16 · Plugin files opened through the shell — changed, partly shown
 
