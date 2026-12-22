@@ -35,7 +35,7 @@ any), and what the user asked for.
 | L3 | Multi-agent | 3+ plan tasks with real independence that are each big enough to be worth an agent (several files, or behaviour that needs its own design), or the user asked for agents, arena, interrogation or parallel review; full track with delegation | task contracts, dependency graph, ownership check, delegation (serial by default), integration, independent verification |
 | L2 | Coordinated workflow | several skills in sequence (define → plan → build → verify → review) in one session | playbook steps as todos; existing skills; at most reviewer/verifier agents |
 | L1 | Single specialist | exactly one skill or agent fits (debug a failure, review a diff, research a question) | route to it; no run file |
-| L0 | Direct | a question, an explanation, a tiny edit | answer or do it; normal evidence rules still apply to edits |
+| L0 | Direct | a question, an explanation, a tiny edit, one small function with its test | answer or do it; normal evidence rules still apply to edits |
 
 2. Pick the **lowest level that does the job**. More agents is not more quality.
 3. Announce: `ROUTE: L<n> · playbook <name> · track <track> (<two or three reasons>)`.

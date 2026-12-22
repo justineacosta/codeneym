@@ -42,6 +42,29 @@ export function modelOf(seen: (string | undefined)[]): { model: string | null; m
   return { model: names[0] ?? null };
 }
 
+/** Make a new folder for a batch. Two that start in the same second must not share one. */
+export function claimFolder(base: string, name: string): string {
+  mkdirSync(base, { recursive: true });
+  for (let i = 1; ; i++) {
+    const dir = join(base, i === 1 ? name : `${name}-${i}`);
+    try {
+      mkdirSync(dir);
+      return dir;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    }
+  }
+}
+
+/** Did the session itself end? Its last event is the result, whatever its children still do. */
+const ended = (out: string): boolean => {
+  try {
+    return (JSON.parse(out.trimEnd().split("\n").at(-1)!) as { type?: string }).type === "result";
+  } catch {
+    return false;
+  }
+};
+
 const GIT = [
   "status",
   "diff",
@@ -119,7 +142,8 @@ function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions) 
     let err = "";
     let timedOut = false;
     const timer = setTimeout(() => {
-      timedOut = true;
+      // A program the session started can outlive it and keep the output open.
+      timedOut = !ended(out);
       if (process.platform === "win32" && c.pid)
         try {
           execFileSync("taskkill", ["/PID", String(c.pid), "/T", "/F"], { stdio: "ignore" });
@@ -127,6 +151,7 @@ function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions) 
           c.kill();
         }
       else c.kill("SIGKILL");
+      setTimeout(finish, 3000);
     }, s.timeoutS * 1000);
     c.stdout.setEncoding("utf8").on("data", (d: string) => {
       out += d;
@@ -137,10 +162,11 @@ function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions) 
     c.on("error", (e) => {
       err += e.message;
     });
-    c.on("close", () => {
+    const finish = () => {
       clearTimeout(timer);
       done({ out, err, timedOut });
-    });
+    };
+    c.on("close", finish);
     c.stdin.on("error", () => {});
     c.stdin.end(s.prompt);
   });

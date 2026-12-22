@@ -2,10 +2,10 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import { runCases } from "../../scripts/eval/acceptance.ts";
 import { findBrowser, firstWorking } from "../../scripts/eval/browser.ts";
 import { grade, visualClaim } from "../../scripts/eval/graders.ts";
@@ -101,7 +101,10 @@ describe("browser checks", () => {
   it("sees script errors and saves a screenshot; other sites are out of reach", {
     skip: !findBrowser() && "no browser",
   }, () => {
-    const shots = join(mkdtempSync(join(tmpdir(), "cn-shots-")), "s");
+    // Relative, as the runner gives it: the browser runs in another folder.
+    const base = mkdtempSync(".cn-shots-");
+    after(() => rmSync(base, { recursive: true, force: true }));
+    const shots = join(base, "s");
     const r = runCases(
       "ui",
       project({ "index.html": "<p>Hi</p><script>throw new Error('oops')</script>" }),

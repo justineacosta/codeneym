@@ -43,7 +43,8 @@ Use when:
 
 Don't use when:
 - One skill fits (debug a failure, review a diff, research a question): that skill wins.
-- A question or tiny edit (L0): just do it.
+- A question or tiny edit (L0), or one small change with its test, also when it should be "ready"
+  afterwards: just do it, test first, and verify.
 - The user only wants status (`/codeneym:status`).
 
 ## Inputs and preconditions

@@ -1,4 +1,5 @@
 // Stand-in for `claude -p` in runner tests. The mode comes from CODENEYM_FAKE_MODE.
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const prompt = readFileSync(0, "utf8");
@@ -62,4 +63,9 @@ else if (mode === "limit") {
     duration_ms: 10,
     modelUsage: { "fake-1": { inputTokens: 5, outputTokens: 7 } },
   });
+  // A finished session whose tests left a program running, which keeps the output open.
+  if (mode === "linger")
+    spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], {
+      stdio: ["ignore", "inherit", "inherit"],
+    });
 }

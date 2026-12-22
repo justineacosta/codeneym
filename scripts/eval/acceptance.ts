@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export type Cases = Record<string, string>;
@@ -22,7 +22,7 @@ interface Job {
   marker: string;
   cases: Cases;
   browser?: string;
-  shots?: string;
+  shots?: string | undefined;
 }
 
 const HERE = fileURLToPath(import.meta.url);
@@ -38,7 +38,9 @@ export function runCases(
   const dir = join(base, "work");
   try {
     cpSync(workspace, dir, { recursive: true, filter: (p) => !/[\\/](?:\.git|node_modules)$/.test(p) });
-    if (o.shots) mkdirSync(o.shots, { recursive: true });
+    // The cases run in another folder, where a relative path would lead nowhere.
+    const shots = o.shots && resolve(o.shots);
+    if (shots) mkdirSync(shots, { recursive: true });
     const marker = `result-${randomUUID()}`;
     // The code under test may read its own files and nothing else: no writes, no child processes.
     const limits =
@@ -54,7 +56,7 @@ export function runCases(
       process.execPath,
       [...limits, "--disable-warning=ExperimentalWarning", HERE, kind, dir],
       {
-        input: JSON.stringify({ marker, cases, ...o } satisfies Job),
+        input: JSON.stringify({ marker, cases, ...o, shots } satisfies Job),
         encoding: "utf8",
         cwd: dir,
         timeout: kind === "ui" ? 60_000 : 20_000,

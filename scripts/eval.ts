@@ -33,7 +33,7 @@ import {
   runStatus,
   writeResults,
 } from "./eval/results.ts";
-import { ARMS, type Arm, claudeArgs, runScenarios } from "./eval/runner.ts";
+import { ARMS, type Arm, claimFolder, claudeArgs, runScenarios } from "./eval/runner.ts";
 import { play, type Scenario } from "./eval/scenario.ts";
 import { selftest } from "./eval/selftest.ts";
 import { parseTrace } from "./eval/trace.ts";
@@ -155,7 +155,7 @@ async function runCommand(): Promise<number> {
   if (drift.length)
     throw new Error(`the dataset differs from its lock (${drift.join(", ")}); run \`lock\` first`);
   const id = `${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}-workspace${heldout ? "-heldout" : ""}`;
-  const outDir = join(process.env.CODENEYM_EVAL_OUT ?? "evals/results", id);
+  const outDir = claimFolder(process.env.CODENEYM_EVAL_OUT ?? "evals/results", id);
   if (heldout && !exec) {
     const log = "evals/dataset/heldout-log.md";
     writeFileSync(

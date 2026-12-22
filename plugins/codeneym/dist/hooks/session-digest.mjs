@@ -927,7 +927,7 @@ function buildDigest(ctx, ledgerSummary) {
     if (run) lines.push(activeRunLine(run));
   }
   lines.push(
-    "- Routing: a request with several steps or deliverables (build + test + review, a refactor across many files, a plan with parts) starts by invoking the orchestrate skill, whose first line is `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`. Single-purpose asks and questions skip it."
+    "- Routing: a request with several deliverables or phases (a multi-part feature, a refactor across many files, a plan with parts) starts by invoking the orchestrate skill, whose first line is `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`. Single-purpose asks, questions and one small change with its test skip it."
   );
   lines.push(
     "- Tracks: quick (small, low-risk), standard (feature-sized), full (risky or cross-cutting). Lifecycle skills are available as /codeneym:<skill>; /codeneym:help lists them."

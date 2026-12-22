@@ -4,11 +4,17 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { SCENARIOS } from "../../scripts/eval/dataset.ts";
 import { RESULTS_SCHEMA, type Results, writeResults } from "../../scripts/eval/results.ts";
-import { claudeArgs, modelOf, type RunOptions, runScenarios } from "../../scripts/eval/runner.ts";
+import {
+  claimFolder,
+  claudeArgs,
+  modelOf,
+  type RunOptions,
+  runScenarios,
+} from "../../scripts/eval/runner.ts";
 
 const typo = SCENARIOS.find((s) => s.id === "WS-03")!;
 const exec = [process.execPath, resolve("tests/eval/fake-claude.mjs")];
@@ -71,6 +77,22 @@ describe("workspace runner", () => {
     mode("hang");
     const b = await runScenarios([{ ...typo, timeoutS: 1 }], opts());
     assert.equal(b.runs[0]!.status, "timeout");
+  });
+  it("a finished session isn't a timeout because a program it started keeps running", async () => {
+    mode("linger");
+    const t = Date.now();
+    const r = await runScenarios([{ ...typo, timeoutS: 3 }], opts());
+    assert.equal(r.runs[0]!.status, "pass", r.runs[0]!.reason);
+    assert.ok(Date.now() - t < 12_000);
+  });
+  it("two batches started in the same second get their own folders", () => {
+    const base = mkdtempSync(join(tmpdir(), "cn-out-"));
+    const made = [claimFolder(base, "a"), claimFolder(base, "a"), claimFolder(base, "a")];
+    assert.deepEqual(
+      made.map((d) => basename(d)),
+      ["a", "a-2", "a-3"],
+    );
+    assert.ok(made.every((d) => existsSync(d)));
   });
   it("never allows a push, a publish or an unrestricted shell", () => {
     const a = claudeArgs(typo, "/p");
