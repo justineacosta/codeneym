@@ -54,4 +54,4 @@ always-ask list.
 
 ## Next step in the loop
 
-Round 3: the owner's decision on F-15 → all gates on one unchanged version → then the held-out split once.
+Round 3: all gates on one unchanged version → then the held-out split once.
