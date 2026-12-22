@@ -55,6 +55,11 @@ verifier" wasn't enforced once the lead had edited a task's files.
 `tests/contract/orchestration-guards.test.ts`. In round 3's WS-16 the lead edited two modules and had them
 reviewed by other agents.
 
+### F-17 · `document` doesn't always start — open, cause unknown
+
+Round 4: fires-1 0/2 and fires-3 1/2, after 4/4 in round 2. Both ask for a change to documentation that doesn't exist
+in the empty eval folder. Keep the traces (`--keep-temp`) and read them before changing any wording.
+
 ### F-16 · Plugin files opened through the shell — changed, partly shown
 
 `cd` and `cat` on them are refused, which costs calls. Round 1 fixed it for the first two files; WS-16 did it for the

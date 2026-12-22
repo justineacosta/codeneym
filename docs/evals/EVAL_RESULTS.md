@@ -77,6 +77,19 @@ version, `4d4dbc2`. Routing failed there, so the rest of the budget went into th
 - **WS-16** showed the rule from F-15 at work: the lead fixed a defect a checker had found, and other agents
   reviewed the changed files.
 
+## Round 4
+
+2026-12-22, same model and Claude Code version, `8112e83`, $12.07. Its plugin is the same as `da8ae8d`.
+
+| What | Result |
+|---|---|
+| all 39 trigger cases × 2 | 67/72; six more were stopped by the usage limit and don't count |
+| all 26 quiet cases × 2, two of them for `orchestrate` | 52/52 |
+
+The misses: `document` fires-1 0/2 and fires-3 1/2, `build` fires-2 1/2, `test-first` fires-2 0/1. The same `document`
+cases passed 4/4 in round 2, so it isn't clear whether something changed or this is chance. Traces weren't kept for
+these runs, so the cause is **not known** (F-17).
+
 ## Gates
 
 A gate needs enough graded runs on one version. Pass marks: `evals/thresholds.json`.
@@ -89,11 +102,12 @@ A gate needs enough graded runs on one version. Pass marks: `evals/thresholds.js
 | Over-orchestration ≤ 10% | 12/12, `4d4dbc2` | met |
 | Parallel 100% | 6/6, `4d4dbc2` | met |
 | UI ≥ 80% | 21/21, `4d4dbc2` | met |
-| Routing ≥ 80% | 9/15 at `4d4dbc2`, then 12/12 at `da8ae8d` | met on the newer version |
-| Skill selection ≥ 80% | not run on these versions; 34/34 at `e62d52b`, 60 needed | undecided |
-| Skills quiet ≥ 90% | not run on these versions; 16/16 at `e62d52b`, 30 needed | undecided |
+| Routing ≥ 80% | 12/12, `da8ae8d` | met |
+| Skill selection ≥ 80% | 67/72, `8112e83` | met |
+| Skills quiet ≥ 90% | 48/48, `8112e83` | met |
 
-Between the two versions only the route instructions of `orchestrate` changed.
+All nine are met, on two versions of the plugin: between `4d4dbc2` and `da8ae8d` only the route instructions in the
+`orchestrate` skill and its routing module changed. The held-out split hasn't been run.
 
 ## Recording a run
 

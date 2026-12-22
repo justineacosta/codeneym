@@ -51,10 +51,11 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 42 | 2026-12-22 | F-15 | the lead's approval doesn't count for a task it edited | code tests; seen at work in WS-16 | one more review after a late fix |
 | 43 | 2026-12-22 | routing gate missed, 9/15 | the skill says why the route must be written; also in the final reply | 12/12; without a shell only at the end | F-07 stays open for sessions without a shell |
 | 44 | 2026-12-22 | E-24 | the plugin-eval runner claims its folder too | code test | – |
+| 45 | 2026-12-22 | trigger and quiet gates not measured on the current version | 130 runs, no change to the plugin | 67/72 and 48/48, both met | F-17 is new |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
 
 ## Next step in the loop
 
-Round 4: trigger and quiet cases on the current version, about $10 → if both gates are met, the held-out split once.
+The held-out split, once, on the current version. F-17 can wait: a change to the plugin would reopen the gates.
