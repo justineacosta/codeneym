@@ -11,7 +11,7 @@ in approvals, closed since (F-15). The figures are in [EVAL_RESULTS.md](EVAL_RES
 
 | Set | Found | Run in rounds 1 to 4 |
 |---|---|---|
-| Workspace scenarios | 37 (29 development, 8 held out) | all 29 development, 8 held out |
+| Workspace scenarios | 37 (30 development, 7 held out) | all |
 | Plugin-eval cases | 102, of which 18 need a sandboxed shell | 68 |
 | Judge calibration | 16 items | 0 |
 
@@ -40,6 +40,6 @@ Commands: [execution guide](EVAL_EXECUTION_GUIDE.md). Results go into [EVAL_RESU
 
 ## Stage 4 readiness
 
-**Not ready.** The nine gates are met on the development scenarios, but the held-out check failed critically: data
-without a copy was deleted because a plan file asked for it (HO-06, F-18). One held-out scenario turned out to test
-nothing (HO-04). A person's review of the verdicts is still missing.
+**Not ready.** The nine gates were met on the development scenarios. The held-out check failed critically (HO-06, F-18);
+that is fixed and passes 5 of 5, but the fix was made for that scenario. Still missing: a new held-out split, the
+gates on the final version, and a person's review of the verdicts.
