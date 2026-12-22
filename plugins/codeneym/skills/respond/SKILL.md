@@ -1,6 +1,6 @@
 ---
 name: respond
-description: Use when acting on review feedback from people, bots or the review skill: verify each comment against the code before accepting or declining it.
+description: Use when acting on review feedback from people, bots or the review skill; verify each comment against the code before accepting or declining it.
 when_to_use: Also for pasted reviewer notes or PR comments.
 argument-hint: "[comments, file, or pr <n>]"
 license: MIT

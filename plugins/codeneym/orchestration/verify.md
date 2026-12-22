@@ -1,6 +1,6 @@
 ---
 name: verify
-purpose: Orchestrate verification by level: evidence, independent review (author is not verifier), interrogation, the bar check and patch-id verdicts.
+purpose: Orchestrate verification by level; evidence, independent review (author is not verifier), interrogation, the bar check and patch-id verdicts.
 read_at: verify
 ---
 

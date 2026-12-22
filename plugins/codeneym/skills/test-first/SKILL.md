@@ -1,6 +1,6 @@
 ---
 name: test-first
-description: Use when changing behaviour or fixing a bug where tests exist or are cheap to add: prove the change with a test that fails first, then passes.
+description: Use when changing behaviour or fixing a bug where tests exist or are cheap to add; prove the change with a test that fails first, then passes.
 when_to_use: Also for TDD and regression tests.
 argument-hint: "[behaviour to change]"
 license: MIT

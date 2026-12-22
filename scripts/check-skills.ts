@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { AGENTS, COMMAND_ONLY, DISCIPLINE, METHODOLOGY, READS_UNTRUSTED } from "./lib/catalog.ts";
-import { estimateTokens, parseFrontmatter } from "./lib/frontmatter.ts";
+import { estimateTokens, parseFrontmatter, yamlProblems } from "./lib/frontmatter.ts";
 
 const ROOT = "plugins/codeneym";
 const SKILLS = join(ROOT, "skills");
@@ -55,6 +55,13 @@ function headings(body: string): string[] {
   }
   return out;
 }
+
+// Every shipped Markdown file and eval case, not only skills: other tools read them as strict YAML.
+for (const root of ["plugins", "evals/cases"])
+  for (const f of readdirSync(root, { recursive: true, encoding: "utf8" }))
+    if (f.endsWith(".md"))
+      for (const e of yamlProblems(readFileSync(join(root, f), "utf8")))
+        err(`${join(root, f).replaceAll("\\", "/")}: ${e}`);
 
 for (const d of dirs) {
   const file = join(SKILLS, d, "SKILL.md");

@@ -1,6 +1,6 @@
 ---
 name: help
-description: Quick reference card for codeneym: tracks, commands, evidence gate levels, where files go, and how to configure or turn things off.
+description: Quick reference card for codeneym; tracks, commands, evidence gate levels, where files go, and how to configure or turn things off.
 disable-model-invocation: true
 allowed-tools: Read
 license: MIT

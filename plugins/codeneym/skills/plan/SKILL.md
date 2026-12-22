@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Use when a change needs more than one step: to choose an approach and break agreed requirements into small, verifiable tasks before coding.
+description: Use when a change needs more than one step; to choose an approach and break agreed requirements into small, verifiable tasks before coding.
 when_to_use: Also when asked for a design or task list.
 argument-hint: "[spec path or feature] [--track=full]"
 license: MIT

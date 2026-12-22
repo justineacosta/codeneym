@@ -1,6 +1,6 @@
 ---
 name: integrate
-purpose: Bring delegated results together safely: collect, check ownership, merge worktree branches, resolve conflicts and contradictions.
+purpose: Bring delegated results together safely; collect, check ownership, merge worktree branches, resolve conflicts and contradictions.
 read_at: integrate
 ---
 

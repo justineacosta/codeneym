@@ -1,6 +1,6 @@
 ---
 name: status
-description: Show codeneym's current work state for this project: active work items, phase, task progress, evidence (verified or not), waivers and the enforcement level.
+description: Show codeneym's current work state for this project; active work items, phase, task progress, evidence (verified or not), waivers and the enforcement level.
 disable-model-invocation: true
 allowed-tools: Read Grep Glob Bash(node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" status *) Bash(node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" run show*)
 license: MIT

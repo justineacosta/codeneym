@@ -12,16 +12,16 @@ when you type them.
 |---|---|---|
 | `/codeneym:orient` `[task or area]` | orient | Use when starting work in an unfamiliar part of a codebase or when a request doesn't say where the change belongs. |
 | `/codeneym:define` `[what to define] [--track=full]` | define | Use when a request adds or changes behaviour and the expected result, scope or acceptance criteria aren't yet clear or agreed. |
-| `/codeneym:research` `[question] [versions/platforms]` | research | Use when a decision depends on facts outside the repo: library choice, API behaviour, versions, migrations. |
-| `/codeneym:plan` `[spec path or feature] [--track=full]` | plan | Use when a change needs more than one step: to choose an approach and break agreed requirements into small, verifiable tasks before coding. |
+| `/codeneym:research` `[question] [versions/platforms]` | research | Use when a decision depends on facts outside the repo, library choice, API behaviour, versions, migrations. |
+| `/codeneym:plan` `[spec path or feature] [--track=full]` | plan | Use when a change needs more than one step; to choose an approach and break agreed requirements into small, verifiable tasks before coding. |
 | `/codeneym:build` `[request or plan path] [--task <n>] [--delegate]` | build | Use before writing code for a feature, fix or planned task, also in a new or empty project; small verified slices, scope under control. |
-| `/codeneym:test-first` `[behaviour to change]` | build | Use when changing behaviour or fixing a bug where tests exist or are cheap to add: prove the change with a test that fails first, then passes. |
+| `/codeneym:test-first` `[behaviour to change]` | build | Use when changing behaviour or fixing a bug where tests exist or are cheap to add; prove the change with a test that fails first, then passes. |
 | `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky; reproduce it and find the root cause before changing code. |
 | `/codeneym:verify` `[what to verify: blank for the current change]` | verify | Use before saying work is done, fixed or passing; before commits, PRs or releases; and when codeneym reports unverified changes. |
 | `/codeneym:review` `[diff \| branch <name> \| pr <n> \| <path>] [--base <ref>]` | review | Use for an independent, evidence-based review of a change, branch, pull request or path, and after verify in the standard and full tracks. |
-| `/codeneym:respond` `[comments, file, or pr <n>]` | review | Use when acting on review feedback from people, bots or the review skill: verify each comment against the code before accepting or declining it. |
+| `/codeneym:respond` `[comments, file, or pr <n>]` | review | Use when acting on review feedback from people, bots or the review skill; verify each comment against the code before accepting or declining it. |
 | `/codeneym:audit` `[scope: diff \| path \| area]` | audit | Use when a change touches auth, payments, personal data, crypto, trust boundaries, dependencies or secrets, or an audit is asked for. |
-| `/codeneym:document` `[what changed or decision]` | document | Use when behaviour, configuration or a public interface changed, or a consequential decision was made: update docs and record decisions as ADRs. |
+| `/codeneym:document` `[what changed or decision]` | document | Use when behaviour, configuration or a public interface changed, or a consequential decision was made; update docs and record decisions as ADRs. |
 | `/codeneym:orchestrate` `[request \| continue]` | any | Use when a request needs several coordinated steps or agents (multi-part features, plans with independent tasks, phased work) or continues an active codeneym run. |
 
 ## Commands (only when you type them)
@@ -29,9 +29,9 @@ when you type them.
 | Command | Phase | What it does |
 |---|---|---|
 | `/codeneym:release` `[pr \| merge \| keep \| tag <version>]` | release | Bring finished work to an integration point safely (pull request, local merge, keep the branch, or tag a release), after checking evidence and the review verdict. |
-| `/codeneym:status` | any | Show codeneym's current work state for this project: active work items, phase, task progress, evidence (verified or not), waivers and the enforcement level. |
+| `/codeneym:status` | any | Show codeneym's current work state for this project; active work items, phase, task progress, evidence (verified or not), waivers and the enforcement level. |
 | `/codeneym:doctor` | any | Diagnose codeneym installation and policy problems (Node, plugin data folder, hook activity, project config, optional GitHub CLI) and explain fixes. |
-| `/codeneym:help` | any | Quick reference card for codeneym: tracks, commands, evidence gate levels, where files go, and how to configure or turn things off. |
+| `/codeneym:help` | any | Quick reference card for codeneym; tracks, commands, evidence gate levels, where files go, and how to configure or turn things off. |
 | `/codeneym:setup` `[--enforcement off\|advise\|enforce]` | any | Create or update this project's codeneym configuration (.codeneym/config.json and .codeneym/.gitignore) for the team, after showing the proposal and getting approval. |
 | `/codeneym:arena` `<problem> [--n 2\|3]` | build | Compare 2–3 independent attempts at one well-framed problem against a rubric the candidates never see, pick a base and graft improvements. Opt-in; costs about 3–4×. |
 | `/codeneym:interrogate` `[base ref or scope] [--n 2\|3]` | review | Adversarial review where only run-proven findings survive - 2–3 interrogators try to break a change by running code; the lead reruns each finding. |

@@ -1,6 +1,6 @@
 ---
 name: research
-description: Use when a decision depends on facts outside the repo: library choice, API behaviour, versions, migrations.
+description: Use when a decision depends on facts outside the repo, library choice, API behaviour, versions, migrations.
 when_to_use: Also for "which library?" and version questions.
 argument-hint: "[question] [versions/platforms]"
 license: MIT
