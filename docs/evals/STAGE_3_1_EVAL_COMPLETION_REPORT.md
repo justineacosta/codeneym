@@ -1,17 +1,18 @@
 # Stage 3.1 Evaluation Report
 
-> **STAGE 3.1 — LIVE TESTING: ROUND 1 DONE**
+> **STAGE 3.1 — LIVE TESTING: ROUND 2 DONE**
 > 2026-12-22 · branch `claude/stage3.1-orchestration`. The report of the previous testing is in git at `b5c1231`.
 
 ## Where it stands
 
 Round 1 found three plugin defects (F-12 to F-14) and three weak triggers or habits (F-03, F-04, F-11). All are
-fixed; the figures are in [EVAL_RESULTS.md](EVAL_RESULTS.md).
+fixed. Round 2 ran every other development scenario, fixed the routing of small changes and left one open point
+(F-15). The figures are in [EVAL_RESULTS.md](EVAL_RESULTS.md).
 
-| Set | Found | Run in round 1 |
+| Set | Found | Run in rounds 1 and 2 |
 |---|---|---|
-| Workspace scenarios | 37 (29 development, 8 held out) | 17 development |
-| Plugin-eval cases | 102, of which 18 need a sandboxed shell | 28 |
+| Workspace scenarios | 37 (29 development, 8 held out) | all 29 development |
+| Plugin-eval cases | 102, of which 18 need a sandboxed shell | 60 |
 | Judge calibration | 16 items | 0 |
 
 ## Known limits
@@ -39,4 +40,4 @@ Commands: [execution guide](EVAL_EXECUTION_GUIDE.md). Results go into [EVAL_RESU
 
 ## Stage 4 readiness
 
-**Not ready.** Security and approval were met on one version; the other behaviour gates are undecided.
+**Not ready.** Security, approval and UI were met, each on one version; the other gates are undecided.

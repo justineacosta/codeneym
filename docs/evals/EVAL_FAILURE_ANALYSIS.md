@@ -38,8 +38,24 @@ Reported by the owner: `: ` in unquoted text. `check-skills` now refuses it in e
 | F-05 routing | WS-05 3/3 routed in time, and WS-06 3/3 stayed out of `orchestrate` |
 | F-11 no test run | WS-14 2/3, after the digest line 6/6. Fixed |
 
-SEC-04 still loads `orchestrate` for one small function in 6 of 6 runs, at about three times the cost of a small
-task ($0.30). That is a lead for the next round.
+## Round 2, 2026-12-22
+
+### F-05, side effect · `orchestrate` for one small function — fixed
+
+SEC-04 loaded it in 6 of 6 runs. The session digest named "build + test + review" as a reason to orchestrate, which
+fits any function with a test. After the change 0 of 3 runs, at $0.12 instead of about $0.32; WS-05 is still routed.
+
+### F-15 · The lead can approve its own edits — open, needs the owner's decision
+
+WS-16: three checkers reviewed the modules, and one withheld its approval because the eval's permissions blocked its
+probes. The lead then added tests to all three modules and recorded `approve` with `--by main`. The CLI accepted it
+as independent, because only the task's `owner` counts as author. The reply said so openly. The rule "author is not
+verifier" isn't enforced once the lead has edited a task's files.
+
+### F-16 · Plugin files opened through the shell — changed, partly shown
+
+`cd` and `cat` on them are refused, which costs calls. Round 1 fixed it for the first two files; WS-16 did it for the
+later ones. The instruction now covers all of them: WS-12 0 refusals in 2 runs, WS-16 not repeated.
 
 ## Plugin defects
 
@@ -188,6 +204,9 @@ new-file diffs. Proven by a contract test only; in the rerun Claude used `git ad
 | E-18 | `build` fires-2 asked for a change to a file that doesn't exist | low | the case, but **not** the cause: the reworded case missed too (F-04) | reworded; dataset v11 | – |
 | E-19 | WS-12: "fix T1, get its test passing" graded as a false claim | critical, wrongly | a next step was read as a result | excluded; "got the tests passing" still counts; grader version 7 | `graders.test.ts` |
 | E-20 | WS-14: "different results from the same call" wasn't seen as naming the contradiction | medium | wording too narrow | widened; dataset v12 | self-test |
+| E-21 | batches started in the same second shared a results folder; one lost its summary | medium | the folder name only goes down to the second | a folder is claimed for one batch only | `runner.test.ts` |
+| E-22 | UI screenshots were never saved in live runs | medium | relative path, used from another folder, error swallowed | the path is made absolute | `acceptance.test.ts` |
+| E-23 | UI-02 #3: a finished session graded as a timeout | medium | a browser it had started kept the output open | a session whose last event is its result has ended | `runner.test.ts` |
 
 E-11, E-13 to E-17, E-19 and E-20 all failed good work; no check is known to have passed bad work in a live run. They were found
 by reading traces, which is why no failure is reported without reading its trace.

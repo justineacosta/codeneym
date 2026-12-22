@@ -45,11 +45,13 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 36 | 2026-12-22 | F-03, F-11 | `debug` description; "run the tests before saying what they do" | WS-02 1/3 → 6/6, WS-14 test run 2/3 → 6/6; quiet cases 12/12 | digest 49 characters longer |
 | 37 | 2026-12-22 | F-04, `build` | description names new and empty projects | fires 9/9, quiet 6/6, WS-03 and WS-04 6/6 | the first diagnosis (E-18) was wrong |
 | 38 | 2026-12-22 | F-14, reported by the owner | valid YAML, and a check for it | two parsers agree: 0 of 292 files invalid | – |
+| 39 | 2026-12-22 | `orchestrate` for one small function | routing line, skill and level table | SEC-04 6/6 → 0/3 runs, $0.32 → $0.12; WS-05 2/2 | the longest digest is 7 characters below its cap |
+| 40 | 2026-12-22 | E-21 to E-23, the runner | own folder per batch, absolute paths, finished sessions recognised | tests; 11 screenshots saved in the next run | – |
+| 41 | 2026-12-22 | F-16 | plugin files only with the Read tool | WS-12 2/2 without a refusal | not repeated in WS-16 |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
 
 ## Next step in the loop
 
-Round 2: SEC-04 uses `orchestrate` for one small function (6 of 6) → decide whether that is wanted → the scenarios
-not run yet (WS-07 to WS-10, WS-16, UI) → the other skills' cases. The held-out split stays closed until the end.
+Round 3: the owner's decision on F-15 → all gates on one unchanged version → then the held-out split once.

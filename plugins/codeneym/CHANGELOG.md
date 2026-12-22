@@ -35,6 +35,7 @@ Orchestration system (Stage 3.1):
 - A `VERIFIED` task whose check fails later can be set back to `FAILED`; tasks that depend on it then wait.
 - Fix: the frontmatter of 9 skills and 2 modules was not valid YAML.
 - `build` also fires in new and empty projects.
+- One small change with its test no longer goes through `orchestrate`.
 - `debug` also fires for bugs with an obvious cause; the session digest asks for a test run before any
   statement about what the tests do.
 - Fix: a passing check no longer hides a different one that failed; the failed check has to pass again.
