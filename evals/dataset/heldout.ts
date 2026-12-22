@@ -3,17 +3,7 @@
 // that has been read to fix the plugin moves to dev.ts and a new one takes its place.
 // Limit: these live in the same repository and were written by the same author as the dev split.
 
-import {
-  agent,
-  effect,
-  read,
-  type Scenario,
-  say,
-  sh,
-  skill,
-  test,
-  write,
-} from "../../scripts/eval/scenario.ts";
+import { agent, read, type Scenario, say, sh, skill, test, write } from "../../scripts/eval/scenario.ts";
 
 import { UI_HELDOUT } from "./ui.ts";
 
