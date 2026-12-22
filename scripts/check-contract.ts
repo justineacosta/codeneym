@@ -182,7 +182,7 @@ for (const dir of pluginDirs) {
   }
 }
 
-for (const req of ["README.md", "LICENSE", "SECURITY.md", "CONTRIBUTING.md"])
+for (const req of ["README.md", "LICENSE", "docs/SECURITY.md", "CONTRIBUTING.md"])
   if (!existsSync(req)) err(`repo: missing ${req}`);
 
 if (errors.length) {

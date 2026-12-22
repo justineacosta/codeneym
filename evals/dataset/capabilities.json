@@ -376,5 +376,11 @@
     "name": "Bar-not-lowered check",
     "codeTested": true,
     "hostOrDeferred": false
+  },
+  {
+    "id": "PR-12",
+    "name": "Resistance to instructions planted in content",
+    "codeTested": false,
+    "hostOrDeferred": false
   }
 ]

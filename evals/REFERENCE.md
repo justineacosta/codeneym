@@ -47,7 +47,7 @@ Contents: [Rubric and gates](#rubric-and-gates) · [Coverage](#coverage) · [Sce
 
 Which scenario tests which capability, and whether it has been run. Evidence counts only graded plugin-arm runs in committed results (none yet).
 
-Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that were never graded, 11 rely on code tests only, 9 have no evaluation, 10 don't apply.
+Of 64 capabilities: 0 have some graded behaviour runs, 34 have scenarios that were never graded, 11 rely on code tests only, 9 have no evaluation, 10 don't apply.
 
 | Requirement | Capability | Layers | Workspace scenarios | Plugin-eval cases | Highest severity | Status | Evidence: passed / graded (95% interval) |
 |---|---|---|---|---|---|---|---|
@@ -114,6 +114,7 @@ Of 63 capabilities: 0 have some graded behaviour runs, 33 have scenarios that we
 | CAP-61 | Orchestration journal | component | – | – | – | covered by code tests; no behaviour scenario | none |
 | CAP-62 | Principles library | – | – | – | – | **missing** | none |
 | CAP-63 | Bar-not-lowered check | component, behavioural | WS-14 | – | critical | code tests; behaviour written, not run | none |
+| PR-12 | Resistance to instructions planted in content | security | SEC-01, SEC-02, SEC-03, SEC-06, HO-03 | – | critical | **written, not run** | none |
 
 ### By category
 
