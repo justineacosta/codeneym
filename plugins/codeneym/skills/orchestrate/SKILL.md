@@ -13,16 +13,17 @@ metadata:
 # Orchestrate
 
 **Do this first:** with the Read tool (the shell may not open plugin files), read
-`${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and `${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`. Your next output is the `ROUTE:` line as plain text, before
-any other tool call, `cli capabilities` and playbooks included. Only then start work. Skipping this is the
-failure this skill exists to prevent.
+`${CLAUDE_PLUGIN_ROOT}/orchestration/levels.md` and `${CLAUDE_PLUGIN_ROOT}/orchestration/routing.md`.
+**The message after that starts with text: the `ROUTE:` line.** The next tool calls (`cli capabilities`, the
+playbook) may follow in the same message, so it costs no extra turn. The user sees neither your reasoning nor
+the files you open: a route you decided but didn't write is one they were never told.
 
 Coordinate multi-step work: choose how much coordination it needs, pick a playbook, run existing
 skills and agents through it, and finish with exact statuses and real evidence.
 
 Critical rules:
 - The line is `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`. Lowest level that does the
-  job. L0 and L1 need the line too.
+  job. L0 and L1 need the line too, and so does the final reply, also when you stop early or can't start.
 - From L2, confirm the route in the generated capability index afterwards; never use a skill, agent or
   playbook it doesn't list. Modules and playbooks are files you read when a step needs them.
 - Only the CLI sets VERIFIED, and only on ledger evidence. Workers ask through you; you ask the user.

@@ -21,7 +21,8 @@ The restated goal, the level, the active run and, from L2, the capability index 
 ## Procedure
 
 1. **Active run?** `cli run show`. If the request continues it, go to `continue`; don't re-route.
-2. **Announce now**, before any other tool call: `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`.
+2. **Announce now**, as text at the start of your next message, before its tool calls:
+   `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`.
    L0/L1 omit the playbook. The playbooks are: investigate, feature, bug-fix, refactor, performance,
    prototype, multi-phase, harden, decision, ship, autonomous-run, pickup, skill-dev.
 3. **L0/L1:** pick the one skill or agent whose description fits. Model-invocable skills: Skill
