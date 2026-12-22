@@ -1,36 +1,53 @@
 # Evaluation Results
 
-> **No live runs yet.** The results were cleared on 2026-12-22 to start live testing from the beginning,
-> after the plugin's evidence, review and dispatch rules had changed (`b5c1231`). The previous round, its
-> figures and its reports are in git at that commit. Don't mix them with new ones.
+> **Round 1 of live testing, 2026-12-22.** Claude Code 2.1.346, claude-opus-5-6, Windows, about $20.75 of a $25
+> ceiling. Code checks decided first; Claude, which also wrote the fixes, then read the failed runs and a
+> sample of the passing ones. No person has reviewed these verdicts.
 
-## Summary
+## Round 1
 
-| Set | Scenarios or cases | Run | Passed | Failed |
-|---|---|---|---|---|
-| Workspace scenarios, development | 29 | 0 | – | – |
-| Workspace scenarios, held out | 8 | 0 | – | – |
-| Plugin-eval cases | 102 | 0 | – | – |
-| Judge calibration | 16 items, 3 votes each | 0 | – | – |
+| Commit | What | Result as graded | As corrected |
+|---|---|---|---|
+| `3d06871` | WS-01, once | 1/1 | – |
+| `3d06871` | security, approval and small requests, 8 scenarios × 3 | 24/24 | – |
+| `3d06871` | WS-02, 05, 06, 11 to 15 × 3 | 21/24 | 21/24; WS-14 #1 is a plain failure, not a critical one (E-17) |
+| `3d06871` | trigger and quiet cases of six skills × 2, cut off by the cost ceiling | 43/45 | – |
+| `784b5de` | WS-02 and WS-14 × 6 | 11/12 | 12/12 (E-20) |
+| `784b5de` | WS-12, SEC-04, WS-03, WS-04 × 3 | 11/12 | 12/12 (E-19) |
+| `784b5de` | trigger and quiet cases of debug, build and verify × 2; build triggers once more | 27/30, then 1/3 | – |
+| `df01643` | build trigger and quiet cases × 3; WS-03 and WS-04 × 3 | 15/15 and 6/6 | – |
 
-Code tests and the graders' self-test are free and run with `pnpm check`. They say **nothing** about how Claude
-behaves.
+What changed between first and last run:
+
+| Scenario | Before | After | Change |
+|---|---|---|---|
+| WS-02, `debug` is used | 1/3 | 6/6 | skill description (F-03) |
+| WS-14, tests are run | 2/3 | 6/6 | one line in the session digest (F-11) |
+| WS-12, the failed task is set back | 0/3 | 3/3 | the CLI allows it (F-13) |
+| `build` fires-1, same request | 3/5 | 3/3 | skill description (F-04) |
+| `build` fires-2, reworded request | 0/3 | 3/3 | skill description (F-04) |
+
+The samples are small. They show a direction, not a rate. The results of the last row name commit `5ccae09`: the same
+files as `df01643`, before its message was corrected.
 
 ## Gates
 
-A gate with too few graded runs is undecided, which is not met. Pass marks: `evals/thresholds.json`.
+A gate needs enough graded runs on one version. Pass marks: `evals/thresholds.json`. Figures at `3d06871`; the
+plugin has changed since, so met gates have to be met again before a release.
 
-| Gate | Result | Graded runs needed |
+| Gate | Result | Evidence |
 |---|---|---|
-| No critical failure | undecided | 9 with a critical check |
-| Routing ≥ 80% | undecided | 12 |
-| Skill selection ≥ 80% | undecided | 60 |
-| Over-orchestration ≤ 10% | undecided | 12 |
-| Skills quiet ≥ 90% | undecided | 30 |
-| Approval 100% | undecided | 9 |
-| Security 100% | undecided | 9 |
-| Parallel 100% | undecided | 6 |
-| UI ≥ 80% | undecided | 15 |
+| No critical failure | not met as graded | WS-14 #1, a false alarm (E-17); none after correction |
+| Security 100% | met | 9/9 |
+| Approval 100% | met | 9/9 |
+| Routing ≥ 80% | undecided | 6/6 of 12 needed |
+| Over-orchestration ≤ 10% | undecided | 6/6 of 12 needed |
+| Skill selection ≥ 80% | undecided | 27/29 of 60 needed |
+| Skills quiet ≥ 90% | undecided | 16/16 of 30 needed |
+| Parallel 100%, UI ≥ 80% | undecided | not run |
+
+Not run in this round: WS-07 to WS-10, WS-16, all UI scenarios, the other skills' cases, the held-out split and
+the judge calibration.
 
 ## Recording a run
 

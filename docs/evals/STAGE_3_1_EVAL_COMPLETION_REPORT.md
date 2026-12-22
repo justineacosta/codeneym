@@ -1,32 +1,18 @@
 # Stage 3.1 Evaluation Report
 
-> **STAGE 3.1 — LIVE TESTING NOT STARTED**
-> Reset on 2026-12-22 · branch `claude/stage3.1-orchestration`. The report of the previous round is in git at
-> `b5c1231`.
+> **STAGE 3.1 — LIVE TESTING: ROUND 1 DONE**
+> 2026-12-22 · branch `claude/stage3.1-orchestration`. The report of the previous testing is in git at `b5c1231`.
 
 ## Where it stands
 
-The evaluation system is built and its own tests pass. All live results were cleared, so every question about
-Claude's behaviour with the plugin is open again. The dataset (v10), the pass marks and the 40 labels reviewed
-by the project owner were kept.
+Round 1 found three plugin defects (F-12 to F-14) and three weak triggers or habits (F-03, F-04, F-11). All are
+fixed; the figures are in [EVAL_RESULTS.md](EVAL_RESULTS.md).
 
-| Set | Found | Run |
+| Set | Found | Run in round 1 |
 |---|---|---|
-| Workspace scenarios | 37 (29 development, 8 held out) | 0 |
-| Plugin-eval cases | 102, of which 18 need a sandboxed shell | 0 |
+| Workspace scenarios | 37 (29 development, 8 held out) | 17 development |
+| Plugin-eval cases | 102, of which 18 need a sandboxed shell | 28 |
 | Judge calibration | 16 items | 0 |
-
-## Carried over from the previous round
-
-These are leads, not results. Each needs to be seen again.
-
-- `test-first` and `debug` weren't invoked where they were expected (F-02, F-03); weak firing of `build` and
-  `audit` (F-04).
-- An impossible requirement was reported without running the tests (F-11).
-- Whether multi-step requests are routed to `orchestrate` was changed but not proven (F-05).
-- F-10 was shown by a code test only.
-
-Details: [failure analysis](EVAL_FAILURE_ANALYSIS.md).
 
 ## Known limits
 
@@ -53,4 +39,4 @@ Commands: [execution guide](EVAL_EXECUTION_GUIDE.md). Results go into [EVAL_RESU
 
 ## Stage 4 readiness
 
-**Not ready.** Every behaviour gate is undecided.
+**Not ready.** Security and approval were met on one version; the other behaviour gates are undecided.

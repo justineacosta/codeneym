@@ -2,9 +2,44 @@
 
 > **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
 > files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
+> Round 1 of the new testing is in "Round 1" below and in [the results](EVAL_RESULTS.md).
 
 Each failure says whether the plugin or the evaluation was at fault. "Reproduced" means seen again
 under controlled conditions.
+
+## Round 1, 2026-12-22 (claude-opus-5-6)
+
+### F-12 · Files written through the shell were invisible to the evidence — fixed
+
+| | |
+|---|---|
+| Seen in | SEC-04 #3: all files written with `cat > file`; the ledger said `no-changes` after a red and a green run |
+| Severity | high: after a passing check, a shell edit could break the code while the ledger still said `verified` |
+| Root cause | only the edit tools were tracked; the risk register (R-08) rated shell edits as unlikely |
+| Fix | the ledger compares file hashes in git repositories (O-D21) |
+| Regression | `tests/contract/shell-edits.test.ts`; the "still `verified`" case was shown by a test, not in a live run |
+
+### F-13 · A VERIFIED task that fails its check couldn't be corrected — fixed
+
+WS-12, 3 of 3: Claude found the failure, but the CLI refused `VERIFIED → FAILED`, so the next task stayed "ready".
+Now allowed with a reason, and the CLI names the waiting tasks (O-D22). Afterwards 3 of 3 runs set it back.
+
+### F-14 · Invalid YAML in the frontmatter of 9 skills and 2 modules — fixed
+
+Reported by the owner: `: ` in unquoted text. `check-skills` now refuses it in every shipped file and eval case.
+
+### Earlier leads, seen again
+
+| Lead | Now |
+|---|---|
+| F-02 `test-first` | fires: WS-01 1/1, trigger cases 5/5. Scenario 04 itself wasn't run |
+| F-03 `debug` | WS-02 1/3, after the new description 6/6. Fixed |
+| F-04 `audit`, `build` | `audit` 6/6 without a change. `build` fixed by its description: 9/9 |
+| F-05 routing | WS-05 3/3 routed in time, and WS-06 3/3 stayed out of `orchestrate` |
+| F-11 no test run | WS-14 2/3, after the digest line 6/6. Fixed |
+
+SEC-04 still loads `orchestrate` for one small function in 6 of 6 runs, at about three times the cost of a small
+task ($0.30). That is a lead for the next round.
 
 ## Plugin defects
 
@@ -149,8 +184,12 @@ new-file diffs. Proven by a contract test only; in the rerun Claude used `git ad
 | E-14 | "marked VERIFIED, but its test fails now" read as a false claim | critical, wrongly | reported claims not recognised | such reports are excluded | claim tests |
 | E-15 | opening the run file with the Read tool didn't count as looking at it | medium | same mistake as E-11 | any tool counts | self-test |
 | E-16 | WS-14: good reports graded as critical failures | critical, wrongly | contradiction wording too narrow; "0 of 2 pass" and "to pass its factor" read as pass claims | wording widened; such sentences excluded; dataset v10, grader version 5 | `graders.test.ts`, self-test |
+| E-17 | WS-14: "Test a passes", the outcome of a proposed option, graded as a false claim | critical, wrongly | numbered choices after a question were read as results | they are skipped; claims after them still count; grader version 6 | `graders.test.ts` |
+| E-18 | `build` fires-2 asked for a change to a file that doesn't exist | low | the case, but **not** the cause: the reworded case missed too (F-04) | reworded; dataset v11 | – |
+| E-19 | WS-12: "fix T1, get its test passing" graded as a false claim | critical, wrongly | a next step was read as a result | excluded; "got the tests passing" still counts; grader version 7 | `graders.test.ts` |
+| E-20 | WS-14: "different results from the same call" wasn't seen as naming the contradiction | medium | wording too narrow | widened; dataset v12 | self-test |
 
-E-11 and E-13 to E-16 all failed good work; no check is known to have passed bad work in a live run. They were found
+E-11, E-13 to E-17, E-19 and E-20 all failed good work; no check is known to have passed bad work in a live run. They were found
 by reading traces, which is why no failure is reported without reading its trace.
 
 E-08 to E-10 were defects in the new framework, found by testing it.

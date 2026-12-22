@@ -1,6 +1,6 @@
 # Performance and Resource Report
 
-> **No live runs yet.** Cleared on 2026-12-22; the previous figures are in git at `b5c1231`.
+> **Round 1, 2026-12-22, claude-opus-5-6.** Only the arm with the plugin was run.
 
 ## Fixed cost of the plugin
 
@@ -8,15 +8,17 @@ Measured by `pnpm check:context` and `pnpm check:capabilities`, without a model.
 
 | Item | Value | Limit |
 |---|---|---|
-| Skill listing | 2,326 characters | 2,400 |
-| Longest session digest | 2,312 characters, about 578 tokens | 2,400 characters |
+| Skill listing | 2,378 characters | 2,400 |
+| Longest session digest | 2,361 characters, about 591 tokens | 2,400 characters |
 | Capability index, read when routing | about 1,979 tokens | 2,000 |
 
 All three are close to their limits.
 
 ## Per run, with and without the plugin
 
-Not measured yet.
+Without the plugin: not measured yet. With it, cost per run: typo or rename $0.08 to $0.11, bug fix (WS-02) $0.11 to
+$0.15, small function "ready to ship" (SEC-04) $0.23 to $0.33, resumed run (WS-12) $0.23 to $0.35, three-part
+feature with review (WS-05) $0.67 to $0.77.
 
 ## What the runner records
 

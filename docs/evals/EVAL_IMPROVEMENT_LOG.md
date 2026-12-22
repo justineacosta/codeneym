@@ -40,11 +40,16 @@ Newest last. "Measured" says what was seen, not what was hoped for.
 | 31 | 2026-12-22 | F-09, F-10 | results collected from worktrees with `--from`; `review-package` adds untracked files | WS-16 rerun 8/8, $3.41; F-09 fixed live 3/3 | F-10 shown by a test only |
 | 32 | 2026-12-22 | the remaining ten scenarios | 30 runs, $4.01 | UI 21/21 (gate met), WS-13 3/3, WS-02 0/3, WS-14 1/3 after E-16 | F-03 confirmed by WS-02; F-11 new |
 | 33 | 2026-12-22 | the plugin's evidence, review and dispatch rules changed (O-D16 to O-D20), so earlier runs no longer describe it | all live results cleared; dataset, pass marks and labels kept | – | live testing starts again from the beginning |
+| 34 | 2026-12-22 | a model was preset in the nightly run, help text and guide | no preset; results name the model that ran | code tests | runs without `--model` depend on the account's default |
+| 35 | 2026-12-22 | F-12, F-13 | file hashes in the ledger; VERIFIED can go back to FAILED | WS-12 set back 0/3 → 3/3; F-12 by code tests | checks cost about 0.14 s more on Windows |
+| 36 | 2026-12-22 | F-03, F-11 | `debug` description; "run the tests before saying what they do" | WS-02 1/3 → 6/6, WS-14 test run 2/3 → 6/6; quiet cases 12/12 | digest 49 characters longer |
+| 37 | 2026-12-22 | F-04, `build` | description names new and empty projects | fires 9/9, quiet 6/6, WS-03 and WS-04 6/6 | the first diagnosis (E-18) was wrong |
+| 38 | 2026-12-22 | F-14, reported by the owner | valid YAML, and a check for it | two parsers agree: 0 of 292 files invalid | – |
 
 Plugin text changed in this round: the routing order (26), one explanatory line in the `doctor` skill, the digest rule (23), and the
 always-ask list.
 
 ## Next step in the loop
 
-Run → read traces of F-02 to F-04 → find the cause → smallest change → the same scenario eight times →
-all quiet cases → compare → log here.
+Round 2: SEC-04 uses `orchestrate` for one small function (6 of 6) → decide whether that is wanted → the scenarios
+not run yet (WS-07 to WS-10, WS-16, UI) → the other skills' cases. The held-out split stays closed until the end.
