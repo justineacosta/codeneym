@@ -31,8 +31,9 @@ Critical rules:
 - `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`
 - `<ledger>` = `--data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"`
 - Plugin files: `${CLAUDE_PLUGIN_ROOT}/orchestration/`, `${CLAUDE_PLUGIN_ROOT}/playbooks/`,
-  `${CLAUDE_PLUGIN_ROOT}/principles/`, `${CLAUDE_PLUGIN_ROOT}/templates/`. Give delegated agents
-  these real paths; they don't get them substituted.
+  `${CLAUDE_PLUGIN_ROOT}/principles/`, `${CLAUDE_PLUGIN_ROOT}/templates/`. Open them with the Read tool,
+  several in one message; `cd` and `cat` on them are refused. Give delegated agents these real paths; they
+  don't get them substituted.
 
 ## When to use
 
