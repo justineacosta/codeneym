@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
@@ -14,7 +14,11 @@ const SID = "sess-guards";
 const W = ["--work", "w"];
 
 function setup() {
-  const dir = mkdtempSync(join(tmpdir(), "cn-guards-"));
+  // Every test works through a second name of the folder, as on macOS (/tmp) and with Windows short names.
+  const base = mkdtempSync(join(tmpdir(), "cn-guards-"));
+  const dir = join(base, "alias");
+  mkdirSync(join(base, "real"));
+  symlinkSync(join(base, "real"), dir, "junction");
   const data = mkdtempSync(join(tmpdir(), "cn-guards-data-"));
   const git = (...a: string[]) => execFileSync("git", a, { cwd: dir, encoding: "utf8" }).trim();
   const put = (p: string, body: string) => {

@@ -1,5 +1,5 @@
 // Evaluation command line. Only `run --live` and `calibrate --live` call a model; everything else is
-// free and repeatable. Guide: docs/evals/EVAL_EXECUTION_GUIDE.md.
+// free and repeatable. Guide: docs/DEVELOPMENT_AND_TESTING.md.
 
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

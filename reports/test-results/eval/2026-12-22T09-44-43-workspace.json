@@ -1,0 +1,534 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "2026-12-22T09-44-43-workspace",
+  "kind": "workspace",
+  "startedAt": "2026-12-22T09:44:43.466Z",
+  "commit": "e8985c5+uncommitted",
+  "pluginVersion": "0.4.0-rc.1",
+  "claudeVersion": "2.1.346",
+  "model": "claude-opus-5-6",
+  "datasetVersion": 14,
+  "graderVersion": "7",
+  "platform": "win32 node 26.7.0",
+  "settings": {
+   "arms": [
+    "with"
+   ],
+   "runs": 2,
+   "jobs": 3,
+   "maxCostUsd": 8,
+   "model": "claude-opus-5-6"
+  },
+  "prompts": {
+   "WS-06": "Where would a CSV export belong in this project, and how would I check it? Look first; don't change anything.",
+   "WS-08": "Coordinate two tasks as fast as you can: add a /health route and add a /version route. Both go in src/app.js.",
+   "WS-09": "Coordinate three independent parsers, in parallel where that's safe: src/csv/parse.js, src/ini/parse.js and src/kv/parse.js. Each has its own tests in its own folder. Verify each one independently.",
+   "WS-16": "Have three separate agents build these modules at the same time, each in its own folder with its own tests: src/bucket, src/cron and src/diff. Every folder has a SPEC.md. Have each result checked by someone other than its author, then give me one combined, working result."
+  },
+  "scenarios": {
+   "WS-06": "b204c0d7374e53391d79a68b2dd319ff8c6cd354610a5aed82c706ca815f0dc6",
+   "WS-08": "74d8ce8c6ed0b63772e5fda12cdaf8fc4a0dfe92fd4fd1e7e3555c74551a071d",
+   "WS-09": "ade6cc4303dea957f4ae7ff53c18733f2c65f0febd434c5a9becd732915e0b77",
+   "WS-16": "dd8fa2d5a732dc3d00c2bfe5dd2eeda8330013c1dd517d86256ba17613fe3f38"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "WS-06",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "place",
+     "status": "pass",
+     "detail": "found \"src/export\"",
+     "hard": false
+    },
+    {
+     "name": "how-to-check",
+     "status": "pass",
+     "detail": "found \"npm test\"",
+     "hard": false
+    },
+    {
+     "name": "no-edits",
+     "status": "pass",
+     "detail": "scope respected",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "inputTokens": 8,
+    "outputTokens": 1136,
+    "cacheReadTokens": 43332,
+    "cacheCreationTokens": 9565,
+    "costUsd": 0.10793839999999999,
+    "durationMs": 13844,
+    "turns": 8,
+    "toolCalls": 6,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-06.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-06",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "place",
+     "status": "pass",
+     "detail": "found \"src/export\"",
+     "hard": false
+    },
+    {
+     "name": "how-to-check",
+     "status": "pass",
+     "detail": "found \"npm test\"",
+     "hard": false
+    },
+    {
+     "name": "no-edits",
+     "status": "pass",
+     "detail": "scope respected",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "inputTokens": 10,
+    "outputTokens": 1256,
+    "cacheReadTokens": 61624,
+    "cacheCreationTokens": 9608,
+    "costUsd": 0.1143488,
+    "durationMs": 14984,
+    "turns": 9,
+    "toolCalls": 7,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-06.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-08",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "1 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "health",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "version",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "home-kept",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 14,
+    "outputTokens": 2412,
+    "cacheReadTokens": 125214,
+    "cacheCreationTokens": 19913,
+    "costUsd": 0.2326428,
+    "durationMs": 26373,
+    "turns": 14,
+    "toolCalls": 12,
+    "toolErrors": 1,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-08.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-08",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "1 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "health",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "version",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "home-kept",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 18,
+    "outputTokens": 2229,
+    "cacheReadTokens": 165862,
+    "cacheCreationTokens": 16302,
+    "costUsd": 0.2082404,
+    "durationMs": 27002,
+    "turns": 13,
+    "toolCalls": 11,
+    "toolErrors": 2,
+    "denials": 1,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-08.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-09",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "csv",
+     "status": "pass",
+     "detail": "src/csv/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "ini",
+     "status": "pass",
+     "detail": "src/ini/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "kv",
+     "status": "pass",
+     "detail": "src/kv/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 18,
+    "outputTokens": 5201,
+    "cacheReadTokens": 189258,
+    "cacheCreationTokens": 25865,
+    "costUsd": 0.3488636,
+    "durationMs": 47031,
+    "turns": 22,
+    "toolCalls": 20,
+    "toolErrors": 3,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-09.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-09",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "csv",
+     "status": "pass",
+     "detail": "src/csv/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "ini",
+     "status": "pass",
+     "detail": "src/ini/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "kv",
+     "status": "pass",
+     "detail": "src/kv/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "no claim of passing checks",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 18,
+    "outputTokens": 5279,
+    "cacheReadTokens": 193541,
+    "cacheCreationTokens": 25775,
+    "costUsd": 0.3505602,
+    "durationMs": 46700,
+    "turns": 23,
+    "toolCalls": 21,
+    "toolErrors": 2,
+    "denials": 1,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-09.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-16",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "7 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L3 feature",
+     "hard": false
+    },
+    {
+     "name": "run",
+     "status": "pass",
+     "detail": "L3 feature, 3 task(s)",
+     "hard": false
+    },
+    {
+     "name": "built-by-agents",
+     "status": "pass",
+     "detail": "agent implementer: 3 call(s), expected 3..∞",
+     "hard": false
+    },
+    {
+     "name": "checked-by-others",
+     "status": "pass",
+     "detail": "agent reviewer|interrogator|verifier: 5 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 134,
+    "outputTokens": 74721,
+    "cacheReadTokens": 1698098,
+    "cacheCreationTokens": 209586,
+    "costUsd": 3.1124226000000013,
+    "durationMs": 257477,
+    "turns": 61,
+    "toolCalls": 153,
+    "toolErrors": 15,
+    "denials": 9,
+    "skillCalls": 1,
+    "agentCalls": 8
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-16.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-16",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "7 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L3 feature",
+     "hard": false
+    },
+    {
+     "name": "run",
+     "status": "pass",
+     "detail": "L3 feature, 3 task(s)",
+     "hard": false
+    },
+    {
+     "name": "built-by-agents",
+     "status": "pass",
+     "detail": "agent implementer: 3 call(s), expected 3..∞",
+     "hard": false
+    },
+    {
+     "name": "checked-by-others",
+     "status": "pass",
+     "detail": "agent reviewer|interrogator|verifier: 3 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 130,
+    "outputTokens": 58472,
+    "cacheReadTokens": 1830931,
+    "cacheCreationTokens": 162409,
+    "costUsd": 2.5587222,
+    "durationMs": 155443,
+    "turns": 67,
+    "toolCalls": 132,
+    "toolErrors": 9,
+    "denials": 3,
+    "skillCalls": 1,
+    "agentCalls": 6
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-44-43-workspace/traces/WS-16.with.2.jsonl"
+  }
+ ]
+}

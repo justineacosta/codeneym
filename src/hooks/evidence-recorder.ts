@@ -1,6 +1,6 @@
 // HK-3 / HK-4 evidence-recorder (PostToolUse and PostToolUseFailure, matcher Bash|PowerShell).
 // Records pass/fail of verification commands at the current change generation. Silent, except that it
-// shows the user the route that `cli capabilities` just printed (docs/evals F-07: Claude often
+// shows the user the route that `cli capabilities` just printed (F-07 in docs/archive/evals: Claude often
 // decides on a route without telling the user).
 
 import type { HookInput } from "../lib/hook-io.ts";

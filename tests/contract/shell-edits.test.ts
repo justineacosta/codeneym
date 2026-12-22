@@ -1,5 +1,5 @@
 // Edits made through the shell (cat >, sed -i, scripts) must count like edits made with the edit
-// tools: found live, where Claude often writes files with a heredoc (docs/evals F-12).
+// tools: found live, where Claude often writes files with a heredoc (F-12 in docs/archive/evals).
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";

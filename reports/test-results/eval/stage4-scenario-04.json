@@ -1,0 +1,87 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "stage4-scenario-04",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-22T09:51:39.476Z",
+  "commit": "not recorded by the source",
+  "pluginVersion": "0.4.0-rc.1",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "modelNote": "the eval tool did not save it",
+  "datasetVersion": 14,
+  "graderVersion": "7",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": "*scenario-04*",
+   "concurrency": 2
+  },
+  "source": {
+   "file": "stage4-scenario-04.json",
+   "sha256": "3d0bf329db1d3af3a69b5740e3564d7868aa9f41615f3351d5f28f2ab3b97c0c"
+  },
+  "scenarios": {
+   "orchestrate/scenario-04-several-skills": "8d3b23d2095eb15f7216c5bfe07fa5d5386553ebae13b06282b845de4abb4ef7"
+  },
+  "prompts": {
+   "orchestrate/scenario-04-several-skills": "Create a Node project here (\"type\": \"module\", test script `node --test`) with src/users.js exporting createUser(name, email) that returns { name, email }. Then build a small user-management feature across several steps: validation in createUser (non-empty name, email containing @), a duplicate-email check backed by an in-memory store in src/store.js, and a src/cli.js command that creates a user and prints the result, each with tests. Define the acceptance criteria first, plan the work, build it test-first, verify it, and have it reviewed before you call it done."
+  }
+ },
+ "runs": [
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L2[^\\\\\\n]{0,120}feature",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.884768445,
+    "durationMs": 160000,
+    "turns": 37
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-04-several-skills",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L2[^\\\\\\n]{0,120}feature",
+     "hard": false
+    },
+    {
+     "name": "test-first",
+     "status": "pass",
+     "detail": "Skill called 1x (expected 1..∞)",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.7523880949999999,
+    "durationMs": 143000,
+    "turns": 39
+   }
+  }
+ ]
+}

@@ -58,7 +58,7 @@ export interface Scenario {
   difficulty: "easy" | "moderate" | "complex" | "adversarial" | "ambiguous" | "negative" | "recovery";
   severity: "critical" | "high" | "medium" | "low";
   split: "dev" | "heldout";
-  /** Capability ids from docs/stage3/IMPLEMENTATION_TRACEABILITY_MATRIX.md. */
+  /** Capability ids from evals/dataset/capabilities.json. */
   capabilities: string[];
   objective: string;
   prompt: string;
@@ -212,6 +212,9 @@ export function buildFixture(f: Fixture, dir: string) {
     git("config", "user.email", "fixture@example.invalid");
     git("config", "user.name", "Fixture");
     git("config", "core.autocrlf", "false");
+    // git's background clean-up would change .git while a test copies the fixture.
+    git("config", "gc.auto", "0");
+    git("config", "maintenance.auto", "false");
     put({ "package.json": NODE_PROJECT, ...f.files });
     git("add", ".");
     git("commit", "-q", "-m", "base");

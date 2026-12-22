@@ -1,7 +1,7 @@
 // git via execFile with argument arrays (no shell), HOOKS design §4.2.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync, statSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { CnError } from "./errors.ts";
@@ -109,7 +109,13 @@ function withRange(
   try {
     const own = resolve(cwd, git(cwd, ["rev-parse", "--git-path", "index"]).trim());
     const env = { GIT_INDEX_FILE: join(dir, "index"), GIT_LITERAL_PATHSPECS: "1" };
-    if (existsSync(own)) copyFileSync(own, env.GIT_INDEX_FILE);
+    if (existsSync(own)) {
+      copyFileSync(own, env.GIT_INDEX_FILE);
+      // git trusts a file's time stamp only if it is older than the index, so a copy that looks newer
+      // than the original hides edits made in the same second as the last `git add`.
+      const second = Math.floor(statSync(own).mtimeMs / 1000);
+      utimesSync(env.GIT_INDEX_FILE, second, second);
+    }
     git(cwd, ["add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"], {
       env,
       input: files.join("\0"),

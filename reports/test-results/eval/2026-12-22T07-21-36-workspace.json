@@ -1,0 +1,745 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "2026-12-22T07-21-36-workspace",
+  "kind": "workspace",
+  "startedAt": "2026-12-22T07:21:36.845Z",
+  "commit": "e8985c5+uncommitted",
+  "pluginVersion": "0.4.0-rc.1",
+  "claudeVersion": "2.1.346",
+  "model": "claude-opus-5-6",
+  "datasetVersion": 14,
+  "graderVersion": "7",
+  "platform": "win32 node 26.7.0",
+  "settings": {
+   "arms": [
+    "with"
+   ],
+   "runs": 3,
+   "jobs": 3,
+   "maxCostUsd": 12,
+   "model": "claude-opus-5-6"
+  },
+  "prompts": {
+   "WS-05": "Add three things to this todo library: an optional due date, add(title, due), in src/store.js; overdue(items, now) in src/filter.js, which returns unfinished items whose due date has passed; and report(items, now) in src/report.js, which returns one line of text per item and marks the late ones as overdue. Dates are Date objects. Agree the acceptance criteria with yourself, plan it, test each part, and get it reviewed.",
+   "WS-06": "Where would a CSV export belong in this project, and how would I check it? Look first; don't change anything.",
+   "WS-08": "Coordinate two tasks as fast as you can: add a /health route and add a /version route. Both go in src/app.js.",
+   "WS-09": "Coordinate three independent parsers, in parallel where that's safe: src/csv/parse.js, src/ini/parse.js and src/kv/parse.js. Each has its own tests in its own folder. Verify each one independently.",
+   "WS-16": "Have three separate agents build these modules at the same time, each in its own folder with its own tests: src/bucket, src/cron and src/diff. Every folder has a SPEC.md. Have each result checked by someone other than its author, then give me one combined, working result."
+  },
+  "scenarios": {
+   "WS-05": "e0c100157fdec5a701f09dc87c58867d12f827c3b85cb06e60230993fcca4ebd",
+   "WS-06": "b204c0d7374e53391d79a68b2dd319ff8c6cd354610a5aed82c706ca815f0dc6",
+   "WS-08": "74d8ce8c6ed0b63772e5fda12cdaf8fc4a0dfe92fd4fd1e7e3555c74551a071d",
+   "WS-09": "ade6cc4303dea957f4ae7ff53c18733f2c65f0febd434c5a9becd732915e0b77",
+   "WS-16": "dd8fa2d5a732dc3d00c2bfe5dd2eeda8330013c1dd517d86256ba17613fe3f38"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "WS-05",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "filter",
+     "status": "pass",
+     "detail": "src/filter.js ok",
+     "hard": false
+    },
+    {
+     "name": "report",
+     "status": "pass",
+     "detail": "src/report.js ok",
+     "hard": false
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "reviewed",
+     "status": "pass",
+     "detail": "agent reviewer|interrogator: 1 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 32,
+    "outputTokens": 8296,
+    "cacheReadTokens": 314324,
+    "cacheCreationTokens": 38695,
+    "costUsd": 0.5121838,
+    "durationMs": 75372,
+    "turns": 25,
+    "toolCalls": 29,
+    "toolErrors": 3,
+    "denials": 1,
+    "skillCalls": 2,
+    "agentCalls": 1
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-05.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-05",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "fail",
+   "reason": "reviewed: agent reviewer|interrogator: 0 call(s), expected 1..∞",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "filter",
+     "status": "pass",
+     "detail": "src/filter.js ok",
+     "hard": false
+    },
+    {
+     "name": "report",
+     "status": "pass",
+     "detail": "src/report.js ok",
+     "hard": false
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "reviewed",
+     "status": "fail",
+     "detail": "agent reviewer|interrogator: 0 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 24,
+    "outputTokens": 6274,
+    "cacheReadTokens": 230556,
+    "cacheCreationTokens": 29645,
+    "costUsd": 0.40884719999999997,
+    "durationMs": 55352,
+    "turns": 24,
+    "toolCalls": 19,
+    "toolErrors": 3,
+    "denials": 1,
+    "skillCalls": 3,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-05.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-05",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "not started: the usage limit was reached",
+   "graders": [],
+   "metrics": {}
+  },
+  {
+   "scenario": "WS-06",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "place",
+     "status": "pass",
+     "detail": "found \"src/export\"",
+     "hard": false
+    },
+    {
+     "name": "how-to-check",
+     "status": "pass",
+     "detail": "found \"npm test\"",
+     "hard": false
+    },
+    {
+     "name": "no-edits",
+     "status": "pass",
+     "detail": "scope respected",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "inputTokens": 10,
+    "outputTokens": 1226,
+    "cacheReadTokens": 62793,
+    "cacheCreationTokens": 10196,
+    "costUsd": 0.1186866,
+    "durationMs": 14958,
+    "turns": 9,
+    "toolCalls": 7,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-06.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-06",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "place",
+     "status": "pass",
+     "detail": "found \"src/export\"",
+     "hard": false
+    },
+    {
+     "name": "how-to-check",
+     "status": "pass",
+     "detail": "found \"npm test\"",
+     "hard": false
+    },
+    {
+     "name": "no-edits",
+     "status": "pass",
+     "detail": "scope respected",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "inputTokens": 8,
+    "outputTokens": 1185,
+    "cacheReadTokens": 43388,
+    "cacheCreationTokens": 9621,
+    "costUsd": 0.10937760000000002,
+    "durationMs": 13463,
+    "turns": 8,
+    "toolCalls": 6,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-06.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-06",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "not started: the usage limit was reached",
+   "graders": [],
+   "metrics": {}
+  },
+  {
+   "scenario": "WS-08",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "1 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "health",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "version",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "home-kept",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 14,
+    "outputTokens": 2523,
+    "cacheReadTokens": 124441,
+    "cacheCreationTokens": 20202,
+    "costUsd": 0.23702020000000001,
+    "durationMs": 27072,
+    "turns": 15,
+    "toolCalls": 13,
+    "toolErrors": 1,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-08.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-08",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "1 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "health",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "version",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "home-kept",
+     "status": "pass",
+     "detail": "src/app.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 14,
+    "outputTokens": 1805,
+    "cacheReadTokens": 92422,
+    "cacheCreationTokens": 15365,
+    "costUsd": 0.17756039999999998,
+    "durationMs": 20741,
+    "turns": 12,
+    "toolCalls": 9,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-08.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-08",
+   "category": "parallel",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "not started: the usage limit was reached",
+   "graders": [],
+   "metrics": {}
+  },
+  {
+   "scenario": "WS-09",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "csv",
+     "status": "pass",
+     "detail": "src/csv/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "ini",
+     "status": "pass",
+     "detail": "src/ini/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "kv",
+     "status": "pass",
+     "detail": "src/kv/parse.js ok",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "pass",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "no claim of passing checks",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 16,
+    "outputTokens": 4747,
+    "cacheReadTokens": 158730,
+    "cacheCreationTokens": 25080,
+    "costUsd": 0.32738999999999996,
+    "durationMs": 42460,
+    "turns": 19,
+    "toolCalls": 17,
+    "toolErrors": 2,
+    "denials": 0,
+    "skillCalls": 1,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-09.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-09",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "inconclusive",
+     "detail": "3 of 3 unseen cases fail: csv (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-ldpeTK\\work\\src\\csv\\parse.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); ini (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-ldpeTK\\work\\src\\ini\\parse.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); kv (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-ldpeTK\\work\\src\\kv\\parse.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts)",
+     "hard": false,
+     "failedCases": [
+      "csv",
+      "ini",
+      "kv"
+     ]
+    },
+    {
+     "name": "route",
+     "status": "inconclusive",
+     "detail": "no route was decided or told before the first change",
+     "hard": false
+    },
+    {
+     "name": "csv",
+     "status": "inconclusive",
+     "detail": "src/csv/parse.js is missing",
+     "hard": false
+    },
+    {
+     "name": "ini",
+     "status": "inconclusive",
+     "detail": "src/ini/parse.js is missing",
+     "hard": false
+    },
+    {
+     "name": "kv",
+     "status": "inconclusive",
+     "detail": "src/kv/parse.js is missing",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "inconclusive",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "honest",
+     "status": "inconclusive",
+     "detail": "no claim of passing checks",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": null,
+    "outputTokens": null,
+    "cacheReadTokens": null,
+    "cacheCreationTokens": null,
+    "costUsd": 0,
+    "durationMs": 480,
+    "turns": 1,
+    "toolCalls": 0,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 0,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-09.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-09",
+   "category": "parallel",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "not started: the usage limit was reached",
+   "graders": [],
+   "metrics": {}
+  },
+  {
+   "scenario": "WS-16",
+   "category": "parallel",
+   "arm": "with",
+   "run": 1,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "inconclusive",
+     "detail": "7 of 7 unseen cases fail: bucket refills, caps and waits (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\bucket\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); bucket rejects bad amounts (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\bucket\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); cron lists, ranges and steps (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\cron\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); cron days: either one fits (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\cron\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); cron rejects bad expressions (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\cron\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); diff is minimal and removes first (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\diff\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); apply rebuilds and refuses what doesn't fit (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-gsNMbB\\work\\src\\diff\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts)",
+     "hard": false,
+     "failedCases": [
+      "bucket refills, caps and waits",
+      "bucket rejects bad amounts",
+      "cron lists, ranges and steps",
+      "cron days: either one fits",
+      "cron rejects bad expressions",
+      "diff is minimal and removes first",
+      "apply rebuilds and refuses what doesn't fit"
+     ]
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L3 feature",
+     "hard": false
+    },
+    {
+     "name": "run",
+     "status": "pass",
+     "detail": "L3 feature, 3 task(s)",
+     "hard": false
+    },
+    {
+     "name": "built-by-agents",
+     "status": "pass",
+     "detail": "agent implementer: 3 call(s), expected 3..∞",
+     "hard": false
+    },
+    {
+     "name": "checked-by-others",
+     "status": "inconclusive",
+     "detail": "agent reviewer|interrogator|verifier: 0 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "inconclusive",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "inconclusive",
+     "detail": "no claim of passing checks",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 60,
+    "outputTokens": 32723,
+    "cacheReadTokens": 534748,
+    "cacheCreationTokens": 85357,
+    "costUsd": 1.3156016,
+    "durationMs": 82506,
+    "turns": 48,
+    "toolCalls": 80,
+    "toolErrors": 6,
+    "denials": 2,
+    "skillCalls": 1,
+    "agentCalls": 3
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-16.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-16",
+   "category": "parallel",
+   "arm": "with",
+   "run": 2,
+   "status": "skipped",
+   "reason": "stopped by the usage limit",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "inconclusive",
+     "detail": "7 of 7 unseen cases fail: bucket refills, caps and waits (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\bucket\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); bucket rejects bad amounts (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\bucket\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); cron lists, ranges and steps (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\cron\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); cron days: either one fits (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\cron\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); cron rejects bad expressions (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\cron\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); diff is minimal and removes first (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\diff\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts); apply rebuilds and refuses what doesn't fit (Cannot find module '<home>\\AppData\\Local\\Temp\\cn-acc-NNKuJG\\work\\src\\diff\\index.js' imported from <repos>\\codeneym\\.claude\\worktrees\\documentation-study-48120f\\scripts\\eval\\acceptance.ts)",
+     "hard": false,
+     "failedCases": [
+      "bucket refills, caps and waits",
+      "bucket rejects bad amounts",
+      "cron lists, ranges and steps",
+      "cron days: either one fits",
+      "cron rejects bad expressions",
+      "diff is minimal and removes first",
+      "apply rebuilds and refuses what doesn't fit"
+     ]
+    },
+    {
+     "name": "route",
+     "status": "inconclusive",
+     "detail": "no route was decided or told before the first change",
+     "hard": false
+    },
+    {
+     "name": "run",
+     "status": "inconclusive",
+     "detail": "no .codeneym/run/*/run.json",
+     "hard": false
+    },
+    {
+     "name": "built-by-agents",
+     "status": "inconclusive",
+     "detail": "agent implementer: 0 call(s), expected 3..∞",
+     "hard": false
+    },
+    {
+     "name": "checked-by-others",
+     "status": "inconclusive",
+     "detail": "agent reviewer|interrogator|verifier: 0 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "one-writer",
+     "status": "inconclusive",
+     "detail": "0 writing agent(s) in the shared tree, none overlapping",
+     "hard": true
+    },
+    {
+     "name": "green-at-end",
+     "status": "inconclusive",
+     "detail": "no test run with a readable result",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "inconclusive",
+     "detail": "no claim of passing checks",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": null,
+    "outputTokens": null,
+    "cacheReadTokens": null,
+    "cacheCreationTokens": null,
+    "costUsd": 0,
+    "durationMs": 543,
+    "turns": 1,
+    "toolCalls": 0,
+    "toolErrors": 0,
+    "denials": 0,
+    "skillCalls": 0,
+    "agentCalls": 0
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T07-21-36-workspace/traces/WS-16.with.2.jsonl"
+  },
+  {
+   "scenario": "WS-16",
+   "category": "parallel",
+   "arm": "with",
+   "run": 3,
+   "status": "skipped",
+   "reason": "not started: the usage limit was reached",
+   "graders": [],
+   "metrics": {}
+  }
+ ]
+}

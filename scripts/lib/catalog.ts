@@ -51,7 +51,7 @@ export const AGENTS = [
   "interrogator",
 ];
 
-// ---- Stage 3.1 orchestration (docs/orchestration/ORCHESTRATION_PROJECT_STRUCTURE.md) ----------
+// ---- Stage 3.1 orchestration (docs/archive/orchestration/ORCHESTRATION_PROJECT_STRUCTURE.md) ----------
 export const PLAYBOOKS = [
   "investigate",
   "feature",

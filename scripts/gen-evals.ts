@@ -362,7 +362,7 @@ for (const [skill, b] of Object.entries(PRESSURE)) {
     20,
   );
 }
-// ---- Stage 3.1 orchestration scenarios (docs/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md §2)
+// ---- Stage 3.1 orchestration scenarios (docs/archive/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md §2)
 // Graders: route() = ROUTE line in the transcript; never() = tool_used count of zero; judge() = llm rubric.
 // Each run starts in an empty folder, so prompts that need code create it first.
 const route = (re: string) => `---\ntype: regex\ntarget: trace\nflags: i\npattern: '${re}'\n---\n`;

@@ -9,7 +9,8 @@ what Claude Code would otherwise allow. It works with or without the core `coden
 - **Always blocked:** recursive deletes of the filesystem root, your home directory, a parent
   directory, the whole project or a path outside it.
 - **Asked (or blocked if you choose `deny`):** force-pushes; history rewrites; `git reset --hard`
-  on a dirty tree; deleting files git has no copy of (`git clean -fdx`, `rm -rf data`); remote scripts piped into a shell; `chmod -R 777`; writes to
+  and forced checkouts on a dirty tree; deleting files git has no copy of (`git clean -f`, `rm -rf data`); remote scripts run
+  directly; `chmod -R 777`; writes to
   credential stores (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
 - **Writes:** blocks content that looks like a real secret (cloud keys, tokens, private keys),
   asking instead inside test fixtures; asks before editing `.env`, key and certificate files.
@@ -38,6 +39,6 @@ A project's `.codeneym/config.json` can tighten these (`guard.destructive`, extr
 
 The guard fails open by default and reads command text only; it's a safety net, not a sandbox.
 If Node can't start, calls proceed. See the
-[guard documentation](https://github.com/justineacosta/codeneym/blob/main/docs/user/guard.md).
+[guard documentation](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#the-guard-plugin).
 
 No telemetry, no network access. License: MIT.

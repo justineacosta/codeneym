@@ -6,6 +6,6 @@
 - Before claiming a change works, run `pnpm check` (or the narrower `pnpm test` / `pnpm check:static`)
   and report the result.
 - Skills must pass `pnpm check:skills` (anatomy, budgets, no `$<digit>` placeholders, links).
-- The approved design is in `docs/architecture/`; deviations go into
-  `docs/architecture/TECHNICAL_DECISIONS.md` and the Stage 3 reports.
+- One document per topic: `docs/*.md`, listed in the README. New design decisions go into
+  `docs/ARCHITECTURE.md` (Decisions). `docs/archive/` holds records of earlier stages; don't update it.
 - Don't add runtime dependencies, network calls or telemetry.

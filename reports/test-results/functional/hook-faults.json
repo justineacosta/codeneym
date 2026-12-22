@@ -1,0 +1,501 @@
+{
+  "faults": [
+    {
+      "hook": "session-digest",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 45,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 105,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 58,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 46,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 43,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 50,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 43,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 43,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 51,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder pass",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 436,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 48,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 43,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 40,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 45,
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder fail",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 440,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 48,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 43,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 93,
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 54,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 43,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 437,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "empty",
+      "exit": 0,
+      "stderr": "",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "not JSON",
+      "exit": 0,
+      "stderr": "",
+      "ms": 42,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "JSON array",
+      "exit": 0,
+      "stderr": "",
+      "ms": 44,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "wrong types",
+      "exit": 0,
+      "stderr": "",
+      "ms": 40,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "path in session id",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "nul and ansi",
+      "exit": 0,
+      "stderr": "",
+      "ms": 41,
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "5 MB",
+      "exit": 0,
+      "stderr": "",
+      "ms": 49,
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "session-digest",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "change-tracker",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "evidence-recorder",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "stop-gate",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "bash-guard",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "broken config and ledger",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "hook": "write-guard",
+      "fault": "no data folder",
+      "exit": 0,
+      "stderr": "",
+      "ok": true
+    }
+  ],
+  "escaped": [
+    "sessions"
+  ],
+  "environment": {
+    "node": "v26.7.0",
+    "platform": "win32"
+  }
+}

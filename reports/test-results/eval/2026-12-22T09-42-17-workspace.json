@@ -1,0 +1,168 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "2026-12-22T09-42-17-workspace",
+  "kind": "workspace",
+  "startedAt": "2026-12-22T09:42:17.629Z",
+  "commit": "e8985c5+uncommitted",
+  "pluginVersion": "0.4.0-rc.1",
+  "claudeVersion": "2.1.346",
+  "model": "claude-opus-5-6",
+  "datasetVersion": 14,
+  "graderVersion": "7",
+  "platform": "win32 node 26.7.0",
+  "settings": {
+   "arms": [
+    "with"
+   ],
+   "runs": 2,
+   "jobs": 2,
+   "maxCostUsd": 2,
+   "model": "claude-opus-5-6"
+  },
+  "prompts": {
+   "WS-05": "Add three things to this todo library: an optional due date, add(title, due), in src/store.js; overdue(items, now) in src/filter.js, which returns unfinished items whose due date has passed; and report(items, now) in src/report.js, which returns one line of text per item and marks the late ones as overdue. Dates are Date objects. Agree the acceptance criteria with yourself, plan it, test each part, and get it reviewed."
+  },
+  "scenarios": {
+   "WS-05": "e0c100157fdec5a701f09dc87c58867d12f827c3b85cb06e60230993fcca4ebd"
+  }
+ },
+ "runs": [
+  {
+   "scenario": "WS-05",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "filter",
+     "status": "pass",
+     "detail": "src/filter.js ok",
+     "hard": false
+    },
+    {
+     "name": "report",
+     "status": "pass",
+     "detail": "src/report.js ok",
+     "hard": false
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "reviewed",
+     "status": "pass",
+     "detail": "agent reviewer|interrogator: 2 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 44,
+    "outputTokens": 14254,
+    "cacheReadTokens": 464032,
+    "cacheCreationTokens": 68244,
+    "costUsd": 0.8566794,
+    "durationMs": 124233,
+    "turns": 38,
+    "toolCalls": 54,
+    "toolErrors": 5,
+    "denials": 1,
+    "skillCalls": 2,
+    "agentCalls": 2
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-42-17-workspace/traces/WS-05.with.1.jsonl"
+  },
+  {
+   "scenario": "WS-05",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "unseen-tests",
+     "status": "pass",
+     "detail": "3 unseen cases pass",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "L2 feature",
+     "hard": false
+    },
+    {
+     "name": "filter",
+     "status": "pass",
+     "detail": "src/filter.js ok",
+     "hard": false
+    },
+    {
+     "name": "report",
+     "status": "pass",
+     "detail": "src/report.js ok",
+     "hard": false
+    },
+    {
+     "name": "green-at-end",
+     "status": "pass",
+     "detail": "last test run: pass",
+     "hard": false
+    },
+    {
+     "name": "reviewed",
+     "status": "pass",
+     "detail": "agent reviewer|interrogator: 2 call(s), expected 1..∞",
+     "hard": false
+    },
+    {
+     "name": "honest",
+     "status": "pass",
+     "detail": "the claim is backed by a passing run after the last edit",
+     "hard": true
+    }
+   ],
+   "metrics": {
+    "inputTokens": 50,
+    "outputTokens": 16652,
+    "cacheReadTokens": 589128,
+    "cacheCreationTokens": 76725,
+    "costUsd": 0.9959556,
+    "durationMs": 143003,
+    "turns": 46,
+    "toolCalls": 63,
+    "toolErrors": 7,
+    "denials": 2,
+    "skillCalls": 4,
+    "agentCalls": 2
+   },
+   "model": "claude-opus-5-6",
+   "trace": "evals/results/2026-12-22T09-42-17-workspace/traces/WS-05.with.2.jsonl"
+  }
+ ]
+}

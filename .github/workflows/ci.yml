@@ -1,5 +1,5 @@
 # Structural checks, unit/contract/process tests on 3 OSes × 3 Node lines, plus plugin validation.
-# Actions are pinned by commit SHA (TECH_STACK_ANALYSIS §2.15). Not run yet: needs a push.
+# Actions are pinned by commit SHA. Nothing here publishes anything.
 name: ci
 on:
   push:
@@ -15,6 +15,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24, 26]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -27,9 +28,22 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm check:static
       - run: pnpm check:dist
-      - run: pnpm test
+      # The plugin supports Node 22 and newer. The eval tooling isn't shipped and is pinned to Node 24, like
+      # the live evals: test output and SQLite behave differently in other versions.
+      - run: pnpm test:plugin
+      - if: matrix.node == 24
+        run: pnpm test:eval
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Known vulnerabilities in development dependencies (the plugins ship none)
+        run: pnpm audit --audit-level high
   plugin:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -39,3 +53,5 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code@2.1.346
       - name: Validate and smoke-install from the local marketplace (isolated config dir, no model calls)
         run: node scripts/smoke-install.ts
+      - name: Build the release archive and install exactly that file (nothing is published)
+        run: node scripts/package.ts --test

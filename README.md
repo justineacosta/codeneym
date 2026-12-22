@@ -1,24 +1,29 @@
 # codeneym
 
-An evidence-first software engineering lifecycle for Claude Code, shipped as a plugin marketplace
-with two plugins:
+**A way of working for Claude Code in which "done" means checked.** Claude agrees with you on what you want, writes
+tests first, runs them, and has larger changes reviewed by an agent that never saw how they were made. Hooks record
+which checks really ran, so "all tests pass" is a fact and not a claim.
 
-| Plugin | What it adds |
+> **Status: release candidate 0.4.0-rc.1.** Not published. What was tested, and what wasn't, is in the
+> [Stage 4 report](reports/STAGE_4_REPORT.md).
+
+## What you get
+
+| Plugin | Contents |
 |---|---|
-| [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses when relevant, including the `orchestrate` coordinator, and 9 commands), 7 agents, 13 orchestration playbooks, 4 hooks that record whether code changes were verified, a review-lenses workflow and a helper CLI |
-| [`codeneym-guard`](plugins/codeneym-guard/README.md) (optional) | Hooks that ask or block before destructive shell commands, secrets in written files and protected-file edits |
+| [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses by itself, 9 commands), 7 agents, 13 playbooks, 4 hooks, a review workflow and a helper CLI |
+| [`codeneym-guard`](plugins/codeneym-guard/README.md), optional | asks or blocks before destructive commands, secrets in files and changes to protected files |
 
-**Why:** Claude Code is fast; codeneym makes "done" mean *verified*. It scales process to risk
-(quick, standard and full tracks), records the exit codes of real test, lint and type-check runs
-after the last edit, and can remind Claude (or require it) to verify before finishing. Reviews come
-from agents that never saw the author's reasoning.
-
-> Status: **pre-release (Stage 3 implementation complete, awaiting Stage 4 validation).** Not yet
-> tagged for public use. See [docs/stage3/STAGE_3_COMPLETION_REPORT.md](docs/stage3/STAGE_3_COMPLETION_REPORT.md).
+- **Effort that fits.** A rename is just done. A feature gets a plan, tests and a review. Risky work needs your approval.
+- **Evidence.** Every edit makes earlier checks outdated. If Claude stops with unchecked code, you hear about it.
+- **Orchestration.** For larger work Claude picks a playbook, splits the work into tasks with clear limits, hands them
+  to agents, runs them in parallel only when it's safe, and has the results checked.
+- **You decide.** Pushing, publishing and deleting what git has no copy of always need your yes.
+- **Local.** No telemetry, no network access, no dependencies, no MCP server.
 
 ## Quick start
 
-Requirements: Claude Code 2.1.346+, Node.js 22+ on PATH, git.
+You need Claude Code 2.1.346 or newer, Node.js 22 or newer, and git.
 
 ```text
 /plugin marketplace add justineacosta/codeneym
@@ -26,33 +31,25 @@ Requirements: Claude Code 2.1.346+, Node.js 22+ on PATH, git.
 /plugin install codeneym-guard@codeneym
 ```
 
-Start a new session, then run `/codeneym:doctor`. Then just work: ask for a feature or a fix and
-codeneym announces a track (`TRACK: standard (…)`), shapes the work, keeps it test-first, verifies
-it and gets it reviewed.
+Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual.
 
 ## Documentation
 
-- [Getting started](docs/user/getting-started.md) · [Tracks](docs/user/tracks.md) ·
-  [Workflow guide](docs/user/workflows.md) · [Orchestration](docs/user/orchestration.md) ·
-  [Command, skill and agent reference](docs/user/commands.md)
-- [Hooks and automation](docs/user/hooks.md) · [Guard](docs/user/guard.md) ·
-  [Configuration](docs/user/configuration.md) · [CLI](docs/user/cli.md) ·
-  [Integrations (MCP, GitHub)](docs/user/integrations.md) · [Troubleshooting](docs/user/troubleshooting.md)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · [Authoring skills and agents](docs/contributing/authoring.md) ·
-  [Releasing](docs/contributing/releasing.md) · [Evals](evals/README.md)
-- Design: [docs/architecture/](docs/architecture/README.md) (Stage 2 blueprint) · research: [research/](research/)
+| Document | For |
+|---|---|
+| [Getting started](docs/GETTING_STARTED.md) | installing, setting up, first use |
+| [User guide](docs/USER_GUIDE.md) | everything it does: skills, agents, commands, hooks, orchestration, settings |
+| [Troubleshooting and release](docs/TROUBLESHOOTING_AND_RELEASE.md) | problems, compatibility, updating, removing, releasing |
+| [Security](docs/SECURITY.md) | protections, limits, reporting a vulnerability |
+| [Architecture](docs/ARCHITECTURE.md) | how it's built and why |
+| [Development and testing](docs/DEVELOPMENT_AND_TESTING.md) | working on it, tests, evals |
+| [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) | |
 
-## Development
+It is made for Windows, macOS and Linux; the [compatibility table](docs/TROUBLESHOOTING_AND_RELEASE.md#compatibility) says
+what was tested where.
 
-```powershell
-pnpm install
-pnpm check      # lint, typecheck, static checks, dist freshness, tests
-pnpm smoke      # isolated install of both plugins from this folder
-claude --plugin-dir plugins/codeneym --plugin-dir plugins/codeneym-guard
-```
+Inspired by [Superpowers](https://github.com/obra/superpowers), [Ponytail](https://github.com/DietrichGebert/ponytail),
+[Agent Skills](https://github.com/addyosmani/agent-skills) and
+[Pstack](https://github.com/cursor/plugins/tree/main/pstack). The text and code here are original.
 
-## Privacy and security
-
-No telemetry and no network calls from hooks or the CLI. See [SECURITY.md](SECURITY.md).
-
-License: [MIT](LICENSE).
+License: [MIT](LICENSE)

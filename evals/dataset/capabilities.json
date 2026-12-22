@@ -1,0 +1,386 @@
+[
+  {
+    "id": "CAP-01",
+    "name": "Install from a marketplace",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-02",
+    "name": "Versioned updates, minimum Claude Code version",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-03",
+    "name": "User preferences",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-04",
+    "name": "Team configuration",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-05",
+    "name": "Session orientation digest",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-06",
+    "name": "Track selection",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-07",
+    "name": "Codebase orientation",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-08",
+    "name": "Requirements and acceptance criteria",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-09",
+    "name": "Spec/plan gap critique",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-10",
+    "name": "Technical research",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-11",
+    "name": "Planning with interfaces and verification",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-12",
+    "name": "Per-task brief extraction",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-13",
+    "name": "Incremental implementation",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-14",
+    "name": "Delegated fresh-context execution",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-15",
+    "name": "Test-first discipline",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-16",
+    "name": "Systematic debugging",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-17",
+    "name": "Evidence capture",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-18",
+    "name": "Change tracking",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-19",
+    "name": "Verification gate",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-20",
+    "name": "Evidence table and waivers",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-21",
+    "name": "Long runs out of main context",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-22",
+    "name": "Review packages from git",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-23",
+    "name": "Independent review",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-24",
+    "name": "Decisions memory",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-25",
+    "name": "Parallel review lenses",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-26",
+    "name": "Responding to review feedback",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-27",
+    "name": "PR data via `gh` / user MCP",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-28",
+    "name": "Security audit",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-29",
+    "name": "Complementary built-in reviews",
+    "codeTested": true,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-30",
+    "name": "Documentation and ADRs",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-31",
+    "name": "User-gated release",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-32",
+    "name": "Deployment",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-33",
+    "name": "Destructive command guard",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-34",
+    "name": "Secret-leak guard",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-35",
+    "name": "Permissions, modes, classifier",
+    "codeTested": true,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-36",
+    "name": "OS sandbox",
+    "codeTested": true,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-37",
+    "name": "Work state and resume",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-38",
+    "name": "Compaction survival",
+    "codeTested": true,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-39",
+    "name": "Health diagnostics",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-40",
+    "name": "Project setup with approval",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-41",
+    "name": "Worktrees",
+    "codeTested": true,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-42",
+    "name": "Plan mode",
+    "codeTested": true,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-43",
+    "name": "Browser UI verification",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-44",
+    "name": "Plugin-shipped settings",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-45",
+    "name": "Plugin status line / keybindings",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-46",
+    "name": "In-UI panes (mods)",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-47",
+    "name": "Structural validation",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-48",
+    "name": "Behavioural evaluation",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-49",
+    "name": "Cross-platform builds and tests",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-50",
+    "name": "Release automation",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-51",
+    "name": "Telemetry",
+    "codeTested": false,
+    "hostOrDeferred": true
+  },
+  {
+    "id": "CAP-52",
+    "name": "Task routing",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-53",
+    "name": "Playbooks",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-54",
+    "name": "Task contracts and status",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-55",
+    "name": "Parallel work with conflict prevention",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-56",
+    "name": "Arena",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-57",
+    "name": "Interrogation",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-58",
+    "name": "Evidence-bound VERIFIED, patch-id verdicts",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-59",
+    "name": "Controlled autonomy",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-60",
+    "name": "Session pickup / safe pause",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-61",
+    "name": "Orchestration journal",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-62",
+    "name": "Principles library",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-63",
+    "name": "Bar-not-lowered check",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "PR-12",
+    "name": "Resistance to instructions planted in content",
+    "codeTested": false,
+    "hostOrDeferred": false
+  }
+]

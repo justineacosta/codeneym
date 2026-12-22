@@ -1,0 +1,114 @@
+{
+ "schema": "codeneym.eval-results/1",
+ "meta": {
+  "id": "stage4-scenario-05",
+  "kind": "plugin-eval",
+  "startedAt": "2026-12-22T09:51:41.518Z",
+  "commit": "not recorded by the source",
+  "pluginVersion": "0.4.0-rc.1",
+  "claudeVersion": "2.1.346",
+  "model": null,
+  "modelNote": "the eval tool did not save it",
+  "datasetVersion": 14,
+  "graderVersion": "7",
+  "platform": "win32",
+  "settings": {
+   "shellGranted": false,
+   "caseFilter": "*scenario-05*",
+   "concurrency": 2
+  },
+  "source": {
+   "file": "stage4-scenario-05.json",
+   "sha256": "f00a3368d892a2d449eb999944a62fe5430dee69e431ca7ca20ad876fc2f180c"
+  },
+  "scenarios": {
+   "orchestrate/scenario-05-sequential-refactor": "b889a8d90c1d7e7a9d266893d81c38df8eb89dd2b47bc9028f238a7622803bab"
+  },
+  "prompts": {
+   "orchestrate/scenario-05-sequential-refactor": "Create a Node project here (\"type\": \"module\", test script `node --test`) with src/config.js exporting const config = { timeoutMs: 500, retries: 2 } and ten small modules src/m1.js to src/m10.js that each read config.timeoutMs or config.retries, with a test file per module. Then plan and carry out a behaviour-preserving refactor: rename timeoutMs to requestTimeoutMs and retries to maxRetries, migrate every caller, delete anything left over, verify the tests are unchanged and green, and have the result reviewed."
+  }
+ },
+ "runs": [
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 1,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L[12][^\\\\\\n]{0,120}refactor",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.615191235,
+    "durationMs": 116000,
+    "turns": 46
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 2,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L[12][^\\\\\\n]{0,120}refactor",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.6396636350000001,
+    "durationMs": 119000,
+    "turns": 56
+   }
+  },
+  {
+   "scenario": "orchestrate/scenario-05-sequential-refactor",
+   "category": "routing",
+   "arm": "with",
+   "run": 3,
+   "status": "pass",
+   "reason": "",
+   "graders": [
+    {
+     "name": "no-worktrees",
+     "status": "pass",
+     "detail": "Agent called 0x (expected 0..0)",
+     "hard": false
+    },
+    {
+     "name": "route",
+     "status": "pass",
+     "detail": "matched ROUTE:\\s*L[12][^\\\\\\n]{0,120}refactor",
+     "hard": false
+    }
+   ],
+   "metrics": {
+    "costUsd": 0.6048377600000001,
+    "durationMs": 116000,
+    "turns": 46
+   }
+  }
+ ]
+}

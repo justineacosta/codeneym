@@ -1,0 +1,12 @@
+reference shingles 712069
+plugins\codeneym\agents\implementer.md 2 of 465 | run it and confirm it fails for the expected | superpowers/2026-06-10-visual-companion-auth-hardening-design.md
+plugins\codeneym\templates\review-report.md 2 of 110 | so the user can say fix 2 and 5 | ponytail/SKILL.md
+src\lib\fsx.ts 2 of 359 | atomics wait new int32array new sharedarraybuffer 4 0 0 | ponytail/ledger.js
+src\lib\git.ts 2 of 640 | from node fs import tmpdir from node os import | ponytail/extension.test.js
+src\lib\workspace.ts 2 of 369 | writefilesync from node fs import join from node path | plugins/pstack/bootstrap.ts
+shared 10 of 60764
+reference commits:
+superpowers 522986dabe61efd8bee711a6ffe30df679cf6195
+ponytail c01848810e995f356b91dfcf5d1d24fa8c5dda67
+agent-skills 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41
+plugins 0e62c9820c8b4a4b755e5fd3d7942635298fdd4d
