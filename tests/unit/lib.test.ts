@@ -74,7 +74,7 @@ describe("redact / findSecrets", () => {
     assert.equal(redact("pnpm test --filter api"), "pnpm test --filter api");
   });
   it("reports detector and line, never the value", () => {
-    const f = findSecrets(`line one\nconst k = "AKIA${"A".repeat(16)}";\n-----BEGIN RSA PRIVATE KEY-----`);
+    const f = findSecrets(`line one\nconst k = "AKIA${"A".repeat(16)}";\n-----BEGIN RSA PRIVATE KEY-----`); // fake-secret
     assert.deepEqual(
       f.map((x) => [x.id, x.line]),
       [

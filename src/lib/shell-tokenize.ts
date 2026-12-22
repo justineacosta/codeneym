@@ -12,6 +12,8 @@ export interface Segment {
   words: string[];
   /** Raw text of the segment (trimmed), for diagnostics. */
   raw: string;
+  /** Open parentheses around the segment, outermost first: `cd` in `( … )` ends with it. */
+  scope: number[];
 }
 
 export class ParseError extends Error {}
@@ -29,6 +31,8 @@ export function tokenize(line: string): Segment[] {
   let raw = "";
   let op: Operator = "start";
   let quote: "'" | '"' | null = null;
+  let scope: number[] = [];
+  let groups = 0;
 
   const endWord = () => {
     if (inWord) words.push(word);
@@ -37,7 +41,7 @@ export function tokenize(line: string): Segment[] {
   };
   const endSegment = (next: Operator) => {
     endWord();
-    if (words.length > 0) segments.push({ op, words, raw: raw.trim() });
+    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
     else if (next === "|" || next === "&&" || next === "||") {
       // Operator with an empty left side, e.g. `| sh`: keep the operator for the next segment.
     }
@@ -120,6 +124,7 @@ export function tokenize(line: string): Segment[] {
     }
     if (c === "$" && n === "(") {
       endSegment("sub");
+      scope = [...scope, ++groups];
       i++;
       continue;
     }
@@ -131,6 +136,8 @@ export function tokenize(line: string): Segment[] {
         continue;
       }
       endSegment("sub");
+      if (c === "(") scope = [...scope, ++groups];
+      if (c === ")") scope = scope.slice(0, -1);
       continue;
     }
     word += c;

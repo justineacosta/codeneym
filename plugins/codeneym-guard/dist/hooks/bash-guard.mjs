@@ -382,6 +382,8 @@ function tokenize(line) {
   let raw = "";
   let op = "start";
   let quote = null;
+  let scope = [];
+  let groups = 0;
   const endWord = () => {
     if (inWord) words.push(word);
     word = "";
@@ -389,7 +391,7 @@ function tokenize(line) {
   };
   const endSegment = (next) => {
     endWord();
-    if (words.length > 0) segments.push({ op, words, raw: raw.trim() });
+    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
     else if (next === "|" || next === "&&" || next === "||") {
     }
     words = [];
@@ -468,6 +470,7 @@ function tokenize(line) {
     }
     if (c === "$" && n === "(") {
       endSegment("sub");
+      scope = [...scope, ++groups];
       i++;
       continue;
     }
@@ -478,6 +481,8 @@ function tokenize(line) {
         continue;
       }
       endSegment("sub");
+      if (c === "(") scope = [...scope, ++groups];
+      if (c === ")") scope = scope.slice(0, -1);
       continue;
     }
     word += c;
@@ -545,7 +550,9 @@ var SHELLS = /* @__PURE__ */ new Set([
   "powershell",
   "iex",
   "invoke-expression",
-  "cmd"
+  "cmd",
+  "source",
+  "."
 ]);
 var DOWNLOADERS = /* @__PURE__ */ new Set([
   "curl",
@@ -597,7 +604,7 @@ function expandHome(p, env) {
   return p.replace(/^\$HOME\b|^\$\{HOME\}|^\$env:USERPROFILE\b|^%USERPROFILE%/i, env.home);
 }
 function broadTarget(raw, env) {
-  const t = raw.replace(/^["']|["']$/g, "");
+  const t = raw.replace(/^["']|["']$/g, "").replace(/^(?:\$PWD\b|\$\{PWD\}|\$pwd\b|%CD%)/i, env.cwd);
   if (/^(\/|\/\*|[A-Za-z]:[\\/]?\*?|\\|~[\\/]?\*?|\$HOME[\\/]?\*?|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%|%SystemRoot%|\.\.([\\/]\*?)?|\.\.[\\/]\.\.)$/i.test(
     t
   )) {
@@ -608,19 +615,36 @@ function broadTarget(raw, env) {
     return here === null || here === "" ? t : null;
   }
   const expanded = expandHome(t, env);
-  if (/[*?]/.test(expanded) && !expanded.includes("/") && !expanded.includes("\\")) return null;
   const isAbs = /^([A-Za-z]:[\\/]|\/|\\\\)/.test(expanded);
-  if (isAbs || expanded.split(/[\\/]/).includes("..")) {
-    const abs = isAbs ? expanded : resolve3(env.cwd, expanded);
-    const rel = relativeInside(env.project, abs);
-    if (rel === null) return t;
-    if (rel === "" || rel === "*") return t;
-  }
-  return null;
+  const rel = relativeInside(env.project, isAbs ? expanded : resolve3(env.cwd, expanded));
+  return rel === null || rel === "" || rel === "*" ? t : null;
+}
+var FIND_FILTER = /^-(?:i?name|i?path|i?wholename|i?regex|[acm](?:time|min)|size|newer.*|empty|user|group|perm)$/;
+function findDelete(words) {
+  if (programName(words[0] ?? "") !== "find") return null;
+  const args = words.slice(1);
+  const runsRm = args.some(
+    (a, i) => /^-(?:exec|ok)(?:dir)?$/.test(a) && RM_PROGRAMS.has(programName(args[i + 1] ?? ""))
+  );
+  if (!runsRm && !args.includes("-delete")) return null;
+  const end = args.findIndex((a) => /^[-(!]/.test(a));
+  const starts = args.slice(0, end < 0 ? void 0 : end);
+  return { starts: starts.length ? starts : ["."], filtered: args.some((a) => FIND_FILTER.test(a)) };
 }
 function recursiveDelete(seg, env) {
   const words = commandWords(seg.words);
   const prog = programName(words[0] ?? "");
+  const find = findDelete(words);
+  if (find) {
+    const hit = find.starts.map((s) => broadTarget(s, env)).find((s) => s !== null);
+    const outside = find.starts.some((s) => broadTarget(`${s}/x`, env) !== null);
+    if (hit === void 0 || find.filtered && !outside) return null;
+    return {
+      decision: find.filtered ? env.destructive : "deny",
+      rule: "recursive-delete-broad",
+      reason: `\`find\` would delete files under ${JSON.stringify(hit)}: the whole project or a path outside it. Delete specific paths inside the project instead.`
+    };
+  }
   if (!RM_PROGRAMS.has(prog)) return null;
   const args = normaliseFlags(words.slice(1));
   const recursive = args.includes("-r") || args.includes("--recursive") || args.includes("-recurse") || args.some((a) => /^\/s$/i.test(a));
@@ -638,12 +662,13 @@ function recursiveDelete(seg, env) {
   }
   return null;
 }
-function deleteWithoutCopy(seg, env, cwd) {
+function deleteWithoutCopy(seg, env) {
   const words = commandWords(seg.words);
-  if (!RM_PROGRAMS.has(programName(words[0] ?? ""))) return null;
-  const targets = words.slice(1).map((a) => a.replace(/^["']|["']$/g, "")).filter((a) => a && !a.startsWith("-") && !/^\/[a-z]$/i.test(a) && !/[$%`]/.test(a));
+  const find = findDelete(words);
+  if (find?.filtered || !find && !RM_PROGRAMS.has(programName(words[0] ?? ""))) return null;
+  const targets = (find?.starts ?? words.slice(1)).map((a) => a.replace(/^["']|["']$/g, "")).filter((a) => a && !a.startsWith("-") && !/^\/[a-z]$/i.test(a) && !/[$%`]/.test(a));
   if (targets.length === 0) return null;
-  const files = env.withoutCopy(targets, cwd);
+  const files = env.withoutCopy(targets, env.cwd);
   if (files.length === 0) return null;
   const show = files.slice(0, 3).map((f) => {
     const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
@@ -676,6 +701,8 @@ function gitRules(seg, env) {
       const branches = refs.slice(1).map((r) => r.replace(/^\+/, "").replace(/^:/, "").split(":").pop() ?? r);
       const targetBranches = branches.length > 0 ? branches : [env.currentBranch() ?? ""];
       const hitsProtected = targetBranches.some((b) => b && isProtected(b, env));
+      if (flags.includes("--mirror") || flags.includes("--prune"))
+        return ask("git-push-prune", "This push deletes every remote branch that doesn't exist here.");
       if (force)
         return ask(
           "git-force-push",
@@ -702,9 +729,23 @@ function gitRules(seg, env) {
       return null;
     case "clean": {
       const force = flags.includes("-f") || flags.includes("--force");
-      if (force && (flags.includes("-d") || flags.includes("-x"))) {
-        return ask("git-clean", "`git clean` with -d/-x permanently deletes untracked (and ignored) files.");
-      }
+      const dry = flags.includes("-n") || flags.includes("--dry-run");
+      if (force && !dry)
+        return ask("git-clean", "`git clean -f` permanently deletes files git has no copy of.");
+      return null;
+    }
+    case "stash":
+      if (args[0] === "clear" || args[0] === "drop")
+        return ask("git-discard-changes", `\`git stash ${args[0]}\` deletes stashed changes.`);
+      return null;
+    case "worktree":
+      if (args[0] === "remove" && (flags.includes("-f") || flags.includes("--force")))
+        return ask("git-discard-changes", "Removing a worktree by force deletes its uncommitted changes.");
+      return null;
+    case "update-ref": {
+      const ref = args.find((a) => !a.startsWith("-"))?.replace(/^refs\/heads\//, "");
+      if (flags.includes("-d") && ref && isProtected(ref, env))
+        return ask("git-delete-protected", `Deleting protected branch ${ref}.`);
       return null;
     }
     case "branch": {
@@ -727,10 +768,13 @@ function gitRules(seg, env) {
     }
     case "checkout":
     case "restore":
-      if (args.some((a) => a === "." || a === "./") && env.isDirty() !== false) {
-        return ask("git-discard-changes", `\`git ${sub} .\` discards uncommitted changes.`);
-      }
+    case "switch": {
+      const all = sub !== "switch" && args.some((a) => a === "." || a === "./");
+      const forced = sub !== "restore" && (flags.includes("-f") || flags.includes("--force") || flags.includes("--discard-changes"));
+      if ((all || forced) && env.isDirty() !== false)
+        return ask("git-discard-changes", `This \`git ${sub}\` discards uncommitted changes.`);
       return null;
+    }
     default:
       return null;
   }
@@ -817,10 +861,14 @@ function databaseDestruction(seg, env) {
   }
   return null;
 }
+var VALUE_FLAGS = /^(?:--(?:access|tag|registry|otp|filter|workspace|prefix|dir|cwd|manifest-path|repo)|-[FwCR])$/;
+function plainArgs(args) {
+  return args.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.test(args[i - 1] ?? ""));
+}
 function publish(seg, env) {
   const words = commandWords(seg.words);
   const prog = programName(words[0] ?? "");
-  const args = words.slice(1);
+  const args = plainArgs(words.slice(1));
   for (const [p, test] of PUBLISH) {
     if (prog === p && test(args)) {
       return {
@@ -864,24 +912,57 @@ var SEGMENT_RULES = [
   databaseDestruction,
   publish
 ];
-function evaluateCommand(command, env) {
+function innerCommand(words) {
+  const prog = programName(words[0] ?? "");
+  if (prog === "eval") return words.slice(1).join(" ");
+  if (/^(?:sh|bash|zsh|dash|ksh|fish)$/.test(prog)) {
+    const i2 = words.findIndex((w) => /^-[a-z]*c$/.test(w));
+    return i2 > 0 ? words[i2 + 1] ?? null : null;
+  }
+  const flag = prog === "cmd" ? /^\/[ck]$/i : /^(?:pwsh|powershell)$/.test(prog) ? /^-c(?:o[a-z]*)?$/i : null;
+  const i = flag ? words.findIndex((w) => flag.test(w)) : -1;
+  return i > 0 ? withSlashes(words.slice(i + 1).join(" ")) : null;
+}
+var withSlashes = (command) => command.replaceAll("\\", "/");
+var MAX_NESTING = 3;
+function evaluateCommand(command, env, nesting = 0) {
   let segments;
   try {
-    segments = tokenize(command);
+    segments = tokenize(command.replace(/\$\(pwd\)|`pwd`/g, () => "$PWD"));
   } catch (err) {
     if (err instanceof ParseError) return fallback(command, env);
     throw err;
   }
   const verdicts = [];
-  let cwd = env.cwd;
+  const folders = /* @__PURE__ */ new Map();
+  const folderOf = (scope) => {
+    for (const id of [...scope].reverse()) if (folders.has(id)) return folders.get(id);
+    return folders.get(0) ?? env.cwd;
+  };
   for (const seg of segments) {
     const words = commandWords(seg.words);
-    if (/^(?:cd|set-location|pushd)$/.test(programName(words[0] ?? "")) && words[1] && !/[$%`]/.test(words[1]))
-      cwd = resolve3(cwd, expandHome(words[1].replace(/^["']|["']$/g, ""), env));
-    const lost = deleteWithoutCopy(seg, env, cwd);
+    const prog = programName(words[0] ?? "");
+    if (/^(?:cd|set-location|pushd|popd)$/.test(prog)) {
+      const to = words[1]?.replace(/^["']|["']$/g, "");
+      const next = prog === "popd" || to === "-" ? env.cwd : to && !/[$%`]/.test(to) ? resolve3(folderOf(seg.scope), expandHome(to, env)) : null;
+      if (next) folders.set(seg.scope.at(-1) ?? 0, next);
+    }
+    const here = { ...env, cwd: folderOf(seg.scope) };
+    const inner = innerCommand(words);
+    if (inner && nesting < MAX_NESTING) {
+      const v = evaluateCommand(inner, here, nesting + 1);
+      if (v) verdicts.push(v);
+      if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
+        verdicts.push({
+          decision: env.destructive,
+          rule: "remote-script",
+          reason: "This runs the output of a download as code. codeneym-guard asks before running remote code."
+        });
+    }
+    const lost = deleteWithoutCopy(seg, here);
     if (lost) verdicts.push(lost);
     for (const rule of SEGMENT_RULES) {
-      const v = rule(seg, env);
+      const v = rule(seg, here);
       if (v) verdicts.push(v);
     }
   }
@@ -1006,7 +1087,12 @@ await runHook(
     if (!input || input.tool_name !== "Bash" && input.tool_name !== "PowerShell") return void 0;
     const command = typeof input.tool_input?.command === "string" ? input.tool_input.command : "";
     if (!command) return void 0;
-    return toOutput(evaluateCommand(command, guardEnvs(input).bash));
+    return toOutput(
+      evaluateCommand(
+        input.tool_name === "PowerShell" ? withSlashes(command) : command,
+        guardEnvs(input).bash
+      )
+    );
   },
   () => failClosedOutput()
 );

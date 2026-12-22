@@ -789,6 +789,8 @@ function tokenize(line) {
   let raw = "";
   let op = "start";
   let quote = null;
+  let scope = [];
+  let groups = 0;
   const endWord = () => {
     if (inWord) words.push(word);
     word = "";
@@ -796,7 +798,7 @@ function tokenize(line) {
   };
   const endSegment = (next) => {
     endWord();
-    if (words.length > 0) segments.push({ op, words, raw: raw.trim() });
+    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
     else if (next === "|" || next === "&&" || next === "||") {
     }
     words = [];
@@ -875,6 +877,7 @@ function tokenize(line) {
     }
     if (c === "$" && n === "(") {
       endSegment("sub");
+      scope = [...scope, ++groups];
       i++;
       continue;
     }
@@ -885,6 +888,8 @@ function tokenize(line) {
         continue;
       }
       endSegment("sub");
+      if (c === "(") scope = [...scope, ++groups];
+      if (c === ")") scope = scope.slice(0, -1);
       continue;
     }
     word += c;

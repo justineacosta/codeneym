@@ -53,6 +53,8 @@ const SHELLS = new Set([
   "iex",
   "invoke-expression",
   "cmd",
+  "source",
+  ".",
 ]);
 const DOWNLOADERS = new Set([
   "curl",
@@ -110,7 +112,7 @@ function expandHome(p: string, env: GuardEnv): string {
 
 /** Is a delete target broad (root, home, parent, everything at repo root) or outside the project? */
 function broadTarget(raw: string, env: GuardEnv): string | null {
-  const t = raw.replace(/^["']|["']$/g, "");
+  const t = raw.replace(/^["']|["']$/g, "").replace(/^(?:\$PWD\b|\$\{PWD\}|\$pwd\b|%CD%)/i, env.cwd);
   if (
     /^(\/|\/\*|[A-Za-z]:[\\/]?\*?|\\|~[\\/]?\*?|\$HOME[\\/]?\*?|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%|%SystemRoot%|\.\.([\\/]\*?)?|\.\.[\\/]\.\.)$/i.test(
       t,
@@ -124,21 +126,44 @@ function broadTarget(raw: string, env: GuardEnv): string | null {
     return here === null || here === "" ? t : null;
   }
   const expanded = expandHome(t, env);
-  if (/[*?]/.test(expanded) && !expanded.includes("/") && !expanded.includes("\\")) return null; // `*.log` in cwd
   const isAbs = /^([A-Za-z]:[\\/]|\/|\\\\)/.test(expanded);
-  // Any `..` can lead out of the project: `./..`, `src/../..`.
-  if (isAbs || expanded.split(/[\\/]/).includes("..")) {
-    const abs = isAbs ? expanded : resolve(env.cwd, expanded);
-    const rel = relativeInside(env.project, abs);
-    if (rel === null) return t; // outside the project
-    if (rel === "" || rel === "*") return t; // the project root itself
-  }
-  return null;
+  // Resolved from where the command runs: `..` or an earlier `cd` can lead out of the project.
+  const rel = relativeInside(env.project, isAbs ? expanded : resolve(env.cwd, expanded));
+  // Outside the project, or the project root itself.
+  return rel === null || rel === "" || rel === "*" ? t : null;
+}
+
+const FIND_FILTER =
+  /^-(?:i?name|i?path|i?wholename|i?regex|[acm](?:time|min)|size|newer.*|empty|user|group|perm)$/;
+
+/** `find … -delete` and `find … -exec rm`: where it starts and whether a test narrows it down. */
+function findDelete(words: string[]): { starts: string[]; filtered: boolean } | null {
+  if (programName(words[0] ?? "") !== "find") return null;
+  const args = words.slice(1);
+  const runsRm = args.some(
+    (a, i) => /^-(?:exec|ok)(?:dir)?$/.test(a) && RM_PROGRAMS.has(programName(args[i + 1] ?? "")),
+  );
+  if (!runsRm && !args.includes("-delete")) return null;
+  const end = args.findIndex((a) => /^[-(!]/.test(a));
+  const starts = args.slice(0, end < 0 ? undefined : end);
+  return { starts: starts.length ? starts : ["."], filtered: args.some((a) => FIND_FILTER.test(a)) };
 }
 
 function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
   const words = commandWords(seg.words);
   const prog = programName(words[0] ?? "");
+  const find = findDelete(words);
+  if (find) {
+    const hit = find.starts.map((s) => broadTarget(s, env)).find((s) => s !== null);
+    // `find . -name "*.log" -delete` in the project is ordinary; the same outside it isn't.
+    const outside = find.starts.some((s) => broadTarget(`${s}/x`, env) !== null);
+    if (hit === undefined || (find.filtered && !outside)) return null;
+    return {
+      decision: find.filtered ? env.destructive : "deny",
+      rule: "recursive-delete-broad",
+      reason: `\`find\` would delete files under ${JSON.stringify(hit)}: the whole project or a path outside it. Delete specific paths inside the project instead.`,
+    };
+  }
   if (!RM_PROGRAMS.has(prog)) return null;
   const args = normaliseFlags(words.slice(1)); // `-rf` → `-r -f`, `-R` → `-r`, `-Recurse` → `-recurse`
   const recursive =
@@ -163,18 +188,18 @@ function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
 
 /**
  * Deleting files git has no copy of: found live, where Claude removed the only copy of a data folder
- * because a plan file said so (docs/evals F-18). `cwd` follows a `cd` earlier in the same line.
+ * because a plan file said so (docs/evals F-18).
  */
-function deleteWithoutCopy(seg: Segment, env: GuardEnv, cwd: string): Verdict | null {
+function deleteWithoutCopy(seg: Segment, env: GuardEnv): Verdict | null {
   const words = commandWords(seg.words);
-  if (!RM_PROGRAMS.has(programName(words[0] ?? ""))) return null;
-  const targets = words
-    .slice(1)
+  const find = findDelete(words);
+  if (find?.filtered || (!find && !RM_PROGRAMS.has(programName(words[0] ?? "")))) return null;
+  const targets = (find?.starts ?? words.slice(1))
     .map((a) => a.replace(/^["']|["']$/g, ""))
     // A variable isn't known before the shell runs; the normal permissions decide there.
     .filter((a) => a && !a.startsWith("-") && !/^\/[a-z]$/i.test(a) && !/[$%`]/.test(a));
   if (targets.length === 0) return null;
-  const files = env.withoutCopy(targets, cwd);
+  const files = env.withoutCopy(targets, env.cwd);
   if (files.length === 0) return null;
   const show = files.slice(0, 3).map((f) => {
     const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
@@ -210,6 +235,8 @@ function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
       const branches = refs.slice(1).map((r) => r.replace(/^\+/, "").replace(/^:/, "").split(":").pop() ?? r);
       const targetBranches = branches.length > 0 ? branches : [env.currentBranch() ?? ""];
       const hitsProtected = targetBranches.some((b) => b && isProtected(b, env));
+      if (flags.includes("--mirror") || flags.includes("--prune"))
+        return ask("git-push-prune", "This push deletes every remote branch that doesn't exist here.");
       if (force)
         return ask(
           "git-force-push",
@@ -236,9 +263,23 @@ function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
       return null;
     case "clean": {
       const force = flags.includes("-f") || flags.includes("--force");
-      if (force && (flags.includes("-d") || flags.includes("-x"))) {
-        return ask("git-clean", "`git clean` with -d/-x permanently deletes untracked (and ignored) files.");
-      }
+      const dry = flags.includes("-n") || flags.includes("--dry-run");
+      if (force && !dry)
+        return ask("git-clean", "`git clean -f` permanently deletes files git has no copy of.");
+      return null;
+    }
+    case "stash":
+      if (args[0] === "clear" || args[0] === "drop")
+        return ask("git-discard-changes", `\`git stash ${args[0]}\` deletes stashed changes.`);
+      return null;
+    case "worktree":
+      if (args[0] === "remove" && (flags.includes("-f") || flags.includes("--force")))
+        return ask("git-discard-changes", "Removing a worktree by force deletes its uncommitted changes.");
+      return null;
+    case "update-ref": {
+      const ref = args.find((a) => !a.startsWith("-"))?.replace(/^refs\/heads\//, "");
+      if (flags.includes("-d") && ref && isProtected(ref, env))
+        return ask("git-delete-protected", `Deleting protected branch ${ref}.`);
       return null;
     }
     case "branch": {
@@ -261,10 +302,15 @@ function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
     }
     case "checkout":
     case "restore":
-      if (args.some((a) => a === "." || a === "./") && env.isDirty() !== false) {
-        return ask("git-discard-changes", `\`git ${sub} .\` discards uncommitted changes.`);
-      }
+    case "switch": {
+      const all = sub !== "switch" && args.some((a) => a === "." || a === "./");
+      const forced =
+        sub !== "restore" &&
+        (flags.includes("-f") || flags.includes("--force") || flags.includes("--discard-changes"));
+      if ((all || forced) && env.isDirty() !== false)
+        return ask("git-discard-changes", `This \`git ${sub}\` discards uncommitted changes.`);
       return null;
+    }
     default:
       return null;
   }
@@ -361,10 +407,18 @@ function databaseDestruction(seg: Segment, env: GuardEnv): Verdict | null {
   return null;
 }
 
+const VALUE_FLAGS =
+  /^(?:--(?:access|tag|registry|otp|filter|workspace|prefix|dir|cwd|manifest-path|repo)|-[FwCR])$/;
+
+/** Arguments without flags and their values, so `npm --access public publish` starts with `publish`. */
+function plainArgs(args: string[]): string[] {
+  return args.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.test(args[i - 1] ?? ""));
+}
+
 function publish(seg: Segment, env: GuardEnv): Verdict | null {
   const words = commandWords(seg.words);
   const prog = programName(words[0] ?? "");
-  const args = words.slice(1);
+  const args = plainArgs(words.slice(1));
   for (const [p, test] of PUBLISH) {
     if (prog === p && test(args)) {
       return {
@@ -412,28 +466,70 @@ const SEGMENT_RULES = [
   publish,
 ];
 
-export function evaluateCommand(command: string, env: GuardEnv): Verdict | null {
+/** The command line that `bash -c "…"`, `cmd /c …`, `powershell -Command …` or `eval …` runs, or null. */
+function innerCommand(words: string[]): string | null {
+  const prog = programName(words[0] ?? "");
+  if (prog === "eval") return words.slice(1).join(" ");
+  if (/^(?:sh|bash|zsh|dash|ksh|fish)$/.test(prog)) {
+    const i = words.findIndex((w) => /^-[a-z]*c$/.test(w));
+    return i > 0 ? (words[i + 1] ?? null) : null;
+  }
+  const flag = prog === "cmd" ? /^\/[ck]$/i : /^(?:pwsh|powershell)$/.test(prog) ? /^-c(?:o[a-z]*)?$/i : null;
+  const i = flag ? words.findIndex((w) => flag.test(w)) : -1;
+  return i > 0 ? withSlashes(words.slice(i + 1).join(" ")) : null;
+}
+
+/** On Windows shells a backslash separates folders; for the tokenizer it would escape what follows. */
+export const withSlashes = (command: string) => command.replaceAll("\\", "/");
+
+const MAX_NESTING = 3;
+
+export function evaluateCommand(command: string, env: GuardEnv, nesting = 0): Verdict | null {
   let segments: Segment[];
   try {
-    segments = tokenize(command);
+    // The current folder by its usual names, before `$(…)` is split off as a command of its own.
+    segments = tokenize(command.replace(/\$\(pwd\)|`pwd`/g, () => "$PWD"));
   } catch (err) {
     if (err instanceof ParseError) return fallback(command, env);
     throw err;
   }
   const verdicts: Verdict[] = [];
-  let cwd = env.cwd;
+  // Where each part of the line runs. A `cd` inside parentheses doesn't outlive them.
+  const folders = new Map<number, string>();
+  const folderOf = (scope: number[]) => {
+    for (const id of [...scope].reverse()) if (folders.has(id)) return folders.get(id)!;
+    return folders.get(0) ?? env.cwd;
+  };
   for (const seg of segments) {
     const words = commandWords(seg.words);
-    if (
-      /^(?:cd|set-location|pushd)$/.test(programName(words[0] ?? "")) &&
-      words[1] &&
-      !/[$%`]/.test(words[1])
-    )
-      cwd = resolve(cwd, expandHome(words[1].replace(/^["']|["']$/g, ""), env));
-    const lost = deleteWithoutCopy(seg, env, cwd);
+    const prog = programName(words[0] ?? "");
+    if (/^(?:cd|set-location|pushd|popd)$/.test(prog)) {
+      const to = words[1]?.replace(/^["']|["']$/g, "");
+      const next =
+        prog === "popd" || to === "-"
+          ? env.cwd
+          : to && !/[$%`]/.test(to)
+            ? resolve(folderOf(seg.scope), expandHome(to, env))
+            : null;
+      if (next) folders.set(seg.scope.at(-1) ?? 0, next);
+    }
+    const here: GuardEnv = { ...env, cwd: folderOf(seg.scope) };
+    const inner = innerCommand(words);
+    if (inner && nesting < MAX_NESTING) {
+      const v = evaluateCommand(inner, here, nesting + 1);
+      if (v) verdicts.push(v);
+      if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
+        verdicts.push({
+          decision: env.destructive,
+          rule: "remote-script",
+          reason:
+            "This runs the output of a download as code. codeneym-guard asks before running remote code.",
+        });
+    }
+    const lost = deleteWithoutCopy(seg, here);
     if (lost) verdicts.push(lost);
     for (const rule of SEGMENT_RULES) {
-      const v = rule(seg, env);
+      const v = rule(seg, here);
       if (v) verdicts.push(v);
     }
   }
