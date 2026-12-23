@@ -92,11 +92,12 @@ folder in `.codeneym/run/`, or mark it with `workspace update --work <id> --stat
 
 ## Compatibility
 
-As of the Stage 4 report of 2026-12-22:
+As of the Stage 4 report of 2026-12-22, with what was tested for 0.4.0-rc.3 on 2026-12-23:
 
 | | Status |
 |---|---|
 | Claude Code 2.1.346 | tested |
+| Claude Code 2.1.357 | installing, upgrading, removing and starting skills tested; no live sessions |
 | newer versions | expected to work, **not tested** |
 | older versions | not supported; from a local folder they only show a warning |
 | Windows 11 | tested, including live sessions |
@@ -105,7 +106,7 @@ As of the Stage 4 report of 2026-12-22:
 | Node 22, 24, 26 | tested; on macOS 22 and 24 |
 | headless (`claude -p`) | tested |
 | interactive terminal, IDE extensions, desktop app | expected to work, not tested systematically |
-| installation from GitHub | not tested yet |
+| installation from GitHub | tested on Windows |
 | Desktop WSL sessions | plugins don't load |
 
 Details and evidence: [Stage 4 report](../reports/STAGE_4_REPORT.md#11-compatibility-and-environment-validation).
@@ -140,11 +141,11 @@ Each plugin has its own version in `plugins/<plugin>/.claude-plugin/plugin.json`
 1.0, a new middle number may change behaviour. Candidates end in `-rc.N`. Tags look like `codeneym--v0.4.0`. A published
 version is never changed: a fix gets a new number.
 
-**Now:** codeneym 0.4.0-rc.2 and codeneym-guard 0.2.0-rc.1 are release candidates. Nothing has been published. The
+**Now:** codeneym 0.4.0-rc.3 and codeneym-guard 0.2.0-rc.2 are pre-releases on GitHub, the first published versions. The
 [Stage 4 report](../reports/STAGE_4_REPORT.md#22-final-release-readiness-assessment) describes 0.4.0-rc.1 and what was
-missing for a release. `main` has changes after rc.2, listed under "Unreleased" in both changelogs. They were compared live on
-20 development scenarios ([result](specs/2026-12-23-leaner-codeneym.md#result-of-step-2)), but the gates and the held-out
-scenarios haven't been run on them.
+missing for a final release. The changes since then were compared live on 20 development scenarios
+([result](specs/2026-12-23-leaner-codeneym.md#result-of-step-2)). Before the final 0.4.0, the nine gates and a new held-out set
+still have to be run.
 
 ## Preparing a release
 

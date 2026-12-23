@@ -1,6 +1,6 @@
 # Changelog: codeneym
 
-## Unreleased
+## 0.4.0-rc.3 (pre-release, 2026-12-23)
 
 **Most skills now wait for you.** Only `debug` and `audit` start by themselves. For the other ways of working type a command,
 such as `/codeneym:review`, `/codeneym:plan` or `/codeneym:orchestrate`; `/codeneym:help` lists them. For a large request Claude may
