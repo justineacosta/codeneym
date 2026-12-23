@@ -19,7 +19,7 @@ Start with `/codeneym:doctor`. For more detail switch on the **Debug log** optio
 | `doctor`: "no ledger for this session" | plugin added after the session began; hooks switched off (`disableAllHooks`, `allowManagedHooksOnly`); no Node; Desktop WSL session | new session; `node --version` must say 22 or higher; ask your administrator |
 | "project config has N problem(s)" | invalid `.codeneym/config.json` | `/codeneym:doctor` lists them; the valid parts still apply |
 | edits to documentation suddenly need a check | the project sets `evidence.ignore`, which replaces the defaults | add `**/*.md` and `docs/**` to the list |
-| `status` shows another evidence level than you set | it sees only the project's settings, not your options | none needed; the hooks use the right level |
+| `status` shows another evidence level than you set | the project's floor is stricter, or no hook has run since you changed it | see `enforcement.floor`; `status` is right again after the next edit or check |
 | old behaviour after an update | Claude Code still runs the old version | start a new session; `claude plugin list` shows the version |
 
 ### Skills, agents and commands

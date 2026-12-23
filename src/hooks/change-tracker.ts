@@ -5,7 +5,7 @@ import { matchesAny } from "../lib/glob.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { recordEdit, updateLedger } from "../lib/ledger.ts";
 import { relativeInside } from "../lib/paths.ts";
-import { agentType, type HookContext } from "./common.ts";
+import { agentType, type HookContext, signIn } from "./common.ts";
 
 export const EDIT_TOOLS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
 
@@ -35,7 +35,7 @@ export function handleChange(input: HookInput | null, ctx: HookContext): undefin
   }
   updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     recordEdit(l, rel, agentType(input), ctx.now);
-    l.lastHookAt = ctx.now.toISOString();
+    signIn(l, ctx);
   });
   ctx.log.log("edit", { path: rel });
   return undefined;

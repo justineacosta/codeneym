@@ -78,6 +78,7 @@ describe("ledger schema ↔ ledger code", () => {
       (o: { properties: { kind: { const: string } } }) => o.properties.kind.const,
     );
     for (const r of l.records) assert.ok(kinds.includes(r.kind));
+    assert.deepEqual(ledgerSchema.properties.enforcement.enum, [...ENFORCEMENT_LEVELS]);
   });
 });
 

@@ -355,7 +355,7 @@ The exit code has to belong to the check:
 ### Edits made through the shell
 
 Claude often writes files with `cat > file` or `sed -i`. In a git repository codeneym notices that by comparing file
-hashes: when a session starts, at each check, and at the next stop or `ledger show` after a shell command.
+hashes: when a session starts, at each check, and at the next stop, `status` or `ledger show` after a shell command.
 
 - Files that only a check itself wrote, such as coverage reports, don't count.
 - If you edit a file yourself while Claude runs shell commands, that counts too, because the check didn't see it.
@@ -561,8 +561,8 @@ session hook saved in `.codeneym/run/.session`.
 | `doctor [--data-dir <dir>] [--session <id>]` | check the installation |
 | `config validate` | check `.codeneym/config.json` |
 
-`status` has two gaps: it can't see your own Evidence gate option, only the project's floor, and it doesn't look for new
-[edits made through the shell](#edits-made-through-the-shell). For the exact state use `ledger show`.
+Claude Code gives your options only to hooks, so `status` takes your evidence level from the session record. Without a
+record it says that your own option isn't known.
 
 ### Orchestration commands
 

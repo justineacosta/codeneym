@@ -421,6 +421,10 @@ function makeContext(input, component, env = process.env) {
     now: /* @__PURE__ */ new Date()
   };
 }
+function signIn(l, ctx) {
+  l.lastHookAt = ctx.now.toISOString();
+  l.enforcement = ctx.options.enforcement;
+}
 function quoteData(s, max = 80) {
   const one = s.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim();
   const cut = one.length > max ? `${one.slice(0, max - 1)}…` : one;
@@ -965,7 +969,7 @@ function handleSessionStart(input, ctx) {
     const old = readLedger(ctx.dataDir, ctx.sessionId);
     const look = !old?.tree || old.shell ? lookAtTree(ctx.project) : null;
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
-      l.lastHookAt = ctx.now.toISOString();
+      signIn(l, ctx);
       l.cwd = ctx.project;
       if (look) observeTree(l, look, ctx.now);
       const ev = evidence(l, requiredChecks(ctx.config.config));

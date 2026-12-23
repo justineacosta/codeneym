@@ -88,6 +88,10 @@
       }
     },
     "lastHookAt": { "type": ["string", "null"] },
+    "enforcement": {
+      "enum": ["off", "advise", "enforce"],
+      "description": "The user's own evidence level as the last hook got it, for the command line."
+    },
     "createdAt": { "type": "string" }
   }
 }

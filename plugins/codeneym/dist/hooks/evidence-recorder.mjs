@@ -426,6 +426,10 @@ function makeContext(input, component, env = process.env) {
     now: /* @__PURE__ */ new Date()
   };
 }
+function signIn(l, ctx) {
+  l.lastHookAt = ctx.now.toISOString();
+  l.enforcement = ctx.options.enforcement;
+}
 function agentType(input) {
   return typeof input?.agent_type === "string" && input.agent_type ? input.agent_type.slice(0, 80) : null;
 }
@@ -1159,7 +1163,7 @@ function handleEvidence(mode2, input, ctx) {
       );
     }
     for (const rel of changed) recordEdit(l, rel, agentType(input), ctx.now);
-    l.lastHookAt = ctx.now.toISOString();
+    signIn(l, ctx);
   });
   ctx.log.log("verify", { runner: cls.runner, outcome: mode2, exit, staleFiles: changed.length });
   return void 0;

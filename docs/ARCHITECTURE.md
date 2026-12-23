@@ -155,8 +155,8 @@ sequenceDiagram
 - **State.** `evidence()` in `src/lib/ledger.ts` decides: `no-changes`, `unverified`, `failed`, `waived` or `verified`.
   A failure stays open until the same check passes. By default one passing check is enough; with
   `verify.required: "all"` each configured one is needed.
-- **Shell edits.** After a shell command the ledger is marked. The next check, stop, session start or `ledger show`
-  compares the hashes of changed files with the last look. If something differs, the generation goes up by one. Files
+- **Shell edits.** After a shell command the ledger is marked. The next check, stop, session start, `status` or
+  `ledger show` compares the hashes of changed files with the last look. If something differs, the generation goes up by one. Files
   that changed while only checks ran were written by those checks and become the new baseline.
 - **Which commands count.** The classifier splits the line into commands. The exit code must belong to a known check, so
   a pipe, `||`, or `;` after it disqualifies the line. In `a && b` both count.
@@ -267,7 +267,7 @@ seconds is taken over. A ledger that can't be read is started again. A ledger ke
 | From → to | Form |
 |---|---|
 | Claude Code → hook | JSON on stdin; JSON or nothing on stdout; exit code 0 |
-| Claude Code → hook, your options | environment variables `CLAUDE_PLUGIN_OPTION_<NAME>`. The CLI doesn't get them |
+| Claude Code → hook, your options | environment variables `CLAUDE_PLUGIN_OPTION_<NAME>`. The CLI doesn't get them; hooks leave the evidence level in the ledger for it |
 | Skill → CLI | arguments in; text or `--json` out; [exit codes](USER_GUIDE.md#helper-cli) with a meaning |
 | Skill → agent | a prompt that names files; a report that starts with a status or verdict line |
 | Lead → worker | contract and result files |

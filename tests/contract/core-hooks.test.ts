@@ -3,6 +3,7 @@
 // PostToolUseFailure with "Exit code N", Stop with stop_hook_active).
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -370,6 +371,46 @@ describe("HK-5 stop-gate", () => {
   });
   it("is silent when hooks never created a ledger", () => {
     assert.equal(stop(), undefined);
+  });
+});
+
+describe("status shows the user's own evidence level", () => {
+  // Claude Code hands plugin options to hooks only, so the command line learns them from the ledger.
+  const status = () => {
+    const { CLAUDE_PLUGIN_OPTION_ENFORCEMENT: _, ...shell } = process.env;
+    const r = spawnSync(
+      process.execPath,
+      ["src/cli/main.ts", "status", "--data-dir", data, "--session", SID, "--project", project, "--json"],
+      { encoding: "utf8", env: shell },
+    );
+    return JSON.parse(r.stdout) as { enforcement: string; enforcementKnown: boolean };
+  };
+  it("as the session's hooks got it, also after it was changed", () => {
+    for (const level of ["enforce", "off"]) {
+      env.CLAUDE_PLUGIN_OPTION_ENFORCEMENT = level;
+      if (level === "enforce") start();
+      else edit("src/a.ts");
+      assert.deepEqual([status().enforcement, status().enforcementKnown], [level, true]);
+    }
+  });
+  it("a stricter project floor still wins", () => {
+    mkdirSync(join(project, ".codeneym"));
+    writeFileSync(
+      join(project, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, enforcement: { floor: "enforce" } }),
+    );
+    env.CLAUDE_PLUGIN_OPTION_ENFORCEMENT = "off";
+    start();
+    assert.equal(status().enforcement, "enforce");
+  });
+  it("says so when no hook has recorded it", () => {
+    assert.deepEqual([status().enforcement, status().enforcementKnown], ["advise", false]);
+  });
+  it("a damaged value in the ledger counts as unknown", () => {
+    start();
+    const file = join(data, "sessions", `${SID}.json`);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), enforcement: "never" }));
+    assert.deepEqual([status().enforcement, status().enforcementKnown], ["advise", false]);
   });
 });
 

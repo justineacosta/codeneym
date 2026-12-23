@@ -157,6 +157,19 @@ describe("edits through the shell", () => {
     );
     assert.match(r.stdout, /Evidence: unverified/, r.stderr);
   });
+  it("status sees them too, without waiting for the next check or stop", () => {
+    toolEdit("src/a.js", "2\n");
+    bash("npm test");
+    const status = () =>
+      spawnSync(
+        process.execPath,
+        ["src/cli/main.ts", "status", "--data-dir", data, "--session", SID, "--project", project],
+        { encoding: "utf8" },
+      ).stdout;
+    assert.match(status(), /Evidence: verified/);
+    shellEdit("src/a.js", "3\n");
+    assert.match(status(), /Evidence: unverified \(1 edit/);
+  });
   it("works before the first commit, and with spaces and accents in names", () => {
     rmSync(join(project, ".git"), { recursive: true, force: true });
     rmSync(join(data, "sessions"), { recursive: true, force: true });

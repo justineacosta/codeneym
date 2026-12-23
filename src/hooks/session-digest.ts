@@ -8,7 +8,7 @@ import { evidence, lookAtTree, observeTree, pruneLedgers, readLedger, updateLedg
 import { codeneymDir } from "../lib/paths.ts";
 import { readRun, readyTasks, statusCounts } from "../lib/run.ts";
 import { activeWork, sessionFile } from "../lib/workspace.ts";
-import { type HookContext, quoteData } from "./common.ts";
+import { type HookContext, quoteData, signIn } from "./common.ts";
 
 /** Hard cap on digest size: ~600 tokens at a conservative 4 chars/token. */
 export const DIGEST_MAX_CHARS = 2400;
@@ -109,7 +109,7 @@ export function handleSessionStart(
     const old = readLedger(ctx.dataDir, ctx.sessionId);
     const look = !old?.tree || old.shell ? lookAtTree(ctx.project) : null;
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
-      l.lastHookAt = ctx.now.toISOString();
+      signIn(l, ctx);
       l.cwd = ctx.project;
       if (look) observeTree(l, look, ctx.now);
       const ev = evidence(l, requiredChecks(ctx.config.config));

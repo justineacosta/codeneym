@@ -594,6 +594,10 @@ function makeContext(input, component, env = process.env) {
     now: /* @__PURE__ */ new Date()
   };
 }
+function signIn(l, ctx) {
+  l.lastHookAt = ctx.now.toISOString();
+  l.enforcement = ctx.options.enforcement;
+}
 function agentType(input) {
   return typeof input?.agent_type === "string" && input.agent_type ? input.agent_type.slice(0, 80) : null;
 }
@@ -619,7 +623,7 @@ function handleChange(input, ctx) {
   }
   updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     recordEdit(l, rel, agentType(input), ctx.now);
-    l.lastHookAt = ctx.now.toISOString();
+    signIn(l, ctx);
   });
   ctx.log.log("edit", { path: rel });
   return void 0;

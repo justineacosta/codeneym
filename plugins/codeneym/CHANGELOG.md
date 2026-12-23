@@ -8,6 +8,8 @@ Fixed in Stage 4:
   short name, and edits through such a path count for the evidence.
 - On Linux and macOS, review packages, verdicts and `check-bar` could miss an edit of the same size made in the same
   second as the last `git add`.
+- `/codeneym:status` shows your own Evidence gate option instead of always `advise`, and counts edits made through the
+  shell since the last check, like `ledger show`.
 - Standard-track work is reviewed by `codeneym:reviewer` before the final reply; changes to sign-in, secrets,
   personal data or migrations start at the standard track.
 
