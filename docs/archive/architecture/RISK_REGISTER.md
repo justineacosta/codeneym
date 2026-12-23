@@ -1,5 +1,7 @@
 # codeneym: Risk Register
 
+> **Archived record, kept as written.** Several risks have been settled. R-08, edits through the shell, was rated unlikely, happened in live runs and is fixed. Current: [Known limits](../../SECURITY.md#known-limits) · [open issues](../../../reports/STAGE_4_REPORT.md#21-outstanding-issues-and-accepted-risks).
+
 > Stage 2 deliverable 18 of 19 · 2026-12-15 · Status: for review
 > Scale: Likelihood (L) and Impact (I) are 1 (low) to 3 (high); **Severity = L × I** (1–9).
 > Owner = recommended role: **Maint** (maintainers), **Eval** (eval owner), **Rel** (release

@@ -1,5 +1,7 @@
 # codeneym: Agent and Subagent Architecture and Catalog
 
+> **Archived record, kept as written.** Built in Stage 3 with these 6 agents. Stage 3.1 added a seventh, the interrogator. Current: [Agents](../../ARCHITECTURE.md#agents).
+
 > Stage 2 deliverable 8 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved. Doc paths are
 > relative to `https://code.claude.com/docs/en/`.

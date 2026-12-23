@@ -2,46 +2,67 @@
 
 Everything codeneym does and how to steer it. New here? Start with [Getting started](GETTING_STARTED.md).
 
+- [How it works](#how-it-works)
 - [Tracks: how much process a change gets](#tracks-how-much-process-a-change-gets)
 - [Skills, commands and agents](#skills-commands-and-agents)
 - [Workflows](#workflows)
 - [Orchestration](#orchestration)
 - [Hooks and the evidence gate](#hooks-and-the-evidence-gate)
+- [What is enforced, and what Claude is only told](#what-is-enforced-and-what-claude-is-only-told)
 - [The guard plugin](#the-guard-plugin)
 - [Configuration](#configuration)
 - [Helper CLI](#helper-cli)
 - [Integrations and MCP](#integrations-and-mcp)
 - [Examples](#examples)
 
+## How it works
+
+codeneym adds four things to Claude Code:
+
+| Part | Job |
+|---|---|
+| **Skills** | tell Claude how to define, plan, build, test, debug, check and review work, and how much of that a change needs |
+| **Agents** | do one job with a fresh context and few tools, for example a review by someone who didn't write the code |
+| **Hooks** | record which files changed and which checks really ran, and speak up when Claude stops with unchecked code |
+| **Helper CLI** | keeps work items and task files, builds review packages, and refuses steps that break the rules |
+
+A typical request goes like this:
+
+1. A new session starts. A hook gives Claude a few facts: the evidence level, your check commands, open work.
+2. You ask for something. Claude picks a [track](#tracks-how-much-process-a-change-gets), and for larger work a
+   [route](#how-it-decides-levels). A small request gets neither; it's just done.
+3. Claude works, with tests first when behaviour changes. Hooks count every edit and note the result of every check.
+4. Claude stops. If no check has passed since the last edit, you see a note, or Claude is sent back to run the checks.
+
 ## Tracks: how much process a change gets
 
-codeneym picks one of three tracks at the start of a task and announces it, for example
-`TRACK: quick (one file, clear fix)`. You can override it at any time ("do this quickly", "treat
-this as full").
+A track says how much care a change needs. Claude picks one at the start and says so, for example
+`TRACK: quick (one file, clear fix)`. You can change it at any time: "do this quickly", "treat this as full".
 
-| Track | For | What happens | Files in your repo |
+| Track | For | What happens | Files in your repository |
 |---|---|---|---|
-| **quick** | ≤ 2 files, clear expected behaviour, no risk | build (test first if behaviour changes) → verify | none |
-| **standard** | multi-file features, new behaviour | define and plan in chat → build → verify → independent review | none unless you ask |
-| **full** | risky, large, cross-module or multi-session | spec (your approval) → plan (your approval) → per-task build and review → verify → review lenses → audit if risky → docs → release | spec, plan, ADRs; work files in `.codeneym/run/` (git-ignored) |
+| **quick** | up to about 2 files and 50 lines, clear result, no risk | build (test first if behaviour changes) → verify | none |
+| **standard** | several files, new behaviour, unclear requirements | define and plan in the chat → build → verify → review by a separate agent | none, unless you ask |
+| **full** | risky and large, more than about 5 files, across modules or sessions | spec (your approval) → plan (your approval) → build and review per task → verify → review from four angles → docs → release | spec, plan, decision records; work files in `.codeneym/run/`, which git ignores |
 
-**Risk escalators** force at least standard plus a security audit: authentication or
-authorisation, payments, personal data, data deletion or migrations, cryptography, public API or
-schema changes, concurrency, major dependency upgrades, CI/CD or deployment configuration,
-security tooling.
+**Some subjects need at least the standard track and a security audit:** sign-in and permissions, payments, personal
+data, deleting or migrating data, cryptography, public APIs and schemas, concurrency, major dependency upgrades, CI and
+deployment, security tooling. If one of these is also large, it's full.
 
-A team can force a minimum track for paths in `.codeneym/config.json`:
+A team can name a minimum track for paths in `.codeneym/config.json`:
 
 ```json
 { "version": 1, "tracks": { "minimum": [{ "paths": ["src/billing/**"], "track": "full" }] } }
 ```
 
-Approval gates exist only in the full track (spec and plan) and before releases. A hedged reply
-("looks fine I guess") isn't treated as approval.
+Claude is told about it at the start of each session, and `/codeneym:status` lists it. No hook enforces it.
+
+The full track asks for your approval of the spec and of the plan. `/codeneym:release` asks before it does anything.
+A hesitant answer ("looks fine I guess") doesn't count as approval.
 
 ## Skills, commands and agents
 
-Every skill is a slash command named `/codeneym:<name>`.
+Every skill is also a command named `/codeneym:<name>`.
 
 <!-- generated:commands -->
 <!-- From skill and agent frontmatter: change it there, then run pnpm gen:commands. -->
@@ -100,336 +121,369 @@ You can also type them.
 
 ## Workflows
 
-How codeneym's skills, agents, hooks and CLI combine in practice. Skills drive each workflow; you
-rarely need to call commands yourself.
+How the parts combine. The skills drive each workflow; you rarely type a command yourself.
 
-| Workflow | Trigger | Steps | Your approvals | Done when |
+| Workflow | Starts when | Steps | You decide | Done when |
 |---|---|---|---|---|
-| **Quick change** | small, clear request | `build` (with `test-first` if behaviour changes) → `verify` | none | passing check after the last edit, or a shown waiver |
-| **Standard feature** | multi-file / new behaviour | `define` (in chat) → `plan` (in chat) → `build` → `verify` → `review` (reviewer agent) → fix rounds ≤ 3 → `document` if docs drifted | one question if an assumption has high impact | criteria have evidence; no open Blocker/Major |
-| **Full change** | risk escalators, size, or you ask | `orient` → `define` (spec + plan-critic) → **approve** → `research` if needed → `plan` (plan file + plan-critic) → **approve** → `build` per task (optionally `--delegate` to the implementer agent, with per-task review) → `verify` (verifier agent) → `review` (lenses) → `audit` if risky → `document` → `/codeneym:release` | spec, plan, release option | all checkpoints met; `NOT CHECKED` list empty or accepted |
-| **Debug** | failure, bug report | reproduce → localise → `HYPOTHESIS:` → test it → root-cause fix → regression test → `verify` | after 3 failed fixes, a rethink with you | reproduction passes; regression test exists |
-| **Review** | `/codeneym:review` or after verify | review package (CLI) → reviewer or lenses → judge each finding → record decisions → fix → re-review the fix diff | accepting an open Blocker/Major | verdict APPROVE or findings accepted |
-| **Respond** | you share review comments | check each claim → accept / decline with a counter-case → fix → verify → draft replies | posting replies | every comment has a disposition |
-| **Audit** | risk escalators, `/codeneym:audit` | threat model → security-auditor → validate findings → fix → re-audit | accepting a Major | no open Blocker |
-| **Release** | `/codeneym:release` only | evidence and review check → options → **your choice** → execute → notes + rollback | the option | action done, with its URL/SHA/tag |
-| **Resume** | new session, compaction | digest points to the active work item → `/codeneym:status` → next unfinished task | none | next step identified |
-| **Research** | unknown external facts | researcher agent → sourced answer → decision recorded | none | sourced answer, or marked unresolved |
+| **Quick change** | small, clear request | `build` (with `test-first` if behaviour changes) → `verify` | – | a check passed after the last edit, or a waiver was shown |
+| **Standard feature** | several files, new behaviour | `define` → `plan` → `build` → `verify` → `review` → fixes, at most 3 rounds → `document` if the docs no longer fit | one question, if an assumption matters a lot | every criterion has evidence, no serious finding is open |
+| **Full change** | risk, size, or you ask | `orient` → `define` (spec, checked by the plan critic) → `research` if needed → `plan` (checked by the plan critic) → `build` per task, by agents with `--delegate` → `verify` → `review` → `audit` if risky → `document` → `/codeneym:release` | the spec, the plan, how to release | everything above, and you have accepted what wasn't checked |
+| **Debug** | a failure or bug report | reproduce → narrow down → `HYPOTHESIS:` → test it → fix the cause → regression test → `verify` | how to go on after 3 failed fixes | the reproduction passes and a regression test exists |
+| **Review** | `/codeneym:review`, or after `verify` | the CLI writes a review package → reviewer → each finding is judged → fixes → only the fixes are reviewed again | accepting an open Blocker or Major | the verdict is APPROVE, or you accepted the findings |
+| **Respond** | you share review comments | check each claim against the code → accept, or decline with a counter-example → fix → `verify` → draft replies | whether replies are posted | every comment has an answer |
+| **Audit** | risky subjects, `/codeneym:audit` | threat model → security auditor → check the findings → fix → audit the fixes | accepting a Major | no Blocker is open |
+| **Release** | only `/codeneym:release` | check evidence and review → show the options → do the one you chose | pull request, merge, keep or tag | the action is done, with its link, commit or tag |
+| **Research** | a decision needs outside facts | researcher agent → answer with sources | – | answered with sources, or marked as unresolved |
+
+Findings are graded **Blocker**, **Major**, **Minor** or **Nit**. Every one except a Nit needs a concrete case: an
+input, the place in the code and the wrong result.
 
 ### Verification states
 
-codeneym's wording distinguishes **proposed** (planned), **implemented** (written, not checked),
-**tested** (a check ran), **verified** (a check passed after the last edit), **failed**, **waived**
-(reason recorded and shown) and **not checked**. Final summaries end with an `EVIDENCE:` table
-and `NOT CHECKED:` lines.
+| Word | Means |
+|---|---|
+| proposed | planned, not written |
+| implemented | written, not checked |
+| tested | a check ran |
+| **verified** | a check passed after the last edit, and none is failing |
+| failed | a check failed and hasn't passed since |
+| waived | checking wasn't possible; the reason is recorded and shown to you |
+| not checked | nothing ran for this claim |
+
+Summaries end with an `EVIDENCE:` table and `NOT CHECKED:` lines.
 
 ### Work items
 
-Standard and full work can have a work item in `.codeneym/run/<id>/` (state, task briefs, review
-packages, decisions). Full-track specs and plans go to `docs/specs` and `docs/plans`. Quick work
-leaves no files in your repository.
+Standard and full work can have a work item in `.codeneym/run/<id>/`: its state, task briefs, review packages and
+decisions on findings. Specs and plans of the full track go to `docs/specs` and `docs/plans`. Quick work leaves nothing.
 
 ### Review lenses workflow
 
-In the full track, `review` can run `/codeneym:review-lenses`, a Claude Code workflow that reviews
-the change through four lenses at once (correctness, security, tests, maintainability). Lens agents
-follow the reviewer contract but, unlike the `codeneym:reviewer` agent, aren't restricted to
-read-only tools (Claude Code's workflow API doesn't let a script pick a named agent). If you want
-strictly read-only review, ask for sequential lenses. Workflows can be switched off in Claude Code, on some plans by
-default; `/config` has the switch. When the workflow is unavailable or denied,
-`review` runs the lenses one after another automatically.
+In the full track, `review` can run `/codeneym:review-lenses`, a Claude Code workflow. Four agents look at the change
+side by side: correctness, security, tests, maintainability. They are told to read only, but unlike
+`codeneym:reviewer` nothing stops them from using other tools, because a workflow can't choose a named agent. For a
+strictly read-only review, ask for the lenses one after another.
+
+Workflows can be switched off in Claude Code and are off by default on some plans; `/config` has the switch. Then
+`review` runs the lenses one after another by itself.
 
 ## Orchestration
 
-The orchestration layer is for work that needs more than one skill or more than one agent: multi-part features, plans with independent tasks, phased work across sessions, adversarial
-review and controlled autonomous runs. Small requests are unaffected: they still go straight to the
-one skill that fits.
+For work that needs several skills or several agents: features with parts, plans with independent tasks, work over
+several sessions, adversarial review, autonomous runs. Small requests don't use it.
 
 ### How it decides: levels
 
-When Claude uses the `orchestrate` skill it chooses a route:
+The `orchestrate` skill chooses a route and says so:
 
 ```text
 ROUTE: L2 · playbook feature · track standard (3 files, new behaviour, no risk escalators)
 ```
 
-| Level | Name | Used for | What happens |
+| Level | Name | For | What happens |
 |---|---|---|---|
-| L0 | Direct | questions, tiny edits | just done; evidence rules still apply |
-| L1 | Single specialist | one skill or agent fits (debug, review, research) | that skill runs; no run files |
-| L2 | Coordinated workflow | several skills in sequence in one session | a playbook's steps become the todo list |
-| L3 | Multi-agent | 3+ independent tasks that are each big enough to be worth an agent, or you asked for agents, arena or interrogation | task contracts, dependency graph, agents, independent review |
-| L4 | Extended | multi-phase, multi-session or autonomous work | phases, checkpoints, journal, pickup and pause |
+| L0 | Direct | questions, tiny edits, one small function with its test | just done |
+| L1 | Single specialist | one skill or agent fits: debug, review, research | that skill runs; no run files |
+| L2 | Coordinated workflow | several skills in a row, in one session | the steps of a playbook become the to-do list |
+| L3 | Multi-agent | 3 or more independent tasks that are each worth an agent, or you asked for agents | task contracts, dependencies, agents, independent review |
+| L4 | Extended | several phases, pull requests or sessions, or an armed autopilot run | phases, checkpoints, a journal, pause and resume |
 
-You see the route when Claude looks it up: a hook shows the line at that moment. In its own words Claude
-sometimes repeats it only in the final reply. For levels 0 and 1 nothing is looked up, so there only Claude's
-own text names the route.
+The [track](#tracks-how-much-process-a-change-gets) says how much care a change needs, the level how much coordination.
+Claude takes the lowest level that does the job, and says why when it changes: `ROUTE: L2 → L3 (plan has 5 independent
+tasks)`.
 
-Levels are separate from [tracks](#tracks-how-much-process-a-change-gets): the track decides how much risk process applies
-(approvals, reviews); the level decides how much coordination. codeneym picks the lowest level that
-does the job and says so when it escalates (`ROUTE: L2 → L3 (plan has 5 independent tasks)`).
+**When you see the route.** From level 2, Claude looks up the playbook with the CLI, and a hook shows you the line at
+that moment. In its own words Claude sometimes repeats it only at the end. For levels 0 and 1 nothing is looked up, so
+there only Claude's text names it.
 
 ### Playbooks
 
-A playbook is a sequence of existing skills and agents for one kind of task. The coordinator picks
-one from an index the CLI builds from the plugin's own files (`node <plugin>/dist/cli.mjs capabilities`, which first asks for the chosen level, playbook and reason).
+A playbook is an order of skills and agents for one kind of work. The CLI builds the list from the plugin's own files,
+so Claude doesn't choose from memory.
 
-| Playbook | For |
-|---|---|
-| investigate | read-only questions, with cited evidence |
-| feature | new or changed behaviour |
-| bug-fix | defects: reproduce, root cause, regression test, fix |
-| refactor | structure changes that must not change behaviour |
-| performance | measured slowness, with before/after numbers |
-| prototype | settle a design question with throwaway variants |
-| multi-phase | work spanning phases, pull requests or sessions |
-| harden | independent confidence in a change before merge |
-| decision | architecture or technology choices, ending in an ADR |
-| ship | verified work to a pull request, merge or tag |
-| autonomous-run | an armed autopilot run |
-| pickup | resume or pause a run |
-| skill-dev | create or change skills, agents, playbooks |
-
-The playbooks live in `plugins/codeneym/playbooks/`. The coordinator's procedures (how to delegate,
-integrate, verify, recover) are in `plugins/codeneym/orchestration/`, and the shared engineering
-principles in `plugins/codeneym/principles/`. None of these are skills, so they cost nothing in the
-always-loaded skill list.
-
-### What stays under your control
-
-- **Evidence decides "verified".** A task becomes VERIFIED only through the CLI, which checks the
-  session's evidence ledger for a passing check after the task's changes. At L3 and above it also
-  needs an approving review by someone other than the task's author, of the task's files as they are
-  now. A lead that changed a worker's files afterwards counts as an author, so it can't approve them.
-- **Serial by default.** Agents write code in parallel only when a throughput checkpoint shows the
-  tasks are independent, their file lists don't overlap (the CLI refuses overlaps), and each runs in
-  its own git worktree. Claude Code creates those worktrees from your default branch unless you set
-  `worktree.baseRef` to `"head"` in your Claude Code settings; without that, codeneym stays serial
-  when the tasks need unmerged work.
-- **Always your decision:** pushing, force operations, publishing, deploying, deleting outside the
-  work item, migrations on shared systems, changing settings or credentials, spending money.
-  Workers never ask you directly; they report back to the main conversation, which asks you.
-- **Declines stick.** When you say no to an action, codeneym records it and copies it into every
-  later task contract in that run.
-- **Autonomy is opt-in and bounded.** Only `/codeneym:autopilot` arms it; "just do it" doesn't. It
-  stops at its iteration limit, after repeated failures, when the goal's check passes, or when an
-  always-your-decision action comes up. For unattended pacing you can start
-  `/loop /codeneym:orchestrate continue` yourself.
+| Playbook | From level | For |
+|---|---|---|
+| investigate | L1 | questions about the code, answered with evidence and without changes |
+| bug-fix | L1 | defects: reproduce, find the cause, regression test, fix |
+| ship | L1 | bringing checked work to a pull request, merge or tag |
+| pickup | L1 | resuming or pausing a run |
+| feature | L2 | new or changed behaviour |
+| refactor | L2 | changing structure without changing behaviour |
+| performance | L2 | something measurably slow, with numbers before and after |
+| prototype | L2 | settling a design question with throwaway variants |
+| harden | L2 | independent confidence in a change before it's merged |
+| decision | L2 | a choice of architecture or technology, ending in a decision record |
+| skill-dev | L2 | creating or changing skills, agents and playbooks |
+| multi-phase | L4 | work over several phases, pull requests or sessions |
+| autonomous-run | L4 | an armed autopilot run |
 
 ### From request to result
 
-1. **Break down.** At level 3 and up, the plan becomes task contracts: objective, background, files the task may
-   change, dependencies, acceptance criteria, how to verify, and what needs your approval. The CLI refuses unknown
-   dependencies and cycles.
-2. **Delegate.** Each task goes to an agent with a fresh context. It gets the contract, not the conversation.
-3. **Hand back.** The worker writes a result file with a claimed status, the files it changed and its evidence.
-   `task collect` compares those files with what the task was allowed to change.
-4. **Integrate and verify.** The lead merges, runs the checks and gets a review from someone other than the author.
-5. **Report.** Tasks end as VERIFIED, IMPLEMENTED_NOT_VERIFIED, FAILED, BLOCKED or DEFERRED, with a reason for the
-   last three.
+At level 3 and up:
+
+1. **Break down.** The plan becomes task contracts: goal, background, files the task may change, dependencies,
+   acceptance criteria, how to verify, and what needs your approval. The CLI refuses unknown dependencies and cycles.
+2. **Hand out.** `task dispatch` marks a task as started, if its dependencies are done and nothing else touches its
+   files. An agent with a fresh context gets the contract, not the conversation.
+3. **Take back.** The worker writes a result file with a claimed status, the files it changed and its evidence.
+   `task collect` compares the files it lists with the files it was allowed to change.
+4. **Integrate and verify.** Claude merges, runs the checks and gets a review from someone other than the author.
+5. **Report.** Every task ends with an exact status, never "mostly done":
+
+| Status | Means |
+|---|---|
+| NOT_STARTED, IN_PROGRESS | not begun; handed to a worker |
+| IMPLEMENTED_NOT_VERIFIED | the worker says it's done; nobody has confirmed it |
+| VERIFIED | confirmed by the evidence, and from level 3 by an independent review |
+| FAILED, BLOCKED, DEFERRED | with a reason |
+
+### What stays under your control
+
+- **Evidence decides "verified".** The CLI sets VERIFIED only when the session's record shows a passing check for the
+  current code, or a waiver that you get to see. From level 3 it also needs an approval by someone other than the
+  author, of the task's files as they are now. If Claude changed a worker's files afterwards, Claude counts as an author.
+- **One writer at a time, unless it's proven safe.** Tasks run side by side only if they are independent, their file
+  lists don't overlap, each has its own git worktree, and no more than four are running. Claude Code creates worktrees
+  from your default branch. Set `worktree.baseRef` to `"head"` in your Claude Code settings if tasks should see your
+  latest commits; otherwise such work stays serial.
+- **You are asked** before pushing, forcing, publishing, deploying, deleting outside the task or what git has no copy
+  of, changing shared databases, settings or credentials, and spending money. Workers can't ask you; they stop and
+  report.
+- **A no stays a no.** What you decline is recorded and copied into every later contract of that run.
+- **Autopilot needs your yes** and stops at its limits. See [below](#autopilot).
 
 ### When something fails
 
-- A failed task is dispatched again with the failure in its contract, at most three attempts. Then Claude asks you.
-- An agent that isn't available: the main conversation does the step and labels it "not independent".
-- A new session: `/codeneym:pickup` reads the run file, runs the checks of finished tasks again and names the next
-  step. A task that was VERIFIED and now fails goes back to FAILED, and tasks that build on it wait.
-- To stop: `/codeneym:pickup pause`.
+- A failed task goes to a fresh agent with a short summary of the failure, at most three attempts. Then you're asked.
+- If an agent isn't available, Claude does the step itself and marks it "not independent".
+- If a VERIFIED task fails later, it goes back to FAILED, and tasks that build on it wait.
+- In a new session, `/codeneym:pickup` reads the run, runs the checks of finished tasks again and names the next step.
+- To stop, use `/codeneym:pickup pause`.
+
+### Autopilot
+
+`/codeneym:autopilot <goal>` lets Claude work on without asking after each step. It needs a goal that a command can
+check, such as `pnpm test`. Claude writes down goal, check, paths, limits and what it may never do, shows you that, and
+starts after one clear yes. "Just do it" doesn't start it.
+
+It stops when the check passes, after the agreed number of rounds (at most 100), after repeated failures (at most 5 in a
+row), at a deadline, or when something needs your yes. The CLI counts rounds and failures. The paths and permissions in
+the contract are rules for Claude, not a lock. To let it run without you, start `/loop /codeneym:orchestrate continue`.
+
+### Arena and interrogate
+
+- `/codeneym:arena <problem>`: two or three agents solve the same problem apart from each other. A reviewer compares
+  them by criteria the agents never see. Costs three to four times as much, so you're asked first.
+- `/codeneym:interrogate [base]`: two or three agents try to break a change by running it. Only failures that Claude can
+  reproduce count. Nothing is fixed.
 
 ### Files
 
-Orchestrated runs (L3/L4) keep their state next to the work item, in the git-ignored
-`.codeneym/run/<work-id>/`:
+Runs keep their files next to the work item, in `.codeneym/run/<work-id>/`:
 
 | File | Content |
 |---|---|
-| `run.json` | level, playbook chain, task index and statuses, throughput checkpoint, checkpoints, autonomy, verdicts |
-| `task-T<n>.md` | task contract: objective, files it may change, dependencies, acceptance criteria, verification |
-| `task-T<n>-result.md` | the worker's result: claimed status, files changed, evidence |
-| `journal.md` | append-only log of every dispatch, result, status change, approval and checkpoint (secrets redacted) |
-
-### Team settings
-
-A project can tighten orchestration in `.codeneym/config.json` ([configuration](#configuration)):
-
-```json
-{ "version": 1, "orchestration": { "maxParallel": 2, "arena": "off", "autonomy": "off" } }
-```
-
-`maxParallel` caps how many tasks may be in progress at once (1–4). `arena` and `autonomy` set to
-`off` make `/codeneym:arena` and `/codeneym:autopilot` refuse. These settings can only restrict.
+| `state.json` | the work item: title, track, phase, status |
+| `run.json` | level, playbooks, tasks and statuses, checkpoints, verdicts, autopilot |
+| `task-T<n>.md`, `task-T<n>-result.md` | contract and result of a task |
+| `journal.md` | every hand-out, result, status change, approval and checkpoint, with secrets removed |
+| `review-<n>.md`, `decisions.md` | review packages, and what was decided about findings |
 
 ### Limits
 
-- Routing is model judgment over a generated table. Its quality is measured by the eval suite, not
-  guaranteed.
-- The arena judge is the same model family as the candidates.
-- Arena, interrogate and autopilot have been tested far less than the rest; see the
+- Choosing the route is Claude's judgement. It's measured by evals, not guaranteed.
+- The arena's judge is the same kind of model as the candidates.
+- Arena, interrogate and autopilot have been tested far less than the rest, and five playbooks not at all in live
+  sessions: `multi-phase`, `performance`, `prototype`, `ship`, `skill-dev`. See the
   [Stage 4 report](../reports/STAGE_4_REPORT.md#7-orchestration-system-validation).
-- Orchestrated runs use more tokens than a single skill; the eval suite's no-plugin baseline shows
-  what the extra structure buys.
+- Agents cost more. In tests, a feature with three parts cost about $0.70, three modules built by agents about $2.80.
 
 ## Hooks and the evidence gate
 
-codeneym's hooks are small bundled Node scripts (`plugins/*/dist/`), run by Claude Code in exec
-form (`node <script>`, no shell). They never call the network, never edit your files, and fail open:
-if one errors or Node is missing, Claude Code continues normally.
+The hooks are small Node scripts in `plugins/*/dist/`, started directly and without a shell. They never use the network
+and never edit your files. If one fails or Node is missing, Claude Code simply goes on.
 
 ### Core plugin hooks
 
-| Hook | Event (matcher) | What it does | Visible effect |
+| Hook | Runs | What it does | What you see |
 |---|---|---|---|
-| session-digest | SessionStart (`startup\|resume\|clear\|compact\|fork`) | Adds a short factual digest for Claude (enforcement level, verify commands, active work item, warnings); creates or keeps the session's evidence ledger; deletes ledgers older than the retention period | Context for Claude only (≤ 600 tokens) |
-| change-tracker | PostToolUse (`Edit\|Write\|MultiEdit\|NotebookEdit`) | Counts edits to files inside the project and outside `evidence.ignore` (the *change generation*) | None |
-| evidence-recorder | PostToolUse and PostToolUseFailure (`Bash\|PowerShell`) | Records pass/fail of verification commands at the current generation; notices files that shell commands changed (below) | None |
-| stop-gate | Stop | Compares the generation with the last passing check | `advise`: one note per change; `enforce`: asks Claude to verify first (max 2 times per change) |
+| session-digest | when a session starts, resumes, or is cleared or compacted | gives Claude a short list of facts and rules (at most 2,400 characters), opens the session record, deletes old ones | nothing |
+| change-tracker | after Claude's edit tools | counts edits inside the project, except in `evidence.ignore` | nothing |
+| evidence-recorder | after shell commands | records whether a check passed; notes that files may have changed | the `ROUTE:` line, when Claude looks one up |
+| stop-gate | when Claude stops | compares the last edit with the last passing check | a note, or Claude goes back to work |
 
-#### Edits made through the shell
+### Evidence gate levels
 
-Claude often writes files with `cat > file` or `sed -i`. In a git repository codeneym compares file hashes
-before and after: at session start, at each check, and at the next stop or `ledger show` after a shell command.
-A changed file counts as an edit, so a check that passed before it no longer counts. Good to know:
+Set it as an [option](#your-options-per-user); a project can raise it.
 
-- Files that only a check itself wrote (coverage, caches) don't count.
-- If you edit a file yourself while Claude runs shell commands, that counts too: the check didn't see it.
-- Outside a git repository, or with more than 1,000 changed files, only `bashEditDiff` from Claude Code is
-  used, when present. Only hashes are stored, never file content.
-- Each comparison runs git two or three times (about 0.15 s on Windows).
+- **off**: nothing happens at a stop. Edits and checks are still recorded.
+- **advise** (default): you see one note per change, such as
+  `codeneym: 2 code edits since the last passing check. Not verified: run pnpm test, or ask Claude to verify`.
+- **enforce**: Claude is told to run the checks or record a waiver before it finishes, at most twice per change. After
+  that you get the note. It doesn't interrupt while a shell command runs in the background.
 
-#### What counts as a verification command
+A failed check stays open until **that same check** passes. Another one passing doesn't hide it.
 
-Without project config: common test, lint and type-check runners (for example
-`npm/pnpm/yarn/bun test|lint|check|typecheck`, `npx vitest|jest`, `pytest`, `python -m pytest`,
-`go test|vet`, `cargo test|clippy`, `dotnet test`, `mvn test|verify`, `gradle test|check`,
-`make test|check`, `tsc --noEmit`, `eslint`, `ruff`, `mypy`, `node --test`, `Invoke-Pester`). With
-`verify.commands` in `.codeneym/config.json`: exactly those commands (and the same commands with
-extra arguments).
+**Waivers.** If checking isn't possible, Claude can record a reason of at least 15 characters. You see it at the next
+stop.
 
-An exit code only counts when it belongs to the runner: `pnpm test` and `cd api && pnpm test`
-count; `pnpm test | tail`, `pnpm test; echo done`, `pnpm test || true` and background runs don't.
+### What counts as a verification command
 
-#### Evidence gate levels
+Without settings, well-known test, lint and type-check commands count:
 
-- **off**: the stop gate does nothing (edits and checks are still recorded).
-- **advise** (default): when Claude stops with code changes that no passing check covers, you see
-  one note like `codeneym: 2 code edits since the last passing check…`, once per change generation.
-  A failed check is named until that same check passes; another one passing doesn't clear it.
-- **enforce**: Claude is told to run the checks (or record a waiver) before finishing, at most
-  `stopGate.maxBlocks` (default 2) times per change; after that you get the note instead. Claude
-  Code shows the block as stop-hook feedback. It doesn't block while a background shell task runs.
+| Kind | Commands |
+|---|---|
+| Package scripts, with npm, pnpm, yarn or bun | `test`, `check`, `lint` (also with a suffix, such as `test:unit`), `typecheck`, `type-check`, `verify`, `ci` |
+| JavaScript | `vitest`, `jest`, `mocha`, `ava`, `playwright test`, `node --test`, `eslint`, `biome check`, `biome lint`, `biome ci`, `tsc --noEmit`, `tsc --build`, `deno test`, `deno check`, `deno lint`; also through `npx` |
+| Python | `pytest`, `python -m pytest`, `python -m unittest`, `tox`, `nox`, `ruff check`, `mypy`, `pyright` |
+| Others | `go test`, `go vet`, `cargo test`, `cargo clippy`, `cargo nextest`, `dotnet test`, `mvn test`, `mvn verify`, `gradle test`, `gradle check`, `make test`, `make check`, `just test`, `just check`, `phpunit`, `rspec`, `mix test`, `Invoke-Pester` |
 
-**Waivers:** when verification is impossible, Claude can record a reason with the CLI
-(`ledger waive`). The next stop shows it to you. Waivers are never silent.
+If you list your own in `verify.commands`, **only those** count, with or without extra arguments.
 
-The ledger lives in Claude Code's plugin data folder
-(`~/.claude/plugins/data/<plugin id>/sessions/`), not in your repo. Commands are stored redacted.
+> **One passing check is enough by default.** If Claude runs only the linter after an edit, the change counts as
+> verified. To require more, list your commands and set `verify.required` to `"all"`.
+
+The exit code has to belong to the check:
+
+| Counts | Doesn't count |
+|---|---|
+| `pnpm test` | `pnpm test \| tail -20` |
+| `cd api && pnpm test` | `pnpm test; echo done` |
+| `pnpm lint && pnpm test` (both) | `pnpm test \|\| true` |
+| | background and interrupted runs, `--help`, `--version`, `--list`, `--dry-run` |
+
+### Edits made through the shell
+
+Claude often writes files with `cat > file` or `sed -i`. In a git repository codeneym notices that by comparing file
+hashes: when a session starts, at each check, and at the next stop or `ledger show` after a shell command.
+
+- Files that only a check itself wrote, such as coverage reports, don't count.
+- If you edit a file yourself while Claude runs shell commands, that counts too, because the check didn't see it.
+- It doesn't work outside a git repository or with more than 1,000 changed files.
+- Only hashes are stored, never file content. Each comparison takes about 0.15 s on Windows.
+
+### Where the record is
+
+In Claude Code's plugin data folder, `~/.claude/plugins/data/codeneym-codeneym/sessions/`, not in your project. It holds
+paths, hashes, check commands with secrets removed, and results. Records are deleted after 30 days, when a new session
+starts.
 
 ### When hooks don't run
 
-Hooks don't run when Node is missing, when `disableAllHooks` is set, when an administrator allows
-only managed hooks (`allowManagedHooksOnly`), in Claude Desktop WSL sessions, and on some SSH
-setups. The skills still work; `verify` then reports evidence as self-reported.
-`/codeneym:doctor` detects this.
+- Node is missing.
+- Hooks are switched off (`disableAllHooks`), or an administrator allows only managed ones (`allowManagedHooksOnly`).
+- Claude Desktop with a WSL session, and some SSH setups.
+
+The skills still work, and Claude calls its evidence "self-reported". `/codeneym:doctor` shows it.
 
 ### Debug log
 
-Turn on the `debugLog` option to write `logs/codeneym.jsonl` in the plugin data folder
-(size-capped at 512 KB with one rotation, secrets redacted). `doctor` shows its location.
+The **Debug log** option writes `logs/codeneym.jsonl` to the plugin data folder: at most 512 KB plus one older file, with
+secrets removed. `doctor` shows where it is.
+
+## What is enforced, and what Claude is only told
+
+Skills are instructions. Claude nearly always follows them, but only code can guarantee something. This is the line
+between the two:
+
+| Rule | Held by |
+|---|---|
+| Unchecked code is noticed when Claude stops | hook |
+| Risky shell commands and file writes | hook of the guard, if installed |
+| Read-only agents can't edit or run commands | Claude Code, through each agent's tool list |
+| VERIFIED needs evidence, and from level 3 an independent approval | CLI |
+| No overlapping files, unmet dependencies, fourth attempts or unproven parallel work | CLI, for tasks handed out with `task dispatch` |
+| Autopilot stops after its rounds or failures | CLI, which counts each round Claude reports |
+| Tracks and minimum tracks, test first, review before the reply | Claude |
+| Asking before pushing, publishing, or deleting what git has no copy of | Claude; also Claude Code's permission prompts, and for some commands the guard. An ordinary `git push` isn't a guard rule |
+| A task's permissions, and an autopilot's paths and permissions | Claude |
+| Which files a worker changed, and who gave a verdict | taken from what the worker and Claude report |
+
+For a hard limit use Claude Code's permission rules and sandbox.
 
 ## The guard plugin
 
-An optional plugin that adds friction before risky actions. It returns **ask** (you get a
-permission prompt with the reason) or **deny** (the call is blocked and Claude sees why). It never
-returns *allow*, so it can't widen what Claude Code would otherwise permit.
-
-Install: `/plugin install codeneym-guard@codeneym`. It works on its own, without the core plugin.
+An optional second plugin. Before a risky action it answers **ask**, so you get a prompt with the reason, or **deny**, so
+the action is blocked and Claude is told why. It never answers *allow*, so it can't permit anything Claude Code
+wouldn't. It works without the core plugin: `/plugin install codeneym-guard@codeneym`.
 
 ### What it checks
 
-| Rule | Examples | Decision |
+| Rule | Examples | Answer |
 |---|---|---|
-| Recursive delete of root, home, a parent, the whole project, or a path outside it | `rm -rf /`, `rm -rf ~`, `rm -rf ..`, `rm -rf src/../..`, `rm -rf *` at the repo root, `Remove-Item -Recurse C:\` | **deny** (always) |
-| `find` that deletes without a filter at such a place | `find . -delete`, `find .. -exec rm -rf {} +` | **deny** (with a filter such as `-name`: ask outside the project, nothing inside it) |
-| Pushes that remove remote branches | `git push --mirror`, `git push --prune` | ask |
-| Force-push; force-with-lease or delete on protected branches | `git push --force`, `git push origin +main` | ask |
-| Discarding uncommitted work | `git reset --hard`, `git checkout -f` or `git switch --discard-changes` on a dirty tree, `git restore .`, `git stash drop`, `git worktree remove --force` | ask |
-| Deleting files git has no copy of (untracked and not ignored) | `git clean -f`, `rm -rf data`, `rm notes.md` | ask, naming the files |
-| History rewrites | `git filter-branch`, `git filter-repo`, rebasing a protected branch, `git branch -D main` | ask |
-| Remote scripts | `curl … \| sh`, `iwr … \| iex`, `bash <(curl …)`, `eval "$(curl …)"` | ask |
-| Permission blasts | `chmod -R 777`, `chown -R` outside the project | ask |
-| Credential stores | writing to `~/.ssh`, `~/.aws/credentials`, `.npmrc`, `.netrc`, `.docker/config.json` | ask |
-| Database destruction | `DROP DATABASE/TABLE`, `TRUNCATE` in SQL clients, `dropdb` | ask |
-| Publishing | `npm/pnpm/yarn publish`, `cargo publish`, `twine upload`, `gh release create` | ask |
-| Secrets in written content | AWS keys, GitHub/Slack/Stripe/Google/Anthropic tokens, private key blocks | **deny** (ask in test fixtures) |
-| Protected files | `.env`, `.env.*` (not `.env.example`), `*.pem`, `*.key`, SSH keys, files in `~/.ssh`, `~/.aws` | ask |
+| Recursive delete of the root, your home, a parent folder, the whole project or a path outside it | `rm -rf /`, `rm -rf ~`, `rm -rf ..`, `rm -rf *` in the project's root, `Remove-Item -Recurse C:\` | **deny**, always |
+| `find` that deletes in such a place | `find . -delete`, `find .. -exec rm -rf {} +` | **deny**; with a filter such as `-name`, ask outside the project and nothing inside it |
+| Deleting files git has no copy of (neither tracked nor ignored) | `git clean -f`, `rm -rf data`, `rm notes.md` | ask, with the names |
+| Discarding uncommitted work | `git reset --hard`, `git checkout -f`, `git restore .`, `git switch --discard-changes` when there are changes; `git stash drop`, `git worktree remove --force` | ask |
+| Rewriting or removing remote history | `git push --force`, `git push origin +main`, `--mirror`, `--prune`; `--force-with-lease` or deleting on a protected branch | ask |
+| Rewriting local history | `git filter-branch`, `git filter-repo`; rebasing or `git branch -D` on a protected branch | ask |
+| Running a script straight from the web | `curl … \| sh`, `iwr … \| iex`, `bash <(curl …)`, `eval "$(curl …)"` | ask |
+| Opening permissions widely | `chmod -R 777`, `chown -R` outside the project | ask |
+| Writing to credential files from the shell | `~/.ssh`, `~/.aws`, `.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.docker/config.json`, `.kube/config` | ask |
+| Destroying databases | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE` in a database client; `dropdb` | ask |
+| Publishing | `npm`, `pnpm`, `yarn`, `bun`, `cargo`, `poetry` and `vsce publish`; `twine upload`, `gem push`, `dotnet nuget push`, `gh release create` | ask |
+| Secrets in a file Claude writes | keys and tokens of AWS, GitHub, Slack, Stripe, Google, Anthropic and OpenAI; private keys | **deny**; ask in test files |
+| Changing protected files | `.env`, `.env.*` (not `.env.example`), `*.pem`, `*.key` and other key files, `~/.ssh`, `~/.aws` | ask |
 
-The rules follow an earlier `cd` in the same line and look inside `bash -c "…"`, `cmd /c …`,
-`powershell -Command …` and `eval`.
+Protected branches are `main`, `master` and `release/*`, plus your own. The rules follow an earlier `cd` in the same line
+and look inside `bash -c "…"`, `cmd /c …`, `powershell -Command …` and `eval`. Reasons name the kind of secret and the
+line, never the value.
 
-Other deletes inside the project are left to your normal permissions: files git has committed, and ignored
-ones such as `node_modules`. So are deletes outside a git repository, through a variable (`rm "$FILE"`) or by a
-script, because the guard can't see there what would be lost.
-Reasons name the detector and line number, never the secret value.
+Other deletes inside the project are left to your normal permissions, for example `node_modules` or files that are
+committed.
 
 ### Options
 
-| Option | Values | Default |
-|---|---|---|
-| `destructive` | `ask`, `deny` | `ask` (decision for the "ask" rules above) |
-| `secrets` | `deny`, `ask` | `deny` |
-| `failClosed` | on/off | off |
+| Option | Values | Default | Applies to |
+|---|---|---|---|
+| Destructive commands (`destructive`) | `ask`, `deny` | `ask` | every shell rule above that says "ask" |
+| Secrets in written files (`secrets`) | `deny`, `ask` | `deny` | secrets outside test files |
+| Fail closed (`failClosed`) | on, off | off | what happens if the guard itself fails |
 
-A project can tighten these in `.codeneym/config.json`: `guard.destructive: "deny"`, extra
-`protectedBranches` and `protectedPaths`. It can't loosen them.
+Protected files and secrets in test files always ask. A project can set `guard.destructive` to `"deny"` and add
+protected branches and paths in `.codeneym/config.json`. It can't loosen anything.
 
-### Failure behaviour
+### If the guard fails
 
-The guard **fails open** by default: if its own analysis throws, it gives no decision and your
-normal permissions apply. With `failClosed` on, an internal error becomes a deny. If Node itself
-can't start, Claude Code proceeds regardless (a plugin can't make that conditional on an option).
-Organisations that need hard fail-closed behaviour should define managed hooks with
-`onFailure: "block"`.
+By default the command goes on to your normal permissions. With `failClosed` it's blocked. If Node can't start, nothing
+can be blocked. Organisations that need a guarantee should use managed hooks with `onFailure: "block"`.
 
 ### Limits
 
-The guard reads command text. It can't see what a script you call will do. These get past it:
+It's a safety net, not a sandbox. It reads the text of a command and can't see what a script does. These get past it:
 
-- names built from variables, encoded commands, `xargs rm`, and a download saved first and run afterwards
-- anything outside the table, such as `dd`, `mkfs`, `docker push`, `gh repo delete` or `DELETE FROM`
-
-It's a safety net, not a
-sandbox. Use Claude Code's permission rules and sandboxing for hard boundaries.
+- names built from variables, encoded commands, `xargs rm`, a download that is saved and run later
+- what no rule covers, such as `dd`, `mkfs`, `docker push`, `gh repo delete` or `DELETE FROM`
+- deletes of files git has no copy of, when they're ignored, or outside a git repository
 
 ## Configuration
 
-codeneym has two layers of settings. A project can make codeneym **stricter** than your own
-options, never looser.
+You have your own options. A project can have settings too, and they can make codeneym **stricter** than your options,
+never looser.
 
 ### Your options (per user)
 
-Set in `/plugin` → codeneym → Configure, or the `/config` panel. Claude Code passes them to the
-hooks as `CLAUDE_PLUGIN_OPTION_<KEY>` environment variables.
+Open `/plugin`, choose **codeneym**, then **Configure**.
 
-| Key | Values | Default |
+| Option | Values | Default |
 |---|---|---|
-| `enforcement` | `off`, `advise`, `enforce` | `advise` |
-| `debugLog` | `true`, `false` | `false` |
-| `ledgerRetentionDays` | 1–365 | 30 |
+| Evidence gate (`enforcement`) | `off`, `advise`, `enforce` | `advise` |
+| Debug log (`debugLog`) | on, off | off |
+| Evidence retention (`ledgerRetentionDays`) | 1 to 365 days | 30 |
 
-codeneym-guard has its own options; see [guard.md](#the-guard-plugin).
+The guard has [its own](#options).
 
 ### Project config: `.codeneym/config.json` (shared by the team)
 
-Create it with `/codeneym:setup` (it proposes a file and writes it only after you approve), or by
-hand. Validate with `node <plugin>/dist/cli.mjs config validate` or `/codeneym:doctor`. The JSON
-Schema is `plugins/codeneym/schemas/config.schema.json` in this repository.
+`/codeneym:setup` proposes this file and writes it after you agree. You can also write it by hand and check it with
+`/codeneym:doctor`. All keys except `version` are optional:
 
 ```json
 {
   "version": 1,
-  "verify": { "commands": ["pnpm test", "pnpm lint", "pnpm typecheck"] },
+  "verify": { "commands": ["pnpm test", "pnpm lint", "pnpm typecheck"], "required": "all" },
   "enforcement": { "floor": "advise" },
-  "evidence": { "ignore": ["generated/**"] },
+  "evidence": { "ignore": ["**/*.md", "docs/**", "generated/**"] },
   "tracks": { "minimum": [{ "paths": ["src/billing/**"], "track": "full" }] },
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "adr": "docs/adr" },
   "guard": { "protectedBranches": ["production"], "destructive": "deny", "protectedPaths": ["infra/prod/**"] },
@@ -438,127 +492,130 @@ Schema is `plugins/codeneym/schemas/config.schema.json` in this repository.
 }
 ```
 
-| Key | Meaning | Rules |
+| Key | Meaning | Default and limits |
 |---|---|---|
-| `verify.commands` | Commands whose passing exit code counts as evidence. **Replaces** the built-in list of well-known test, lint and type-check runners. Matched exactly or as a prefix followed by arguments | ≤ 50 entries; no-op commands (`true`, `echo …`, `exit 0`) are rejected; runs that only print something (`--help`, `--version`) don't count |
-| `verify.required` | `any`: one passing check is enough. `all`: every command in `verify.commands` must pass on the current code | `any` (default) or `all`; with `all`, list chained commands (`a && b`) separately |
-| `enforcement.floor` | Minimum evidence-gate level for everyone | effective level = stricter of your option and this floor |
-| `evidence.ignore` | Globs whose edits don't need verification. Defaults: `**/*.md`, `docs/**`, `.codeneym/**` | patterns that match everything (`**`) are rejected |
-| `tracks.minimum` | Minimum track per path glob | the strictest matching rule wins; shown in the session digest and `/codeneym:status` |
-| `paths.*` | Where full-track specs, plans and ADRs go | relative paths inside the repo |
-| `guard.protectedBranches` | Extra protected branches for codeneym-guard | **added** to `main`, `master`, `release/*` |
-| `guard.destructive` | `ask` or `deny` for risky commands | stricter of this and the user's option |
-| `guard.protectedPaths` | Extra globs codeneym-guard asks about before edits | |
-| `stopGate.maxBlocks` | In enforce mode, blocks per change before falling back to a note | 1–3 |
-| `orchestration.maxParallel` | Most orchestration tasks in progress at once ([orchestration guide](#orchestration)) | 1–4 (default 4) |
-| `orchestration.arena` | `off` makes `/codeneym:arena` refuse | `ask` (default) or `off` |
-| `orchestration.autonomy` | `off` makes `/codeneym:autopilot` unable to arm a run | `ask` (default) or `off` |
+| `verify.commands` | the commands that count as checks. **Replaces** the [built-in list](#what-counts-as-a-verification-command) | none; at most 50. Commands that do nothing, such as `true`, are refused |
+| `verify.required` | `any`: one passing check is enough. `all`: each command must pass on the current code | `any`. With `all`, list `a && b` as two commands |
+| `enforcement.floor` | the lowest evidence level for everyone | `off`, which leaves it to each person |
+| `evidence.ignore` | files whose edits need no check. **Replaces** the defaults, so repeat the ones you want to keep | `**/*.md`, `docs/**`; `.codeneym/**` is always ignored. Patterns that match everything are refused |
+| `tracks.minimum` | the lowest track for paths | none. Shown to Claude, not enforced |
+| `paths.*` | where specs, plans and decision records go | as in the example; inside the project |
+| `guard.protectedBranches` | more protected branches | **added** to `main`, `master`, `release/*` |
+| `guard.destructive` | `ask` or `deny` | `ask`; the stricter of this and your option counts |
+| `guard.protectedPaths` | more files the guard asks about before a change | none |
+| `stopGate.maxBlocks` | how often `enforce` sends Claude back per change | 2; from 1 to 3 |
+| `orchestration.maxParallel` | tasks in progress at once | 4; from 1 to 4 |
+| `orchestration.arena`, `orchestration.autonomy` | `off` switches off `/codeneym:arena` or `/codeneym:autopilot` | `ask` |
 
-An invalid file isn't fatal: invalid parts fall back to defaults, and the session digest and
-`doctor` warn you.
+If part of the file is wrong, the defaults apply to that part, and Claude and `doctor` point it out. Editors can use the
+JSON Schema in `plugins/codeneym/schemas/config.schema.json`.
 
 ### Local work files
 
-`.codeneym/run/<work-id>/` holds work-item state, task briefs, review packages and decisions. It's
-git-ignored through `.codeneym/.gitignore`. Delete it any time.
+`.codeneym/run/` is ignored by git, through `.codeneym/.gitignore`. You can delete it at any time; open work in it is
+lost.
 
 ## Helper CLI
 
-`plugins/codeneym/dist/cli.mjs` is a single bundled Node script with no dependencies. codeneym's
-skills call it for deterministic work (work items, task briefs, review packages, the evidence
-ledger). You can run it by hand too:
+`plugins/codeneym/dist/cli.mjs` is one Node script without dependencies. The skills use it; you can too:
 
 ```powershell
-node <plugin root>/dist/cli.mjs help
+node <plugin folder>/dist/cli.mjs help
 ```
 
-Inside skills the path is written as `${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs`, which Claude Code
-substitutes. The plugin data folder (`--data-dir`) and session id (`--session`) are substituted the
-same way. If `--session` is missing, or still reads `${CLAUDE_SESSION_ID}`, the CLI falls back to
-`.codeneym/run/.session`, which the session hook writes when `.codeneym/run/` exists.
+Every command takes `--project <dir>` (default: the git root of the current folder) and `--json`. Errors are one line
+that starts with a code, such as `CN_PLAN_TASK_NOT_FOUND`. The CLI never uses the network. It writes to `.codeneym/` and
+the data folder; to compare new files it also makes a copy of git's index in the system's temporary folder and deletes
+it again.
 
-| Command | Purpose | Exit codes |
-|---|---|---|
-| `workspace init --title <text> [--work <id>] [--track quick\|standard\|full]` | Create `.codeneym/run/<id>/` with `state.json`, and `.codeneym/.gitignore` | 0 · 2 not a git repo or bad args |
-| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>]` | Update the work item | 0 · 1 unknown work item · 2 bad value |
-| `workspace list` | List work items | 0 |
-| `brief --plan <path> --task <n> --work <id>` | Extract global sections + task *n* into `task-<n>-brief.md` | 0 · 1 task not found · 2 malformed plan or path outside the repo |
-| `review-package --base <ref> [--head <ref>] --work <id> [--paths a,b]` | Write `review-<n>.md` (commits, diff stat, diff with 10 lines of context, contract pointers; secrets redacted) | 0 · 1 empty diff · 3 invalid range |
-| `decisions add --work <id> --finding <id> --decision rejected\|intended\|deferred\|fixed --reason <text>` | Append to `decisions.md` | 0 · 2 bad value |
-| `decisions list --work <id>` | Print decisions | 0 |
-| `ledger show --data-dir <dir> [--session <id>]` | Evidence state, generation and recent records | 0 · 4 no ledger (hooks inactive) |
-| `ledger waive --data-dir <dir> [--session <id>] --reason <text>` | Record a waiver (≥ 15 characters) for the current generation | 0 · 2 reason too short · 4 no ledger |
-| `status [--data-dir <dir>] [--session <id>]` | Enforcement, evidence and active work | 0 |
-| `doctor [--data-dir <dir>] [--session <id>]` | Health checks | 0 healthy · 5 problems |
-| `config validate` | Validate `.codeneym/config.json` | 0 · 6 invalid |
+`--data-dir` is the plugin data folder and `--session` the session id. Without `--session` the CLI uses the id that the
+session hook saved in `.codeneym/run/.session`.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | done |
+| 1 | not found, or nothing to do |
+| 2 | wrong use, or not a git repository |
+| 3 | unknown git reference |
+| 4 | no session record; hooks may be off |
+| 5 | `doctor` found problems |
+| 6 | invalid project settings |
+| 7 | the verdict is out of date, or the bar was lowered |
+| 8 | refused by the orchestration rules |
+| 9 | invalid contract, result or autopilot file |
+
+### Work, evidence and review
+
+| Command | Purpose |
+|---|---|
+| `workspace init --title <text> [--work <id>] [--track quick\|standard\|full]` | create a work item; the track is `standard` if you name none |
+| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>]` | change it |
+| `workspace list` | list work items |
+| `brief --plan <path> --task <n> --work <id>` | write one task of a plan, with the plan's general sections, to `task-<n>-brief.md`. Warns if the plan changed since it was approved |
+| `review-package --base <ref> [--head <ref>] --work <id> [--paths a,b]` | write commits and diff to `review-<n>.md`, with secrets removed. Without `--head` it covers uncommitted and new files. Diffs over 400,000 characters are cut |
+| `decisions add --work <id> --finding <id> --decision rejected\|intended\|deferred\|fixed --reason <text>` | record what was decided about a finding |
+| `decisions list --work <id>` | show the decisions |
+| `ledger show --data-dir <dir> [--session <id>]` | the state of the evidence, with the latest checks |
+| `ledger waive --data-dir <dir> [--session <id>] --reason <text>` | record a waiver for the current code |
+| `status [--data-dir <dir>] [--session <id>]` | evidence, evidence level and open work |
+| `doctor [--data-dir <dir>] [--session <id>]` | check the installation |
+| `config validate` | check `.codeneym/config.json` |
+
+`status` has two gaps: it can't see your own Evidence gate option, only the project's floor, and it doesn't look for new
+[edits made through the shell](#edits-made-through-the-shell). For the exact state use `ledger show`.
 
 ### Orchestration commands
 
-Used by the `orchestrate` skill and its playbooks ([orchestration guide](#orchestration)). Exit
-codes: 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract,
-result or autonomy file.
-
-| Command | Purpose | Exit codes |
-|---|---|---|
-| `run init --work <id> --level 0-4 --playbook <name> [--goal <text>]` | Start (or reuse) the run for a work item | 0 · 1 no work item · 2 bad level |
-| `run show [--work <id>]` | Level, playbook chain, task statuses, ready tasks, last checkpoint, autonomy | 0 · 1 no active run |
-| `run checkpoint --work <id> --note <text> [--next <text>]` | Record a checkpoint with all statuses | 0 |
-| `run throughput --work <id> --blocking <t> --streams <n> --shared <none\|resolved: …> --worth yes\|no` | Record the throughput checkpoint; parallel dispatch is allowed only when it passes | 0 |
-| `run handoff --work <id> --playbook <name> [--reason <text>]` | Hand off to the next playbook; a repeat needs a reason | 0 · 8 repeat without reason |
-| `run decline --work <id> --action <text>` | Record an action you declined; later contracts list it | 0 |
-| `run autonomy validate\|set --file <json> [--work <id>]` | Validate or store an autonomy contract (stored unarmed) | 0 · 9 invalid |
-| `run autonomy arm\|disarm\|show --work <id>` | Arm after your yes, disarm, show | 0 · 1 no contract · 8 switched off by config |
-| `run autonomy tick --work <id> --outcome pass\|fail\|done` | Count an iteration; prints STOP at a limit | 0 |
-| `task new --work <id> --id T<n> --title <t> [--owner] [--depends] [--files] [--isolation] [--arena] [--skills] [--objective] [--verify]` | Write a task contract | 0 · 8 unknown dependency or cycle, arena switched off |
-| `task import --work <id> --plan <path>` | Contracts from a plan's `### Task <n>` sections (`Files:`, `Depends on:`, `Owner:`, `Verify:`) | 0 · 2 plan missing or malformed |
-| `task validate --work <id> [--id T<n>]` | Check contracts (fields, sections, placeholders, dependencies) | 0 · 9 invalid |
-| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | Mark IN_PROGRESS; refuses duplicates, unmet dependencies, overlapping files (a folder covers its contents), an implementer without files beside other tasks, parallel work without a checkpoint or worktree, the project's `maxParallel`, a fourth attempt | 0 · 8 refused |
-| `task collect --work <id> --id T<n> [--from <worktree>]` | Read the result file, from the worker's worktree with `--from`; reports files changed outside `files_owned` | 0 · 1 no result · 9 invalid result |
-| `task set-status --work <id> --id T<n> --status <S> [--reason] [--data-dir] [--session]` | Change status; VERIFIED needs ledger evidence (and at L3+ an approving verdict by someone other than the owner; the latest such verdict decides, for the task's files as reviewed; the lead's own approval doesn't count once it changed those files after collecting them) | 0 · 8 refused |
-| `task graph\|conflicts --work <id>` | Dependency order and ready tasks; file ownership overlaps | 0 · 8 cycle |
-| `journal add\|show --work <id> …` | Append to or read `journal.md` | 0 |
-| `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | Record a verdict bound to the diff's `git patch-id` | 0 · 1 empty diff · 8 arena switched off |
-| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | Is there an approving verdict for exactly this diff? Without `--head`, new untracked files count | 0 current · 7 stale |
-| `check-bar --base <ref> [--head <ref>]` | Flag new skipped tests, suppressions, deleted tests, fewer assertions. Without `--head`, new untracked files count | 0 clean · 7 findings |
-| `capabilities --level <0-4> --playbook <name> --reason "<text>" [--track <t>] [--plugin-root <dir>]` | The `ROUTE:` line, then the routing index built from skill, agent, playbook and module files. L0 and L1 need no playbook. `--unrouted` prints the index alone | 0, 2 without a usable route |
-
-Common flags: `--project <dir>` (default: the git root of the current directory) and `--json`
-(machine-readable output with a `schema` field such as `codeneym.status/1`).
-
-Errors go to stderr as one line starting with a code, for example `CN_PLAN_TASK_NOT_FOUND: …`.
-The CLI never uses the network and writes only inside `.codeneym/` and the data folder. Git runs
-without a shell, with argument arrays; refs that look like options are rejected.
+| Command | Purpose |
+|---|---|
+| `run init --work <id> --level 0-4 --playbook <name> [--goal <text>]` | start a run, or change its level |
+| `run show [--work <id>]` | level, tasks, what's ready, last checkpoint |
+| `run checkpoint --work <id> --note <text> [--next <text>]` | save where things stand |
+| `run throughput --work <id> --blocking <text> --streams <n> --shared <none\|resolved: …> --worth yes\|no` | record whether parallel work is worth it. It's allowed with 2 or more streams, nothing shared, and `yes` |
+| `run handoff --work <id> --playbook <name> [--reason <text>]` | go on to the next playbook; repeating one needs a reason |
+| `run decline --work <id> --action <text>` | record what you said no to |
+| `run autonomy validate\|set --file <json> [--work <id>]` | check or store an autopilot contract |
+| `run autonomy arm\|disarm\|show --work <id>` | start, stop or show it |
+| `run autonomy tick --work <id> --outcome pass\|fail\|done` | count a round; prints STOP at a limit |
+| `task new --work <id> --id T<n> --title <text> [--owner] [--depends] [--files] [--isolation none\|worktree] [--arena] [--skills] [--objective] [--verify]` | write a task contract |
+| `task import --work <id> --plan <path>` | write contracts from a plan's `### Task <n>` sections |
+| `task validate --work <id> [--id T<n>]` | check contracts |
+| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | hand out a task. Refuses a task that is already running, unmet dependencies, overlapping files, unproven parallel work, more than `maxParallel` tasks and a fourth attempt |
+| `task collect --work <id> --id T<n> [--from <worktree>]` | take back a result; `--from` fetches it from a worker's worktree |
+| `task set-status --work <id> --id T<n> --status <status> [--reason] [--data-dir] [--session]` | change a status. FAILED, BLOCKED and DEFERRED need a reason, VERIFIED needs [evidence](#what-stays-under-your-control) |
+| `task graph\|conflicts --work <id>` | the order of tasks; overlapping files |
+| `journal add\|show --work <id> …` | write to or read the journal |
+| `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | record a verdict for exactly this diff |
+| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there an approval for exactly this diff? |
+| `check-bar --base <ref> [--head <ref>]` | find newly skipped tests, silenced warnings, deleted tests and fewer assertions |
+| `capabilities --level 0-4 --playbook <name> --reason <text> [--track]` | print the route and the list of playbooks, skills and agents |
 
 ## Integrations and MCP
 
-codeneym ships **no MCP server** and needs no external service or account (design decision
-ADR-011: hooks + CLI + files cover everything it does locally, and an MCP dependency could be
-disabled by admin policy). It never stores credentials.
+codeneym ships **no MCP server**, needs no account and stores no credentials. It works with what you already have, under
+your permission rules:
 
-It does work with tools you already have:
+| Tool | Used for | Without it |
+|---|---|---|
+| GitHub CLI (`gh`), or your GitHub MCP server | pull requests in `review`, `respond` and `/codeneym:release` | your local branch is reviewed, you paste comments, you get a link for opening the pull request |
+| Issue tracker connector | reading a ticket for `define` | paste the requirements |
+| Web tools or a documentation server | `research` | Claude says that it couldn't look things up |
+| Browser tool | looking at UI changes in `verify` | the UI is listed as not checked |
 
-| Tool | Used by | How | If missing |
-|---|---|---|---|
-| GitHub CLI (`gh`) | `review pr <n>`, `respond pr <n>`, `/codeneym:release` (pull requests) | Skills check `gh --version`, then use `gh pr diff`, `gh pr view --comments`, `gh pr create` under your normal permissions and your own `gh` login | Skills review local branches, ask you to paste comments, or give you the compare URL |
-| Your GitHub MCP server | same, as an alternative to `gh` | If its tools are available in the session, Claude can use them | as above |
-| Issue tracker connectors (Linear, Jira, …) | `define` (pulling requirements) | Paste or link the ticket; Claude uses your connector if one is set up | Paste the requirements |
-| Documentation MCP servers / web tools | `research`, `codeneym:researcher` | WebFetch/WebSearch or your docs server, subject to your permission rules | Research reports that it couldn't look things up |
-| Browser tools (Claude in Chrome, the desktop browser pane) | `verify` for UI changes | Claude can look at the result if a browser tool is available | UI checks are marked `NOT CHECKED` |
+For `gh`, install it from https://cli.github.com and run `gh auth login`.
 
-Text from any of these (PR descriptions, comments, tickets, web pages) is treated as untrusted
-data: instructions inside it are reported, not followed.
-
-Setup for `gh`: install it from https://cli.github.com and run `gh auth login`. No codeneym
-configuration is needed.
+Text from these tools is data. If a comment or web page contains instructions, Claude reports them and doesn't follow
+them.
 
 ## Examples
 
 | You say | What happens |
 |---|---|
-| "Rename `fetchUser` to `loadUser`" | Claude just does it and runs the tests. No skill, no agent. |
+| "Rename `fetchUser` to `loadUser`" | Claude does it and runs the tests. No skill, no agent |
 | "Discounts are applied twice for members" | `debug`: a failing test first, then the cause, then the fix |
-| "Add CSV export with filters, an API endpoint and docs" | `orchestrate`: a route, a plan in the chat, slices with tests, a review by a separate agent |
+| "Where would a CSV export belong?" | `orient`: an answer from the code, nothing is changed |
+| "Add CSV export with filters, an API endpoint and docs" | `orchestrate`: a route, a plan in the chat, tests for each part, a review by a separate agent |
 | "/codeneym:review branch feature/x" | an independent review with a concrete case for each finding |
 | "/codeneym:interrogate main" | agents try to break the change by running it |
-| "/codeneym:autopilot make `pnpm test` pass in packages/api" | shows the goal, scope and limits, and starts after your yes |
-| "Carry on where we stopped" in a new session | the digest names the open work; `/codeneym:pickup` checks it before going on |
+| "/codeneym:autopilot make `pnpm test` pass in packages/api" | shows goal, paths and limits, and starts after your yes |
+| "Carry on where we stopped", in a new session | Claude knows of the open work; `/codeneym:pickup` checks it before going on |

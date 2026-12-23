@@ -1,5 +1,7 @@
 # Evaluation Improvement Log
 
+> **Archived record, kept as written.** Ends with Stage 3.1. Current: [Defects and remediation](../../../reports/STAGE_4_REPORT.md#18-defects-and-remediation).
+
 > **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
 > files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
 

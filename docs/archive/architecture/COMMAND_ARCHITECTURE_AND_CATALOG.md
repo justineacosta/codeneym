@@ -1,5 +1,7 @@
 # codeneym: Command Architecture and Catalog
 
+> **Archived record, kept as written.** Stage 3.1 added `orchestrate` and four commands: `arena`, `interrogate`, `autopilot` and `pickup`. Current: [Skills, commands and agents](../../USER_GUIDE.md#skills-commands-and-agents).
+
 > Stage 2 deliverable 9 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved.
 

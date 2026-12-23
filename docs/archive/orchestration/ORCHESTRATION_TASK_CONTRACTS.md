@@ -1,5 +1,7 @@
 # Orchestration Task Contracts and Handoff Protocols
 
+> **Archived record, kept as written.** Approved and built. Since then VERIFIED can go back to FAILED, and results come from worktrees with `--from` (O-D15, O-D22). Current: [Orchestration](../../ARCHITECTURE.md#orchestration).
+
 > Stage 3.1 design deliverable 7 · 2026-12-20 · Status: **design, awaiting approval**.
 > Labels: [V] verified fact · [R] recommendation · [A] assumption.
 

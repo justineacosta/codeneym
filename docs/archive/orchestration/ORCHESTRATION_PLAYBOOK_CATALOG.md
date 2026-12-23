@@ -1,5 +1,7 @@
 # Orchestration Playbook Catalog
 
+> **Archived record, kept as written.** Approved and built. The files in `plugins/codeneym/playbooks/` are what counts. Current: [Playbooks](../../USER_GUIDE.md#playbooks).
+
 > Stage 3.1 design deliverable 4 · 2026-12-20 · Status: **design, awaiting approval**.
 
 ## 1. Model

@@ -1,5 +1,7 @@
 # Stage 3.1 Completion Report
 
+> **Archived record, kept as written.** Stage 3.1 was finished and evaluated on 2026-12-22. Current: [its evaluation](../evals/STAGE_3_1_EVAL_COMPLETION_REPORT.md) · [Stage 4 report](../../../reports/STAGE_4_REPORT.md).
+
 > **Status: STAGE 3.1 — IMPLEMENTATION IN PROGRESS** (implemented and statically verified; behavioural evals only partly run — see §8)
 > Date: 2026-12-20 · Branch `claude/stage3.1-orchestration` (from Stage 3 `a821e4e`) · nothing pushed.
 > Step A (design) approved by the user; Step C (implementation) milestones O1–O7 committed locally. Nothing pushed.

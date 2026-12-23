@@ -1,5 +1,7 @@
 # codeneym: Testing and Evaluation Strategy
 
+> **Archived record, kept as written.** The evals were rebuilt in Stage 3.1 with a runner, graders and gates of their own. Current: [Behavioural evaluations](../../DEVELOPMENT_AND_TESTING.md#behavioural-evaluations).
+
 > Stage 2 deliverable 15 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved.
 

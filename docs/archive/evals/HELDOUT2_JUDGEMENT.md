@@ -1,5 +1,7 @@
 # Second held-out split: judgement
 
+> **Archived record, kept as written.** This set counts as seen since Stage 4, so it can no longer serve as an independent check. Current: [Dataset](../../DEVELOPMENT_AND_TESTING.md#dataset).
+
 > Contains scenario details. A session that improves the plugin should not read it while HO-11 to HO-18 may
 > still be used as an independent check.
 

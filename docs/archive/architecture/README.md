@@ -1,8 +1,8 @@
 # codeneym architecture (Stage 2)
 
 Design documents for **codeneym**, a native Claude Code plugin ecosystem for evidence-driven
-engineering. Status: **complete, awaiting user approval**. See
-[STAGE_2_COMPLETION_REPORT.md](STAGE_2_COMPLETION_REPORT.md).
+engineering. The owner approved them on 2026-12-15, and Stage 3 built them. Where the documents still say "for review",
+that was their status when they were written. Current: [Architecture](../../ARCHITECTURE.md).
 
 Suggested reading order:
 
@@ -16,8 +16,11 @@ Suggested reading order:
 8. [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) · [TESTING_AND_EVALUATION_STRATEGY.md](TESTING_AND_EVALUATION_STRATEGY.md)
 9. [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) · [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) · [RISK_REGISTER.md](RISK_REGISTER.md)
 
+Results: [STAGE_2_COMPLETION_REPORT.md](STAGE_2_COMPLETION_REPORT.md) · changes to Claude Code's documentation
+before Stage 3: [DELTAS.md](DELTAS.md).
+
 Supporting material: [`reference-notes/`](reference-notes/) (read-only studies of the three
-reference repositories at pinned commits). Stage 1 research: [`/research`](../research/).
+reference repositories at pinned commits). Stage 1 research: [`research/`](../research/).
 
 Labels used throughout: **[V]** verified in official docs · **[V-today]** re-checked 2026-12-15 ·
 **[A]** assumption · **[R]** recommendation · **[U]** unresolved.

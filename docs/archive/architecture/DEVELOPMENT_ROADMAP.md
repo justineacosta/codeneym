@@ -1,5 +1,7 @@
 # codeneym: Development Roadmap (Stage 3 and beyond)
 
+> **Archived record, kept as written.** Phases 0 to 3 were carried out in Stage 3. An orchestration stage (3.1) and a validation stage (4) followed. Current: [Preparing a release](../../TROUBLESHOOTING_AND_RELEASE.md#preparing-a-release).
+
 > Stage 2 deliverable 16 of 19 · 2026-12-15 · Status: for review. **Nothing here has been
 > executed.** Stage 3 starts only after user approval of the Stage 2 design.
 

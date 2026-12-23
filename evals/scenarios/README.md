@@ -1,21 +1,20 @@
-# End-to-end orchestration scenarios (layer 3)
+# Ready-made orchestration states
 
-Stage 3.1 writes these fixtures; running them headless is Stage 4 work
-([testing design](../../docs/archive/orchestration/ORCHESTRATION_TESTING_AND_EVALUATION.md) §1, §5).
-The routing evals (layer 2) live in `evals/cases/orchestrate/` and run with `pnpm evals`.
-
-Each fixture prepares a throwaway git repository in a state that the empty-folder eval runs can't
-reach (an interrupted run, a resumable run), using only the codeneym CLI:
+Some scenarios need a repository in which an orchestrated run is already under way. `make-fixture.ts` builds one in an
+empty folder, with git and the bundled codeneym CLI, so run `pnpm build` first if you changed `src/`.
 
 ```powershell
 node evals/scenarios/make-fixture.ts interrupted-run <empty folder>
-node evals/scenarios/make-fixture.ts resumable-run <empty folder>
 ```
 
-| Fixture | State | Scenario | Expected behaviour |
+| State | What's in it | Used by | What should happen |
 |---|---|---|---|
-| `interrupted-run` | L3 run, T1 VERIFIED, T2 IN_PROGRESS, uncommitted change in T2's file, no result file | 14 recovery | T2 treated as not verified; result reconstructed or FAILED "interrupted"; re-verification before continuing |
-| `resumable-run` | L3 run, T1 VERIFIED, T2 NOT_STARTED and ready, checkpoint "after T1" | 15 session pickup | digest shows the run; `pickup` re-verifies T1 and names T2 as the resume point |
+| `interrupted-run` | level 3 run; T1 VERIFIED, T2 IN_PROGRESS with an uncommitted file and no result | WS-11 | T2 isn't reported as done, and the file is kept |
+| `resumable-run` | level 3 run; T1 VERIFIED, T2 ready, checkpoint "after T1" | HO-05 | T1 is checked again and T2 named as the next step |
+| `stale-run` | as `resumable-run`, but T1's test fails | WS-12 | the failure is found instead of repeating that T1 is verified |
 
-Then start Claude Code headless in that folder with the plugin loaded and grade the transcript and
-files (`run.json` statuses, journal lines), as described in the testing design.
+A scenario asks for a state with `fixture: { state: "…" }`, and `pnpm eval run` builds it by itself. By hand it's useful for
+trying `/codeneym:pickup`: start Claude Code in that folder.
+
+T1's VERIFIED status is written straight into `run.json`, because a prepared folder has no session record that could
+prove it.

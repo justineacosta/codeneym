@@ -1,5 +1,7 @@
 # Stage 1 Foundation Assessment
 
+> **Archived record, kept as written.** Describes Claude Code as documented on 2026-12-15. Current: [Architecture](../../ARCHITECTURE.md).
+
 > Stage 2 deliverable 2 of 19 · codeneym · 2026-12-15 · Status: for review
 >
 > Purpose: record which Stage 1 findings shape the codeneym architecture, how far each one is

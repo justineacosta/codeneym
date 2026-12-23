@@ -1,5 +1,7 @@
 # Implementation Traceability Matrix
 
+> **Archived record, kept as written.** Status at the end of Stage 3. The CAP and PR numbers are still used. Current: [coverage per capability](../../../evals/REFERENCE.md#coverage).
+
 Requirement → capability → mechanism → source files → workflow → tests → evidence → status.
 Capability IDs come from [CAPABILITY_IMPLEMENTATION_MATRIX.md](../architecture/CAPABILITY_IMPLEMENTATION_MATRIX.md);
 requirement IDs PR-01..PR-13 from [STAGE_2_COMPLETION_REPORT.md](../architecture/STAGE_2_COMPLETION_REPORT.md).

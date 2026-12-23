@@ -1,5 +1,7 @@
 # Orchestration Architecture Decisions
 
+> **Archived record, kept as written.** Approved and built. Later changes are O-D1 to O-D24 in the decision log. Current: [decision log](../architecture/TECHNICAL_DECISIONS.md) · [Decisions](../../ARCHITECTURE.md#decisions).
+
 > Stage 3.1 design deliverable 16 · 2026-12-20 · Status: **proposed, awaiting approval**.
 
 | ID | Decision | Alternatives | Trade-offs | Evidence |

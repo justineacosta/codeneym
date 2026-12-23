@@ -1,5 +1,7 @@
 # Orchestration Project Structure
 
+> **Archived record, kept as written.** Approved and built. Current: [Architecture](../../ARCHITECTURE.md#overview).
+
 > Stage 3.1 design deliverable 13 · 2026-12-20 · Status: **design, awaiting approval**.
 > New items marked **NEW**; changed items **CHG**; everything else unchanged.
 

@@ -4,11 +4,14 @@ How codeneym is built and why. What it does for users is in the [User guide](USE
 are in [Security](SECURITY.md).
 
 - [Overview](#overview)
+- [Source code](#source-code)
 - [Skills](#skills)
 - [Agents](#agents)
-- [Hooks and evidence](#hooks-and-evidence)
+- [Hooks](#hooks)
+- [Evidence](#evidence)
 - [Orchestration](#orchestration)
 - [Review](#review)
+- [The guard](#the-guard)
 - [State and data](#state-and-data)
 - [Contracts between parts](#contracts-between-parts)
 - [Budgets](#budgets)
@@ -19,9 +22,10 @@ are in [Security](SECURITY.md).
 ## Overview
 
 The repository is a Claude Code plugin marketplace with two plugins. `codeneym` holds the way of working;
-`codeneym-guard` holds optional safety checks and works alone.
+`codeneym-guard` holds optional safety checks. Neither needs the other.
 
-Each mechanism does what it's best at: **skills judge, hooks check, agents isolate, files remember.**
+Each mechanism does what it's best at: **skills judge, hooks check, agents isolate, files remember.** A rule that must
+not depend on judgement goes into a hook or the CLI, not into a skill's text.
 
 ```mermaid
 flowchart TB
@@ -48,37 +52,85 @@ flowchart TB
   CLI --> LG
   CLI --> RUN[(".codeneym/run<br/>work items and runs")]
   HK --> CFG[(".codeneym/config.json")]
+  CLI --> CFG
   GH --> CFG
 ```
 
+| Folder in `plugins/codeneym/` | Content | Read |
+|---|---|---|
+| `skills/` | one folder per skill | by Claude Code, when a skill starts |
+| `agents/`, `hooks/`, `workflows/` | registered with Claude Code by their location | by Claude Code |
+| `orchestration/`, `playbooks/`, `principles/` | plain files, not skills, so they cost nothing until needed | by the `orchestrate` skill, one at a time |
+| `references/`, `templates/`, `schemas/` | rules, formats and JSON Schemas that several skills share | by skills and agents |
+| `dist/` | hooks and CLI, bundled from `src/` and committed, because an installation builds nothing | by Node |
+
+## Source code
+
 | Folder | Content |
 |---|---|
-| `plugins/codeneym/skills/` | one folder per skill |
-| `plugins/codeneym/orchestration/`, `playbooks/`, `principles/` | files the `orchestrate` skill reads when a step needs them |
-| `plugins/codeneym/agents/`, `hooks/`, `workflows/` | registered with Claude Code by location |
-| `plugins/codeneym/references/`, `templates/`, `schemas/` | shared by several skills and the CLI |
-| `plugins/*/dist/` | hooks and CLI, bundled from `src/` and committed, because an installation doesn't build anything |
-| `src/lib/`, `src/hooks/`, `src/guard/`, `src/cli/` | the TypeScript sources |
+| `src/hooks/`, `src/guard/`, `src/cli/` | the three programs. They don't depend on each other |
+| `src/*/entry/` | a few lines per hook: read stdin, call the handler, print the answer. The logic is one folder up |
+| `src/lib/` | shared: evidence, git, task contracts, runs, settings, paths, redaction |
+
+`scripts/build-config.ts` maps each bundle in `dist/` to its entry file. esbuild writes seven readable bundles, each at
+most 150 KB. The main modules in `src/lib/`:
+
+| Module | Job |
+|---|---|
+| `hook-io.ts` | `runHook`: catches every error and exits with 0, so a hook can't break a session |
+| `ledger.ts`, `tree.ts` | the session's evidence; finding edits that no edit tool made |
+| `shell-tokenize.ts`, `verify-classifier.ts` | splitting command lines; deciding whether an exit code belongs to a check |
+| `config.ts` | settings and options, and the rule that a project can only tighten |
+| `task.ts`, `run.ts` | contracts, results, statuses, dependencies, autopilot limits |
+| `git.ts`, `patch-id.ts`, `bar-check.ts` | diffs that include new files; the identity of a reviewed diff; lowered checks |
+| `paths.ts`, `fsx.ts` | comparing paths as places; atomic writes and locks |
+| `redact.ts` | known secret formats, shared by the ledger, journal, log, review packages and guard |
 
 ## Skills
 
-The 13 skills Claude can start itself describe **when** to use them; their text says how. The 9 command-only skills
-(`disable-model-invocation`) stay out of Claude's skill list, so they cost no context and can't start by accident.
-Anything with side effects outside the project, such as `release`, is one of those.
+The 13 skills that Claude can start itself describe **when** to use them; their text says how. The 9 command-only skills
+(`disable-model-invocation`) stay out of Claude's skill list, so they cost no context and can't start by accident. What
+has effects outside the project, such as `release`, is one of those.
 
-A skill's text always has the same parts: when to use it, preconditions, behaviour per track, procedure, output,
-evidence and stop conditions, failure and recovery. The most important rules come first, because Claude Code keeps
-only the first 5,000 tokens of a skill when it compacts a conversation.
+A skill that Claude can start always has the same parts: when to use it, preconditions, behaviour per track, procedure,
+output, evidence and stop conditions, failure and recovery. The most important rules come first, because Claude Code
+keeps only the first 5,000 tokens of a skill when it compacts a conversation.
 
-Skills don't depend on each other's files. They name the next skill, and Claude Code starts it.
+A skill hands over by naming the next one, and Claude Code starts it. The exception is a command-only skill that a
+playbook needs: Claude can't start it, so it reads the file and follows it.
 
 ## Agents
 
-Agents get a fresh context and only the tools their role needs. That limit comes from the `tools` list, which Claude
-Code enforces. Reviewer, security auditor and plan critic can only read. No agent can start other agents, and none
-can talk to you: they report back to the main conversation.
+An agent gets a fresh context and only the tools its role needs. Claude Code enforces that through the `tools` list.
 
-## Hooks and evidence
+| Agent | Tools | Most turns |
+|---|---|---|
+| reviewer, security auditor, plan critic | read | 30, 40, 15 |
+| researcher | read, web | 25 |
+| verifier, interrogator | read, shell | 20, 30 |
+| implementer | read, edit, shell | 60 |
+
+The verifier runs on a small model (Haiku), all others on the session's model. No agent can start other agents, and none
+can talk to you: they report back to the main conversation. That's why coordination stays there.
+
+## Hooks
+
+| Hook | Event | Writes |
+|---|---|---|
+| session-digest | SessionStart | the ledger; the session id in `.codeneym/run/`, if that folder exists |
+| change-tracker | PostToolUse of the edit tools | the ledger |
+| evidence-recorder | PostToolUse and PostToolUseFailure of Bash and PowerShell | the ledger |
+| stop-gate | Stop | the ledger |
+| bash-guard, write-guard | PreToolUse | nothing |
+
+They are started as `node <file>` without a shell, never use the network, and end quietly on errors. The evidence hook is
+the only one that shows something in the middle of work: the `ROUTE:` line that `cli capabilities` printed.
+
+**The digest** is the only text codeneym adds to every session. Rules that must hold even when no skill is loaded are
+there: asking before changing things outside the project or deleting what git has no copy of, running tests before
+talking about them, and when to use `orchestrate`. Names from the repository are quoted, cleaned and shortened.
+
+## Evidence
 
 The central idea: Claude's word isn't evidence, the exit code of a check is.
 
@@ -98,19 +150,22 @@ sequenceDiagram
   H-->>C: no: note to you (advise), or "run the checks first" (enforce)
 ```
 
-- Each edit inside the project raises the **generation**. A change is verified when a check passed at the current
-  generation and no other check has failed since.
-- Edits made through the shell are found by comparing file hashes with git at checks and stops.
-- A command counts only if its exit code belongs to a known runner: `pnpm test | tail` doesn't.
-- A waiver needs a reason and is shown to you.
-- Paths are compared as places, not as text, so a symlink or a Windows short name leads to the same file.
-
-Hooks are started as `node <file>` without a shell, never use the network, and give up quietly on errors.
+- **Generation.** Every edit inside the project raises a counter, except in files that `evidence.ignore` names. A check
+  is recorded with the generation it ran at. A pass counts only for the current one.
+- **State.** `evidence()` in `src/lib/ledger.ts` decides: `no-changes`, `unverified`, `failed`, `waived` or `verified`.
+  A failure stays open until the same check passes. By default one passing check is enough; with
+  `verify.required: "all"` each configured one is needed.
+- **Shell edits.** After a shell command the ledger is marked. The next check, stop, session start or `ledger show`
+  compares the hashes of changed files with the last look. If something differs, the generation goes up by one. Files
+  that changed while only checks ran were written by those checks and become the new baseline.
+- **Which commands count.** The classifier splits the line into commands. The exit code must belong to a known check, so
+  a pipe, `||`, or `;` after it disqualifies the line. In `a && b` both count.
+- **Waivers** are recorded by the CLI, need a reason and are shown to you once.
 
 ## Orchestration
 
-One thin skill, `orchestrate`, decides how much coordination a request needs. The knowledge is in files it reads when
-needed; the rules that must not depend on judgement are in the CLI.
+One thin skill, `orchestrate`, decides how much coordination a request needs. The knowledge is in files it reads when a
+step needs them; the rules that must not depend on judgement are in the CLI.
 
 ```mermaid
 flowchart LR
@@ -130,16 +185,30 @@ flowchart LR
 |---|---|
 | level, playbook, how to split the work | a route has to be stated before the index is shown |
 | what goes into a contract | valid contracts, known dependencies, no cycles |
-| whether parallel work is worth it | no overlapping files, one worktree per writer, a recorded throughput check, at most 4 at once |
-| who reviews | VERIFIED only with a passing check, and from level 3 with an approval by someone who didn't write the code |
+| whether parallel work is worth it | a recorded throughput check, one worktree per writer, no overlapping files, at most 4 at once |
+| who reviews | VERIFIED only with evidence, and from level 3 with an independent approval |
 | how to recover | at most three attempts per task |
 
-**A task contract** (`task-T1.md`) holds the objective, background, files the task may change, dependencies, acceptance
-criteria, verification, permissions and actions that need approval. **A result** (`task-T1-result.md`) holds a claimed
-status, the files changed and evidence. A claim never becomes VERIFIED by itself.
+The CLI can only check what goes through it: an agent started without `task dispatch` isn't covered. What else depends on
+Claude is listed in the
+[user guide](USER_GUIDE.md#what-is-enforced-and-what-claude-is-only-told).
 
-**An approval is tied to the reviewed code** by `git patch-id` of the task's own files. A rebase keeps it; any change to
-those files ends it.
+**The index** of playbooks, skills, agents and modules is built from their file headers each time `cli capabilities` runs,
+so it can't differ from what is installed.
+
+**A task contract** (`task-T1.md`) has a header with status, owner, dependencies, files the task may change, isolation,
+permissions and actions that need approval, and sections for objective, background, acceptance criteria and
+verification. **A result** (`task-T1-result.md`) has a claimed status, the files changed and evidence. A worker can claim
+IMPLEMENTED_NOT_VERIFIED, BLOCKED or FAILED, never VERIFIED.
+
+**Dispatch** checks and records under one lock, so two tasks started at the same moment see each other. Overlap is judged
+carefully: a folder covers its contents, and when two patterns might meet, they overlap. Only candidates of the same
+arena may share files.
+
+**VERIFIED** needs a `verified` or `waived` ledger that isn't older than the dispatch. From level 3 the latest verdict by
+someone other than the task's owner must also be an approval. It's tied to the reviewed code by `git patch-id` of the
+task's own files: a rebase keeps it, any change to those files ends it. If the main conversation changed the files after
+collecting the result, it counts as an author and its approval doesn't count.
 
 ```mermaid
 stateDiagram-v2
@@ -149,62 +218,83 @@ stateDiagram-v2
   IN_PROGRESS --> FAILED
   IN_PROGRESS --> BLOCKED
   IMPLEMENTED_NOT_VERIFIED --> VERIFIED: evidence and review
+  IMPLEMENTED_NOT_VERIFIED --> FAILED: a check fails
   VERIFIED --> FAILED: a check fails later
-  FAILED --> IN_PROGRESS: dispatch again, up to 3
-  BLOCKED --> IN_PROGRESS
+  FAILED --> IN_PROGRESS: dispatch again, up to 3 attempts
+  BLOCKED --> IN_PROGRESS: dispatch again
 ```
 
-The diagram leaves out less common changes, such as DEFERRED; the full table is `TRANSITIONS` in `src/lib/task.ts`.
+Left out: dispatching an unconfirmed task again, and DEFERRED, which any task that isn't running or finished can become.
+Deferring doesn't reset the attempts. The full table is `TRANSITIONS` in `src/lib/task.ts`.
+
+**Autopilot** stores a contract with goal, check, paths, limits and permissions. The CLI validates it, refuses one that
+allows pushing, and counts rounds and failures. It doesn't watch paths or permissions.
 
 ## Review
 
-`review` lets the CLI write a package: commits, diff, and pointers to the criteria, with secrets removed. The reviewer
-gets that and the criteria, never the author's explanation. In the full track four lenses run side by side through a
-Claude Code workflow. Its agents can't be limited to reading tools, a limit of that interface, so strict read-only
-review runs the lenses one after another with the restricted agents.
+`review` lets the CLI write a package: commits, diff, and pointers to the criteria, with secrets removed. Without
+`--head` the package includes uncommitted and new files. The reviewer gets that and the criteria, never the author's
+explanation.
+
+In the full track four lenses run side by side through a Claude Code workflow. A workflow can't choose a named agent, so
+those four aren't limited to reading tools. For strict read-only review the lenses run one after another with the
+restricted agents.
+
+## The guard
+
+`bash-rules.ts` splits a command line, follows `cd`, looks into nested shells up to three levels deep, and applies its
+rules to each part. If the line can't be split, a few text patterns catch the worst cases. `write-rules.ts` looks at the
+new content and the path. *Deny* beats *ask*, and there is no *allow*. Two rules ask git: whether there are uncommitted
+changes, and whether git has a copy of what is about to be deleted.
 
 ## State and data
 
 | What | Where | Written by | In git? |
 |---|---|---|---|
-| Session ledger: edits, checks, waivers | plugin data folder, `sessions/<id>.json` | hooks, CLI | no; deleted after 30 days |
-| Work items, contracts, results, journal, reviews | `.codeneym/run/<id>/` | CLI, Claude | no, ignored |
+| Session ledger: edits, checks, waivers, file hashes | plugin data folder, `sessions/<id>.json` | hooks, CLI | no; deleted after 30 days |
+| Work items, contracts, results, journal, reviews | `.codeneym/run/<id>/` | CLI, Claude, workers | no, ignored |
 | Team settings | `.codeneym/config.json` | you, or `setup` after your yes | yes |
 | Your options | Claude Code's plugin settings | the `/plugin` dialog | no |
 | Specs, plans, decision records (full track) | `docs/specs`, `docs/plans`, `docs/adr` | Claude, reviewed by you | yes |
 | Debug log, if switched on | plugin data folder, `logs/` | hooks | no; 512 KB, one older copy |
 
-Files are written to a temporary name and renamed, under a lock, because hooks run side by side. A ledger that can't be
-read is started again. The schemas are in `plugins/codeneym/schemas/`.
+Files are written to a temporary name and renamed, under a lock, because hooks run side by side. A lock older than 30
+seconds is taken over. A ledger that can't be read is started again. A ledger keeps its last 200 records, a run its last
+50 checkpoints and 100 verdicts. The schemas are in `plugins/codeneym/schemas/`.
 
 ## Contracts between parts
 
 | From → to | Form |
 |---|---|
 | Claude Code → hook | JSON on stdin; JSON or nothing on stdout; exit code 0 |
+| Claude Code → hook, your options | environment variables `CLAUDE_PLUGIN_OPTION_<NAME>`. The CLI doesn't get them |
 | Skill → CLI | arguments in; text or `--json` out; [exit codes](USER_GUIDE.md#helper-cli) with a meaning |
 | Skill → agent | a prompt that names files; a report that starts with a status or verdict line |
 | Lead → worker | contract and result files |
 
 ## Budgets
 
-| What | Limit | Checked by |
-|---|---|---|
-| descriptions of the skills Claude can start | 2,400 characters together | `check:context` |
-| session digest | 2,400 characters, about 600 tokens | `check:context` |
-| capability index | about 2,000 tokens | `check:capabilities` |
-| a skill's text | 5,000 tokens | `check:skills` |
-| one hook | 150 ms at the 95th percentile on Windows | measured for each release |
+| What | Limit | Now | Checked by |
+|---|---|---|---|
+| descriptions of the skills Claude can start | 2,400 characters together | 2,378 | `check:context` |
+| session digest, longest case | 2,400 characters, about 600 tokens | 2,395 | `check:context` |
+| capability index | about 2,000 tokens | 1,979 | `check:capabilities` |
+| a skill's text | 5,000 tokens | – | `check:skills` |
+| an agent's text | 1,200 tokens | – | `check:agents` |
+| a playbook, a module | 1,600 and 2,000 tokens | – | `check:playbooks` |
+| one bundle | 150 KB | – | `build` |
+| one hook | 150 ms at the 95th percentile on Windows | 44 to 104 ms | measured for each release |
 
-The first three are nearly used up: new skills or digest lines need something else to go.
+The first three are nearly used up: a new skill or digest line needs something else to go.
 
 ## When something is missing
 
 | Missing | Then |
 |---|---|
-| Node, or hooks switched off by you or an administrator | skills still work; evidence is called "self-reported" |
-| no git repository | no review packages, runs or detection of shell edits |
+| Node, or hooks switched off by you or an administrator | skills still work; evidence is called "self-reported"; tasks can't become VERIFIED |
+| a git repository | no work items, review packages or runs; shell edits aren't noticed |
 | the Workflow tool | lenses run one after another |
+| an agent | the main conversation does the step and labels it "not independent" |
 | `gh` | reviews use the local branch; you get a link for opening the pull request |
 | a browser tool | UI checks are listed as not checked |
 
@@ -218,11 +308,13 @@ The reasons in full, with alternatives, are in
 | Two plugins | safety checks are useful without the way of working, and the other way round |
 | Skills as commands, no `commands/` folder | one mechanism; Claude Code offers every skill as a command |
 | Hooks may ask or deny, never allow | a plugin must not widen permissions |
+| Hooks fail open | a broken hook must not stop your work; the guard can be set to block instead |
 | A project may only make settings stricter | repository content isn't trusted |
 | `advise` by default | blocking is for teams that choose it |
 | One coordinator with files, not many coordinator skills | the skill list is limited, and similar skills compete |
 | Coordination stays in the main conversation | plugin agents can't start agents or ask you |
 | Rules that matter are in the CLI | reminders in text were skipped in live runs |
+| Bundles are committed and readable | an installation builds nothing, and anyone can check them |
 | No MCP server, no telemetry, no runtime dependencies | nothing codeneym does locally needs them |
 
 Decided in Stage 4 (2026-12-22):
@@ -239,4 +331,5 @@ Decided in Stage 4 (2026-12-22):
 ## History
 
 Research, designs and reports of the earlier stages are kept in [the archive](archive/README.md). Where they differ
-from this document, this document is right.
+from this document, this document is right. Names such as `HOOKS_AUTOMATION_AND_MCP_DESIGN §4.3` in code comments refer to
+them.

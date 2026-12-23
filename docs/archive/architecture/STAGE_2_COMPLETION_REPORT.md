@@ -1,5 +1,7 @@
 # Stage 2 Completion Report
 
+> **Archived record, kept as written.** The owner approved the design on 2026-12-15, and it was built in Stage 3. Current: [Architecture](../../ARCHITECTURE.md).
+
 > Stage 2 deliverable 19 of 19 · codeneym · 2026-12-15
 >
 > **Status: STAGE 2 — COMPLETE, AWAITING USER APPROVAL**

@@ -1,5 +1,7 @@
 # codeneym: Security and Reliability Architecture
 
+> **Archived record, kept as written.** The threat model is still the basis. Protections were added, above all in the guard. Current: [Security](../../SECURITY.md).
+
 > Stage 2 deliverable 14 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved.
 

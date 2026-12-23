@@ -1,5 +1,7 @@
 # Parallel Execution, Swarm, Arena and Independent Review
 
+> **Archived record, kept as written.** Approved and built, with stricter rules since: untracked files, folders, one lock for dispatch, and approvals tied to the task's own files (O-D15 to O-D23). Current: [Orchestration](../../ARCHITECTURE.md#orchestration).
+
 > Stage 3.1 design deliverable 8 · 2026-12-20 · Status: **design, awaiting approval**.
 
 ## 1. Default: serial

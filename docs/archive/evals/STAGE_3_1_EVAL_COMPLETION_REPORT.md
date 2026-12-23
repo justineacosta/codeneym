@@ -1,5 +1,7 @@
 # Stage 3.1 Evaluation Report
 
+> **Archived record, kept as written.** The gates were measured again on the release candidate: seven met, two undecided. Current: [Eval system validation](../../../reports/STAGE_4_REPORT.md#8-eval-system-validation).
+
 > **STAGE 3.1 — LIVE TESTING: FINAL CHECK NOT PASSED**
 > 2026-12-22 · branch `claude/stage3.1-orchestration`. The report of the previous testing is in git at `b5c1231`.
 

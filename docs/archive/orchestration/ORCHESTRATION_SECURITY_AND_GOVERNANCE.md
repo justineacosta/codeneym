@@ -1,5 +1,7 @@
 # Orchestration Security and Governance
 
+> **Archived record, kept as written.** Approved and built. Current: [Security](../../SECURITY.md).
+
 > Stage 3.1 design deliverable 11 · 2026-12-20 · Status: **design, awaiting approval**.
 > Extends `docs/architecture/SECURITY_ARCHITECTURE.md` (T-01..T-15); doesn't replace it.
 

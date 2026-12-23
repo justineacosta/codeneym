@@ -9,11 +9,11 @@ what Claude Code would otherwise allow. It works with or without the core `coden
 - **Always blocked:** recursive deletes of the filesystem root, your home directory, a parent
   directory, the whole project or a path outside it.
 - **Asked (or blocked if you choose `deny`):** force-pushes; history rewrites; `git reset --hard`
-  and forced checkouts on a dirty tree; deleting files git has no copy of (`git clean -f`, `rm -rf data`); remote scripts run
-  directly; `chmod -R 777`; writes to
-  credential stores (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
+  and forced checkouts on a dirty tree; deleting files git has no copy of (`git clean -f`,
+  `rm -rf data`); remote scripts run directly; `chmod -R 777`; shell writes to credential stores
+  (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
 - **Writes:** blocks content that looks like a real secret (cloud keys, tokens, private keys),
-  asking instead inside test fixtures; asks before editing `.env`, key and certificate files.
+  asking instead inside test fixtures; always asks before editing `.env`, key and certificate files.
 
 ## Requirements and install
 
@@ -37,8 +37,8 @@ A project's `.codeneym/config.json` can tighten these (`guard.destructive`, extr
 
 ## Limits
 
-The guard fails open by default and reads command text only; it's a safety net, not a sandbox.
-If Node can't start, calls proceed. See the
+The guard fails open by default and reads command text only; it's a safety net, not a sandbox. An
+ordinary `git push` isn't one of its rules. If Node can't start, calls proceed. See the
 [guard documentation](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#the-guard-plugin).
 
 No telemetry, no network access. License: MIT.

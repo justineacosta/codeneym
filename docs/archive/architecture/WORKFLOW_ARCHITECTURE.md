@@ -1,5 +1,7 @@
 # codeneym: Workflow Architecture and Engineering Lifecycle
 
+> **Archived record, kept as written.** The lifecycle and tracks still hold. Claude is now told to have standard-track work reviewed before it replies, and levels and playbooks were added. Current: [Workflows](../../USER_GUIDE.md#workflows).
+
 > Stage 2 deliverable 10 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved.
 

@@ -1,5 +1,7 @@
 # Evaluation Dataset Design
 
+> **Archived record, kept as written.** The dataset has grown to 45 workspace scenarios, 30 for development and 15 held out. Current: [Dataset](../../DEVELOPMENT_AND_TESTING.md#dataset).
+
 ## Contents
 
 | Set | Size | Format | Used for |

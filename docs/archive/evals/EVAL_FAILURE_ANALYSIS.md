@@ -1,5 +1,7 @@
 # Failure Analysis
 
+> **Archived record, kept as written.** An entry in a later round overrules the same number further down. Defects found in Stage 4 are numbered D4-nn in its report. Current: [Defects and remediation](../../../reports/STAGE_4_REPORT.md#18-defects-and-remediation).
+
 > **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
 > files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
 > Round 1 of the new testing is in "Round 1" below and in [the results](EVAL_RESULTS.md).

@@ -1,5 +1,7 @@
 # Stage 3 Known Issues
 
+> **Archived record, kept as written.** Most are settled. KI-06 too: shell edits are now found by comparing files. KI-03 is untested, and KI-08, KI-09 and KI-12 remain. Current: [open issues](../../../reports/STAGE_4_REPORT.md#21-outstanding-issues-and-accepted-risks) · [Known limits](../../SECURITY.md#known-limits).
+
 | ID | Type | Issue | Impact | Recommended action |
 |---|---|---|---|---|
 | KI-01 | Unverified | Behavioural evals (76 cases) have not run. The case format couldn't be checked without a live run (`claude plugin eval` has no dry-run mode) | Skill triggering and behaviour are unproven; a format problem would surface only on the first run | Stage 4: `pnpm evals -- --runs 1` first, then the full suite; set thresholds |

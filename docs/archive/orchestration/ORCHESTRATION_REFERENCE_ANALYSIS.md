@@ -1,5 +1,7 @@
 # Orchestration Reference Analysis: Superpowers, Ponytail, Agent Skills, Pstack
 
+> **Archived record, kept as written.** The four projects were compared for copied text again in Stage 4. Current: [License and provenance](../../../reports/STAGE_4_REPORT.md#15-license-and-provenance-review).
+
 > Stage 3.1 design deliverable 1 · 2026-12-20 · Status: **design, awaiting approval**.
 > Evidence: [reference-notes/](reference-notes/) (Pstack, newly studied) and
 > [../architecture/reference-notes/](../architecture/reference-notes/) (the other three, re-checked

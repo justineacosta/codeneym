@@ -1,5 +1,7 @@
 # Build and Installation Report
 
+> **Archived record, kept as written.** Building, packaging and installing were tested again in Stage 4. Current: [Installation](../../../reports/STAGE_4_REPORT.md#13-installation-and-user-experience) · [Setup](../../DEVELOPMENT_AND_TESTING.md#setup).
+
 Environment: Windows 11 Pro 10.0.26300, Node v26.7.0, pnpm 11.5.0, git, Claude Code 2.1.346.
 Results below are from commands actually run on 2026-12-15 and 2026-12-20.
 

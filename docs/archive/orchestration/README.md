@@ -1,11 +1,13 @@
 # codeneym orchestration (Stage 3.1)
 
-Design for the orchestration layer. Status: **design complete, awaiting user approval**. Start
-with [STAGE_3_1_COMPLETION_REPORT.md](STAGE_3_1_COMPLETION_REPORT.md).
+Design for the orchestration layer. The owner approved it, and it was built on 2026-12-20. Where the documents still say
+"awaiting approval", that was their status when they were written. Current:
+[Architecture](../../ARCHITECTURE.md#orchestration). Start with
+[STAGE_3_1_COMPLETION_REPORT.md](STAGE_3_1_COMPLETION_REPORT.md).
 
 Reading order:
 
-1. [STAGE_3_IMPLEMENTATION_INVENTORY.md](STAGE_3_IMPLEMENTATION_INVENTORY.md): what exists today
+1. [STAGE_3_IMPLEMENTATION_INVENTORY.md](STAGE_3_IMPLEMENTATION_INVENTORY.md): what existed before
 2. [ORCHESTRATION_REFERENCE_ANALYSIS.md](ORCHESTRATION_REFERENCE_ANALYSIS.md): the four references compared
 3. [ORCHESTRATION_SYSTEM_ARCHITECTURE.md](ORCHESTRATION_SYSTEM_ARCHITECTURE.md): architecture, levels, lifecycle
 4. [ORCHESTRATION_SKILLS_CATALOG.md](ORCHESTRATION_SKILLS_CATALOG.md) · [ORCHESTRATION_PLAYBOOK_CATALOG.md](ORCHESTRATION_PLAYBOOK_CATALOG.md) · [ORCHESTRATION_AGENT_CATALOG.md](ORCHESTRATION_AGENT_CATALOG.md)
