@@ -15,7 +15,7 @@ import {
 import { redact } from "../lib/redact.ts";
 import { classifyCommand } from "../lib/verify-classifier.ts";
 import { inScope } from "./change-tracker.ts";
-import { agentType, type HookContext } from "./common.ts";
+import { agentType, type HookContext, signIn } from "./common.ts";
 
 const SHELL_TOOLS = new Set(["Bash", "PowerShell"]);
 const MAX_CMD = 300;
@@ -137,7 +137,7 @@ export function handleEvidence(
     // Recorded after the verification, so files the verifying command itself changed count as
     // unverified edits (never used to prove that nothing changed; ADR-006).
     for (const rel of changed) recordEdit(l, rel, agentType(input), ctx.now);
-    l.lastHookAt = ctx.now.toISOString();
+    signIn(l, ctx);
   });
   ctx.log.log("verify", { runner: cls.runner, outcome: mode, exit, staleFiles: changed.length });
   return undefined;

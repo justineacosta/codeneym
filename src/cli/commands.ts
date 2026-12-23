@@ -16,6 +16,8 @@ import {
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import {
+  ENFORCEMENT_LEVELS,
+  type Enforcement,
   effectiveEnforcement,
   loadProjectConfig,
   readCoreOptions,
@@ -410,14 +412,15 @@ export function status(p: Parsed): Result {
   const root = project(p);
   const items = listWork(root);
   const cfg = loadProjectConfig(root);
-  const level = effectiveEnforcement(readCoreOptions(), cfg.config);
+  let own: Enforcement | undefined;
   let ev: ReturnType<typeof evidence> | null = null;
   let evNote = "Evidence: unknown (no --data-dir/--session, or hooks inactive)";
   const d = str(p, "data-dir");
   if (d && !d.includes("${")) {
     try {
-      const l = readLedger(resolve(d), sessionId(p, root));
+      const l = currentLedger(resolve(d), sessionId(p, root));
       if (l) {
+        if (l.enforcement && ENFORCEMENT_LEVELS.includes(l.enforcement)) own = l.enforcement;
         ev = evidence(l, requiredChecks(cfg.config));
         evNote = `Evidence: ${ev.state} (${ev.editsSinceLastPass} edit(s) since last pass${ev.lastPass ? `; last pass: ${ev.lastPass.runner}` : ""})`;
       }
@@ -425,10 +428,13 @@ export function status(p: Parsed): Result {
       // keep the unknown note
     }
   }
+  const options = readCoreOptions();
+  const level = effectiveEnforcement({ ...options, enforcement: own ?? options.enforcement }, cfg.config);
+  const known = own !== undefined || cfg.config.enforcement.floor === "enforce";
   const active = items.filter((w) => w.status === "active");
   const lines = [
     `Project: ${toPosix(root)}`,
-    `Enforcement: ${level}${cfg.exists ? (cfg.ok ? " (project config valid)" : ` (project config has ${cfg.errors.length} problem(s))`) : " (no project config)"}`,
+    `Enforcement: ${level}${cfg.exists ? (cfg.ok ? " (project config valid)" : ` (project config has ${cfg.errors.length} problem(s))`) : " (no project config)"}${known ? "" : "; your own option isn't known here, because no hook has recorded it"}`,
     evNote,
     ...(cfg.config.tracks.minimum.length
       ? [
@@ -445,6 +451,7 @@ export function status(p: Parsed): Result {
   if (others > 0) lines.push(`(${others} finished or abandoned item(s); see \`workspace list\`)`);
   return ok("status", lines.join("\n"), {
     enforcement: level,
+    enforcementKnown: known,
     evidence: ev,
     minimumTracks: cfg.config.tracks.minimum,
     work: items,

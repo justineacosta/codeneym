@@ -411,6 +411,10 @@ function makeContext(input, component, env = process.env) {
     now: /* @__PURE__ */ new Date()
   };
 }
+function signIn(l, ctx) {
+  l.lastHookAt = ctx.now.toISOString();
+  l.enforcement = ctx.options.enforcement;
+}
 
 // src/lib/fsx.ts
 import {
@@ -814,7 +818,7 @@ function handleStop(input, ctx) {
   if (!existing) return void 0;
   const look = existing.shell ? lookAtTree(ctx.project) : null;
   return updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
-    l.lastHookAt = ctx.now.toISOString();
+    signIn(l, ctx);
     if (look) observeTree(l, look, ctx.now);
     const ev = evidence(l, requiredChecks(ctx.config.config));
     if (l.stopGate.gen !== l.gen) l.stopGate = { gen: l.gen, blocks: 0, advisedGen: l.stopGate.advisedGen };

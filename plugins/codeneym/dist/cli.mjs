@@ -3212,24 +3212,28 @@ function status(p) {
   const root = project(p);
   const items = listWork(root);
   const cfg = loadProjectConfig(root);
-  const level = effectiveEnforcement(readCoreOptions(), cfg.config);
+  let own;
   let ev = null;
   let evNote = "Evidence: unknown (no --data-dir/--session, or hooks inactive)";
   const d = str(p, "data-dir");
   if (d && !d.includes("${")) {
     try {
-      const l2 = readLedger(resolve5(d), sessionId(p, root));
+      const l2 = currentLedger(resolve5(d), sessionId(p, root));
       if (l2) {
+        if (l2.enforcement && ENFORCEMENT_LEVELS.includes(l2.enforcement)) own = l2.enforcement;
         ev = evidence(l2, requiredChecks(cfg.config));
         evNote = `Evidence: ${ev.state} (${ev.editsSinceLastPass} edit(s) since last pass${ev.lastPass ? `; last pass: ${ev.lastPass.runner}` : ""})`;
       }
     } catch {
     }
   }
+  const options = readCoreOptions();
+  const level = effectiveEnforcement({ ...options, enforcement: own ?? options.enforcement }, cfg.config);
+  const known = own !== void 0 || cfg.config.enforcement.floor === "enforce";
   const active = items.filter((w) => w.status === "active");
   const lines = [
     `Project: ${toPosix(root)}`,
-    `Enforcement: ${level}${cfg.exists ? cfg.ok ? " (project config valid)" : ` (project config has ${cfg.errors.length} problem(s))` : " (no project config)"}`,
+    `Enforcement: ${level}${cfg.exists ? cfg.ok ? " (project config valid)" : ` (project config has ${cfg.errors.length} problem(s))` : " (no project config)"}${known ? "" : "; your own option isn't known here, because no hook has recorded it"}`,
     evNote,
     ...cfg.config.tracks.minimum.length ? [
       `Minimum tracks: ${cfg.config.tracks.minimum.map((m) => `${m.paths.map((x) => redact(x.replace(/\s+/g, " "))).join(", ")} → ${m.track}`).join("; ")}`
@@ -3244,6 +3248,7 @@ function status(p) {
   if (others > 0) lines.push(`(${others} finished or abandoned item(s); see \`workspace list\`)`);
   return ok("status", lines.join("\n"), {
     enforcement: level,
+    enforcementKnown: known,
     evidence: ev,
     minimumTracks: cfg.config.tracks.minimum,
     work: items

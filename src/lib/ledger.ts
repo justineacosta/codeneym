@@ -3,7 +3,7 @@
 
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { loadProjectConfig } from "./config.ts";
+import { type Enforcement, loadProjectConfig } from "./config.ts";
 import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
 import { matchesAny } from "./glob.ts";
 import { ledgerPath, sessionsDir } from "./paths.ts";
@@ -45,6 +45,8 @@ export interface Ledger {
   records: LedgerRecord[];
   stopGate: { gen: number; blocks: number; advisedGen: number };
   lastHookAt: string | null;
+  /** The user's own evidence level as the last hook got it: Claude Code gives options to hooks only. */
+  enforcement?: Enforcement;
   createdAt: string;
   /** The files when edits outside the edit tools were last looked for; null when unknown. */
   tree?: TreeState | null;

@@ -5,7 +5,7 @@
 import { effectiveEnforcement, requiredChecks } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { evidence, lookAtTree, observeTree, readLedger, updateLedger } from "../lib/ledger.ts";
-import type { HookContext } from "./common.ts";
+import { type HookContext, signIn } from "./common.ts";
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -40,7 +40,7 @@ export function handleStop(input: HookInput | null, ctx: HookContext): Record<st
   const look = existing.shell ? lookAtTree(ctx.project) : null;
 
   return updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
-    l.lastHookAt = ctx.now.toISOString();
+    signIn(l, ctx);
     if (look) observeTree(l, look, ctx.now);
     const ev = evidence(l, requiredChecks(ctx.config.config));
     if (l.stopGate.gen !== l.gen) l.stopGate = { gen: l.gen, blocks: 0, advisedGen: l.stopGate.advisedGen };

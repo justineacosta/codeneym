@@ -1,5 +1,6 @@
 import { type CoreOptions, type LoadedConfig, loadProjectConfig, readCoreOptions } from "../lib/config.ts";
 import { type HookInput, pluginDataDir, pluginRoot, projectDir } from "../lib/hook-io.ts";
+import type { Ledger } from "../lib/ledger.ts";
 import { createLogger, type Logger } from "../lib/log.ts";
 import { safeSessionId } from "../lib/paths.ts";
 
@@ -34,6 +35,12 @@ export function makeContext(
     log: createLogger(dataDir, options.debugLog, component),
     now: new Date(),
   };
+}
+
+/** Leave a sign of life, and what only hooks know, for the command line. */
+export function signIn(l: Ledger, ctx: HookContext): void {
+  l.lastHookAt = ctx.now.toISOString();
+  l.enforcement = ctx.options.enforcement;
 }
 
 /** Make a repository-provided string safe to show as data: one line, no control chars, capped. */
