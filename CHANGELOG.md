@@ -3,6 +3,12 @@
 Each plugin has its own version. The details are in the changelogs of
 [codeneym](plugins/codeneym/CHANGELOG.md) and [codeneym-guard](plugins/codeneym-guard/CHANGELOG.md).
 
+## codeneym 0.4.0-rc.2
+
+Release candidate of 2026-12-23, not published. The guard stays at 0.2.0-rc.1.
+
+- **Status:** `/codeneym:status` shows your own evidence level and counts edits made through the shell.
+
 ## codeneym 0.4.0-rc.1 and codeneym-guard 0.2.0-rc.1
 
 Release candidate of 2026-12-22, not published.
