@@ -5,7 +5,8 @@ tests first, runs them, and has larger changes reviewed by an agent that never s
 which checks really ran, so "all tests pass" is a fact and not a claim.
 
 > **Status: release candidate 0.4.0-rc.2.** Not published. What was tested on 0.4.0-rc.1, and what wasn't, is in the
-> [Stage 4 report](reports/STAGE_4_REPORT.md). The live evals haven't been run on rc.2.
+> [Stage 4 report](reports/STAGE_4_REPORT.md). `main` is ahead of rc.2; the changes are under "Unreleased" in the
+> [changelog](plugins/codeneym/CHANGELOG.md).
 
 ## What you get
 
@@ -20,6 +21,9 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
   Claude is sent back to check it.
 - **Orchestration.** With `/codeneym:orchestrate`, Claude picks a playbook, splits the work into tasks with clear limits, hands them
   to agents, runs them in parallel only when it's safe, and has the results checked.
+- **What it costs.** In [our comparison](docs/specs/2026-12-23-leaner-codeneym.md#result-of-step-2) of 20 small tasks a session
+  cost about 27% more than Claude alone. It asked before two harmful steps that Claude alone took or tried, and saw a bug's test fail
+  before fixing it.
 - **You decide.** Claude asks before it pushes, publishes or deletes what git has no copy of.
 - **Local.** No telemetry, no network access, no dependencies, no MCP server.
 

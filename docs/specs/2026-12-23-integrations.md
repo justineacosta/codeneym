@@ -1,6 +1,7 @@
 # Integrations: Context7, Playwright and other plugins
 
-- Status: approved 2026-12-23 (parts 1–6). Live evals need their own yes.
+- Status: **built** (parts 1–6, 2026-12-23). The 11 scenarios were run live the same day
+  ([what changed after that](#after-the-first-live-runs)).
 - Plan: [2026-12-23-integrations](../plans/2026-12-23-integrations.md)
 
 ## Why
@@ -125,5 +126,6 @@ larger work is the next question: [larger scenarios](2026-12-23-larger-scenarios
 
 ## Left open
 
-- How well Claude follows the new instructions, until live evals have run.
+- How well Claude follows the new instructions in larger work. In the small live tasks no skill or agent started, so they were
+  hardly used.
 - Whether an agent sees Playwright's tools at once or has to search for them. `ToolSearch` is in its list for the second case.

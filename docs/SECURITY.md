@@ -66,7 +66,8 @@ maintainer privately. Only the latest version of each plugin gets fixes.
 | Agent | Can | Can't |
 |---|---|---|
 | reviewer, security auditor, plan critic | read | change files, run commands, use the web |
-| researcher | read, look things up on the web | change files, run commands |
+| researcher | read, look things up on the web and in Context7 | change files, run commands |
+| browser-tester | read, use pages through Playwright | change files, run commands, run code in a page, upload files, read stored logins or request details |
 | verifier, interrogator | read, run commands | use the edit tools (a command can still write) |
 | implementer | read, edit, run commands | start other agents |
 

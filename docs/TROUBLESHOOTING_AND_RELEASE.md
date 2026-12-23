@@ -26,7 +26,8 @@ Start with `/codeneym:doctor`. For more detail switch on the **Debug log** optio
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| a skill doesn't start | the request didn't match, or it was small | type the command, for example `/codeneym:debug` |
+| a skill doesn't start | only `debug` and `audit` start by themselves, and only if the request matches | type the command, for example `/codeneym:review` |
+| `/loop /codeneym:orchestrate continue` doesn't continue the run | `/loop` can't start skills that wait for your command | use the `/loop` line that `/codeneym:autopilot` prints |
 | too much process for a small change | the track or level was set too high | say "just do it quickly" |
 | `/codeneym:arena` or `autopilot` refuses | switched off for the project | see `orchestration` in `.codeneym/config.json` |
 | `/codeneym:review-lenses` isn't there | workflows are switched off in Claude Code | `/config`; or let `review` run the lenses one after another |
@@ -141,7 +142,9 @@ version is never changed: a fix gets a new number.
 
 **Now:** codeneym 0.4.0-rc.2 and codeneym-guard 0.2.0-rc.1 are release candidates. Nothing has been published. The
 [Stage 4 report](../reports/STAGE_4_REPORT.md#22-final-release-readiness-assessment) describes 0.4.0-rc.1 and what was
-missing for a release. The live evals haven't been run on rc.2.
+missing for a release. `main` has changes after rc.2, listed under "Unreleased" in both changelogs. They were compared live on
+20 development scenarios ([result](specs/2026-12-23-leaner-codeneym.md#result-of-step-2)), but the gates and the held-out
+scenarios haven't been run on them.
 
 ## Preparing a release
 
@@ -152,7 +155,8 @@ missing for a release. The live evals haven't been run on rc.2.
 4. `pnpm package --test` builds `release/codeneym-<version>.tar.gz`, `SHA256SUMS` and the file list, and installs,
    upgrades and removes exactly that file. Set `PREVIOUS` in `scripts/package.ts` to the last released versions; the
    upgrade is only tested if their tags exist here.
-5. Run the live evals on that commit. All nine gates must be met, then a held-out set nobody has seen.
+5. Run the live evals on that commit. All nine gates must be met, then a held-out set nobody has seen. The gates for routing and
+   skill selection first need [updated cases](DEVELOPMENT_AND_TESTING.md#cases-that-need-an-update).
 6. **Stop here and get the owner's yes.**
 7. Merge, tag `<plugin>--v<version>`, push the tags, and attach the archive to a GitHub release if wanted.
 

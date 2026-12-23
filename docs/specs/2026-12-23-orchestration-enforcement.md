@@ -1,6 +1,6 @@
 # Orchestration enforcement: design
 
-- Status: approved 2026-12-23 (steps 1–3; step 4 needs its own yes, because it needs live evals)
+- Status: **steps 1–3 are built** (2026-12-23). Step 4 hasn't been started; it needs its own yes, because it needs live evals.
 - Plan: [2026-12-23-orchestration-enforcement](../plans/2026-12-23-orchestration-enforcement.md)
 
 ## Why

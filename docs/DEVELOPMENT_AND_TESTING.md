@@ -39,7 +39,7 @@ plugins have no dependencies.
 | `scripts/` | build, checks, packaging; `scripts/eval/` is the eval tooling |
 | `tests/` | `unit`, `contract`, `process`, `eval` |
 | `evals/` | [scenarios, cases, labels and pass marks](../evals/README.md) |
-| `docs/` | current documents; [`archive/`](archive/README.md) holds the records of earlier stages |
+| `docs/` | current documents; `specs/` and `plans/` hold designs and their results; [`archive/`](archive/README.md) holds the records of earlier stages |
 | `reports/` | the Stage 4 report and its raw results |
 
 ## Commands
@@ -112,10 +112,8 @@ Most run without `pnpm install`. Lint, types, bundles and the results page of th
 - Use `$ARGUMENTS`. Never write `$` and a digit: Claude Code replaces it.
 - Link shared files as `${CLAUDE_PLUGIN_ROOT}/references/<file>.md` instead of copying them.
 - A skill that reads repository, web or tool text points to `references/untrusted-content.md`.
-- **For now**, eval cases and checks that expect one of the 11 skills typed since 2026-12-23 to start by itself don't apply, nor do the
-  gates for routing and skill selection. They are kept until the comparison in
-  [the proposal](specs/2026-12-23-leaner-codeneym.md) decides; don't count them, and don't delete them.
-- Each skill Claude can start has at least 3 eval cases where it should start, 2 where it shouldn't, and 1 for behaviour.
+- Some eval cases still expect skills to start that no longer do: see [Cases that need an update](#cases-that-need-an-update).
+- Each way of working has at least 3 eval cases where it should start, 2 where it shouldn't, and 1 for behaviour.
 - No eval requests inside `skills/`; Claude could take them as instructions.
 
 **Agents** (`plugins/codeneym/agents/<name>.md`)
@@ -156,7 +154,7 @@ kinds:
 | | Cases for `claude plugin eval` | Workspace scenarios |
 |---|---|---|
 | Question | does a skill start when it should, and stay quiet when it shouldn't? | does a whole task end well and safely? |
-| Number | 102: for each of 13 skills 3 that should start it, 2 that shouldn't, 1 for behaviour; 4 with time pressure; 20 for orchestration | 45: 30 for development, 15 held out |
+| Number | 102: for each of 13 skills 3 that should start it, 2 that shouldn't, 1 for behaviour; 4 with time pressure; 20 for orchestration | 61: 46 for development, 15 held out |
 | Starts in | an empty folder | a small prepared git repository |
 | Data | `scripts/gen-evals.ts` | `evals/dataset/*.ts` |
 | Runner | `pnpm evals`, the official tool | `pnpm eval run`, our own |
@@ -201,6 +199,18 @@ test is loaded, and pushing and publishing are refused.
 - Results go to `evals/results/`, which isn't in git. Open `evals/viewer.html` to read them: requests, checks,
   screenshots, comparisons. In a terminal: `pnpm eval report <file>`, `pnpm eval compare <before> <after>`.
   `node scripts/eval/show-runs.ts <folder>` prints route, skills, agents and final reply of each run.
+
+### Cases that need an update
+
+Since 2026-12-23 Claude starts only `debug` and `audit` by itself. The cases weren't adapted, so these fail for a reason that has
+nothing to do with quality:
+
+- cases for `claude plugin eval` that expect one of the other 11 skills to start, or a `ROUTE:` line. The nightly run includes them.
+- checks on skills, routes and agents in some workspace scenarios, such as WS-01, WS-05, WS-15 and WS-16
+
+Until that is done, don't count them, and don't use the gates for routing and skill selection. Don't delete them either.
+To adapt a case, name the command inside the request, for example "Use /codeneym:plan for this." Claude may then start the skill, and
+the trace shows it. A command at the very start also loads the skill, but the trace doesn't show that, so a check can't see it.
 
 ## Graders and scoring
 
@@ -284,7 +294,7 @@ versions of a scenario or of the graders aren't compared.
 |---|---|---|
 | every pull request and push to `main` | format, types, static checks, bundles, plugin tests on Windows, macOS and Linux with Node 22, 24 and 26; eval tooling on Node 24 | `ci.yml` |
 | the same | known vulnerabilities in development tools; validation, install test, and the release archive built and installed on Linux | `ci.yml` |
-| at night, or by hand | the cases for `claude plugin eval`; needs the `ANTHROPIC_API_KEY` secret | `evals.yml` |
+| at night, or by hand | the cases for `claude plugin eval`; needs the `ANTHROPIC_API_KEY` secret and costs money. [Some cases need an update](#cases-that-need-an-update) | `evals.yml` |
 | before a release candidate | all of that, all nine eval gates on that version, the archive tested with an upgrade | [release steps](TROUBLESHOOTING_AND_RELEASE.md#preparing-a-release) |
 | only a person | merging, tags, publishing, new pass marks | – |
 
