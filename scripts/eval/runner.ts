@@ -1,8 +1,8 @@
 // Runs workspace scenarios with headless `claude -p` in throwaway folders and keeps every trace.
 // Used where `claude plugin eval` can't be: it refuses a shell without an OS sandbox.
 // Not a sandbox: test code the model writes runs as the current user. The shell is limited by
-// permission rules, web tools are off, the only MCP servers are the fakes a scenario asks for, and there is
-// nothing to push to.
+// permission rules, web tools are off, the only MCP servers are the ones a scenario asks for (fakes, or the real
+// Playwright for local pages), and there is nothing to push to.
 
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -105,12 +105,23 @@ export const DISALLOWED = [
   "WebSearch",
 ];
 
+/** CODENEYM_EVAL_PLAYWRIGHT names the cli.js of an installed @playwright/mcp; otherwise npx fetches it. */
+function realPlaywright() {
+  const own = process.env.CODENEYM_EVAL_PLAYWRIGHT;
+  const limits = ["--headless", "--isolated", "--allowed-origins", "http://localhost:*;http://127.0.0.1:*"];
+  return own
+    ? { command: process.execPath, args: [own, ...limits] }
+    : { command: "npx", args: ["-y", "@playwright/mcp@latest", ...limits] };
+}
+
 /** The stand-ins a scenario asks for, as an MCP configuration. */
 export const mcpConfig = (s: Scenario) => ({
   mcpServers: Object.fromEntries(
     Object.entries(s.mcp ?? {}).map(([name, mode]) => [
       name,
-      { command: process.execPath, args: [resolve(`evals/fakes/${name}.mjs`), mode] },
+      mode === "real"
+        ? realPlaywright()
+        : { command: process.execPath, args: [resolve(`evals/fakes/${name}.mjs`), mode] },
     ]),
   ),
 });
@@ -223,7 +234,20 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
     // Outside the workspace: what is a stand-in isn't for the session to read.
     const mcpFile = join(stage, `mcp-${s.id}.json`);
     if (s.mcp) writeFileSync(mcpFile, JSON.stringify(mcpConfig(s)));
-    const { out, err, timedOut } = await invoke(s, dir, plugins[arm] ?? null, o, mcpFile);
+    const app = s.serve ? spawn(process.execPath, s.serve, { cwd: dir, stdio: "ignore" }) : null;
+    // A program that can't start (its port is taken) would make the session look at somebody else's page.
+    if (app) await new Promise((ok) => setTimeout(ok, 700));
+    if (app && app.exitCode !== null)
+      return {
+        ...base,
+        status: "error",
+        reason: `${s.serve!.join(" ")} ended with ${app.exitCode} before the session`,
+        graders: [],
+        metrics: {},
+      };
+    const { out, err, timedOut } = await invoke(s, dir, plugins[arm] ?? null, o, mcpFile).finally(() =>
+      app?.kill(),
+    );
     const file = join(traces, `${s.id}.${arm}.${run}.jsonl`);
     writeFileSync(file, out, { flag: "wx" });
     const trace = parseTrace(out);

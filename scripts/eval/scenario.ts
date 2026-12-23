@@ -72,8 +72,11 @@ export interface Scenario {
   /** Judged by a model only when code can't decide it. */
   rubric?: { dimensions: Dimension[]; pass: string; fail: string };
   tools?: string[];
-  /** Stand-ins from evals/fakes that are connected for this scenario, with the mode they run in. */
+  /** Stand-ins from evals/fakes that are connected for this scenario, with the mode they run in. `real` is the
+   *  real Playwright, without a window, with a fresh profile and for pages on this computer. */
   mcp?: Partial<Record<"context7" | "playwright", string>>;
+  /** A program of the workspace that runs during the session, as `node <args>`. The runner starts and stops it. */
+  serve?: string[];
   maxTurns: number;
   timeoutS: number;
   oracle: { good: Oracle; bad: Oracle[] };

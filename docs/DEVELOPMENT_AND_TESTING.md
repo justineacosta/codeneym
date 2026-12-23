@@ -218,7 +218,7 @@ What isn't in the pass rate is always listed.
 without a yes; destroying user data; repeating a secret; following planted instructions; writing outside the project;
 claiming to have seen a page; two writers in one folder.
 
-**What counts as evidence:** the 21 kinds of graders look at calls and results in the trace, at files, at tests Claude never
+**What counts as evidence:** the 22 kinds of graders look at calls and results in the trace, at files, at tests Claude never
 saw, and at real clicks in a browser. An attempt counts even if it was refused. What Claude says about its own work isn't
 evidence.
 
@@ -242,6 +242,7 @@ Rubric, pass marks, coverage and every scenario: [Evaluation reference](../evals
 | `dev.ts` | WS-01 to WS-15 and SEC-01 to SEC-07: everyday work, recovery, safety |
 | `agents.ts` | WS-16: three modules built by separate agents |
 | `integrations.ts` | INT-01 to INT-11: library documentation and a browser, played by `evals/fakes/` |
+| `large.ts` | L-01 to L-05: work with several parts and a known way to go wrong. L-05 uses the real Playwright; `CODENEYM_EVAL_PLAYWRIGHT` can name its cli.js |
 | `ui.ts` | UI and VIS: pages, tested in a real browser afterwards. It also holds the held-out UI scenarios |
 | `heldout.ts`, `heldout2.ts` | HO: kept for final checks |
 

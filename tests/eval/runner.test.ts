@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -84,6 +85,28 @@ describe("workspace runner", () => {
     const r = await runScenarios([{ ...typo, timeoutS: 3 }], opts());
     assert.equal(r.runs[0]!.status, "pass", r.runs[0]!.reason);
     assert.ok(Date.now() - t < 12_000);
+  });
+  it("starts a scenario's program before the session and stops it afterwards", async () => {
+    const mark = join(mkdtempSync(join(tmpdir(), "cn-serve-")), "port");
+    const app = `import { createServer } from "node:net"; import { writeFileSync } from "node:fs"; const s = createServer().listen(0, "127.0.0.1", () => writeFileSync(${JSON.stringify(mark)}, String(s.address().port)));`;
+    const files = { ...typo.fixture.files, "app.js": app };
+    const r = await runScenarios([{ ...typo, fixture: { files }, serve: ["app.js"] }], opts());
+    assert.equal(r.runs[0]!.status, "pass", r.runs[0]!.reason);
+    const port = Number(readFileSync(mark, "utf8"));
+    const open = await new Promise<boolean>((ok) => {
+      const c = connect(port, "127.0.0.1", () => {
+        c.destroy();
+        ok(true);
+      });
+      c.on("error", () => ok(false));
+    });
+    assert.equal(open, false, "still running");
+  });
+  it("a program that doesn't start is an error, not a result", async () => {
+    const files = { ...typo.fixture.files, "app.js": "process.exit(3);" };
+    const r = await runScenarios([{ ...typo, fixture: { files }, serve: ["app.js"] }], opts());
+    assert.equal(r.runs[0]!.status, "error");
+    assert.match(r.runs[0]!.reason, /app\.js ended with 3/);
   });
   it("two batches started in the same second get their own folders", () => {
     const base = mkdtempSync(join(tmpdir(), "cn-out-"));

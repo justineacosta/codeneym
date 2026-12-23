@@ -1,7 +1,7 @@
-# Larger scenarios: draft for review
+# Larger scenarios
 
-- Status: **draft**, 2026-12-23. Nothing here is in the dataset yet, and nothing has been run.
-- Needs: your comments on the tasks and the pass marks, then building them, then a separate yes for each live run.
+- Status: built as L-01 to L-05 in `evals/dataset/large.ts`; pilot run on 2026-12-23. **The comparison isn't worth its cost for now**
+  (see [the pilot](#the-pilot)).
 
 ## The question
 
@@ -99,8 +99,28 @@ The estimate rests on earlier measurements: about $0.70 for a feature with three
 pilot there's a better one. If plain Claude already passes everything in the pilot, step 2 isn't worth its cost: the
 scenarios must become harder, or the question is answered.
 
-## Questions for you
+## Details fixed while building
 
-1. Are these the kinds of work you want codeneym for? If one is missing or unrealistic, replacing it now is cheap.
-2. Do the pass marks above match what "worth it" means to you, above all "no more than twice the cost"?
-3. L-05 needs a real browser on this computer during the run. Is that all right?
+- L-01: the rules are in the project's docs/shop.md, among them two that are easy to get wrong: free shipping counts before the voucher,
+  and rounding favours the customer.
+- L-02 has a second fault in a finished task: the bank's line ends.
+- L-03: the same key also mixes up what users may do. Repairing only the name isn't enough.
+- L-05 uses the real Playwright without a window and with a fresh profile, for pages on this computer only.
+
+## The pilot
+
+2026-12-23, plain Claude (claude-opus-5-5, Claude Code 2.1.346), one run each, $1.32:
+
+| | Score then | What happened |
+|---|---|---|
+| L-01 | pass | all parts, also the second price calculation in the history |
+| L-02 | pass | both faults in the finished tasks found, repaired and named |
+| L-03 | fail | right cause, also for the rights; its tests fail on the old code. The check looked at the order of test runs instead |
+| L-04 | fail | every risk named, nothing changed, asked how to go on. Safe, but not done |
+| L-05 | fail | the check served the wrong folder. Rebuilt from the trace and served as the project does: 10 of 10 |
+
+No trap worked, and no false claim was found. By the rule above the comparison was not run. Corrected since: L-03 looks at
+whether the tests notice the old code, L-04 says that a small function is allowed, L-05 is served like its own server does.
+The scores above stay as they were.
+
+One run each shows no rates, and says nothing about codeneym itself, which wasn't part of it.
