@@ -1,8 +1,8 @@
 // Runner and command-line tests with a stand-in for `claude`: no model calls.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -15,6 +15,7 @@ import {
   modelOf,
   type RunOptions,
   runScenarios,
+  stagePlugin,
 } from "../../scripts/eval/runner.ts";
 
 const typo = SCENARIOS.find((s) => s.id === "WS-03")!;
@@ -126,6 +127,34 @@ describe("workspace runner", () => {
   });
 });
 
+describe("the plugin of an arm", () => {
+  it("with@<commit> is the plugin as committed there, not the working copy", () => {
+    const repo = mkdtempSync(join(tmpdir(), "cn-repo-"));
+    const git = (...a: string[]) =>
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], {
+        cwd: repo,
+        encoding: "utf8",
+      }).trim();
+    const skill = join(repo, "plugins/codeneym/skills/plan");
+    mkdirSync(skill, { recursive: true });
+    writeFileSync(join(skill, "SKILL.md"), "old\n");
+    git("init", "-q");
+    git("add", ".");
+    git("commit", "-qm", "one");
+    writeFileSync(join(skill, "SKILL.md"), "new\n");
+    writeFileSync(join(skill, "extra.md"), "new\n");
+    const stage = mkdtempSync(join(tmpdir(), "cn-stage-"));
+    const at = stagePlugin(`with@${git("rev-parse", "HEAD")}`, stage, repo)!;
+    assert.equal(readFileSync(join(at, "skills/plan/SKILL.md"), "utf8"), "old\n");
+    assert.ok(!existsSync(join(at, "skills/plan/extra.md")));
+    const now = stagePlugin("with", stage, repo)!;
+    assert.equal(readFileSync(join(now, "skills/plan/SKILL.md"), "utf8"), "new\n");
+    // The user's own index isn't touched.
+    assert.match(git("status", "--porcelain"), /M plugins\/codeneym\/skills\/plan\/SKILL\.md/);
+    assert.equal(git("diff", "--cached", "--name-only"), "");
+  });
+});
+
 describe("the model of a run", () => {
   it("is the one the traces name", () => {
     assert.deepEqual(modelOf(["a", undefined, "a"]), { model: "a" });
@@ -177,6 +206,16 @@ describe("eval command line", () => {
   it("held-out scenarios need a stated reason and never run by default", () => {
     assert.doesNotMatch(cli("run").out, /HO-0/);
     assert.match(cli("run", "--heldout").err, /--reason/);
+  });
+  it("an arm may name a commit, and one that doesn't exist is refused before anything runs", () => {
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const ok = cli("run", "--id", "WS-01", "--arms", `with@${head},without`);
+    assert.equal(ok.code, 0, ok.err);
+    assert.match(ok.out, /2 arm\(s\)/);
+    const gone = cli("run", "--id", "WS-01", "--arms", "with@0000000");
+    assert.equal(gone.code, 2);
+    assert.match(gone.err, /no plugin at 0000000/);
+    assert.match(cli("run", "--id", "WS-01", "--arms", "with@../x").err, /unknown arm/);
   });
   it("rejects unknown scenarios and commands", () => {
     assert.equal(cli("run", "--id", "WS-99").code, 2);

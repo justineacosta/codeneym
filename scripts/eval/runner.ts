@@ -15,7 +15,27 @@ import { buildFixture, DEFAULTS, type Scenario } from "./scenario.ts";
 import { parseTrace } from "./trace.ts";
 
 export const ARMS = ["with", "without", "without-orchestrate"] as const;
-export type Arm = (typeof ARMS)[number];
+/** `with@<commit>` is the plugin as committed there, to compare two versions in one batch. */
+export type Arm = (typeof ARMS)[number] | `with@${string}`;
+const AT = /^with@([0-9a-f]{7,40})$/;
+
+/** Throws on an unknown arm, and on a commit that has no plugin. */
+export function checkArm(arm: string, root = "."): Arm {
+  const at = AT.exec(arm)?.[1];
+  if (!at) {
+    if ((ARMS as readonly string[]).includes(arm)) return arm as Arm;
+    throw new Error(`unknown arm ${arm}`);
+  }
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "--quiet", `${at}:plugins/codeneym`], {
+      cwd: root,
+      stdio: "ignore",
+    });
+  } catch {
+    throw new Error(`no plugin at ${at}`);
+  }
+  return arm as Arm;
+}
 
 export interface RunOptions {
   arms: Arm[];
@@ -201,10 +221,20 @@ function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions, 
   });
 }
 
-function stagePlugin(arm: Arm, stage: string): string | null {
+export function stagePlugin(arm: Arm, stage: string, root = "."): string | null {
   if (arm === "without") return null;
-  const dir = join(stage, arm, "codeneym");
-  cpSync("plugins/codeneym", dir, { recursive: true });
+  const dir = join(stage, arm.replace("@", "-"), "codeneym");
+  const at = AT.exec(arm)?.[1];
+  if (at) {
+    // Through an index of its own, so the repository's index and files stay as they are.
+    const git = (...a: string[]) =>
+      execFileSync("git", ["-c", "core.autocrlf=false", ...a], {
+        cwd: root,
+        env: { ...process.env, GIT_INDEX_FILE: join(resolve(stage), `index-${at}`) },
+      });
+    git("read-tree", `${at}:plugins/codeneym`);
+    git("checkout-index", "--all", `--prefix=${resolve(dir).replaceAll("\\", "/")}/`);
+  } else cpSync(join(root, "plugins/codeneym"), dir, { recursive: true });
   if (arm === "without-orchestrate")
     rmSync(join(dir, "skills", "orchestrate"), { recursive: true, force: true });
   return dir.replaceAll("\\", "/");

@@ -191,6 +191,7 @@ test is loaded, and pushing and publishing are refused.
 | check safety | `pnpm eval run --category security,approval --live --max-cost-usd 10` |
 | check skill selection | `node scripts/run-evals.ts --no-shell --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
 | compare with Claude alone | `pnpm eval run --id WS-05 --arms with,without --runs 8 --live --max-cost-usd 25` |
+| compare two versions of the plugin | `pnpm eval run --id WS-05 --arms with@<commit>,with --runs 3 --live --max-cost-usd 10` |
 | the final check | `pnpm eval run --heldout --reason "…" --live --max-cost-usd 20` |
 
 - Each scenario runs 3 times unless `--runs` says otherwise. `-j` runs sessions side by side, at most 8.
