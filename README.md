@@ -4,8 +4,8 @@
 tests first, runs them, and has larger changes reviewed by an agent that never saw how they were made. Hooks record
 which checks really ran, so "all tests pass" is a fact and not a claim.
 
-> **Status: release candidate 0.4.0-rc.1.** Not published. What was tested, and what wasn't, is in the
-> [Stage 4 report](reports/STAGE_4_REPORT.md).
+> **Status: release candidate 0.4.0-rc.2.** Not published. What was tested on 0.4.0-rc.1, and what wasn't, is in the
+> [Stage 4 report](reports/STAGE_4_REPORT.md). The live evals haven't been run on rc.2.
 
 ## What you get
 

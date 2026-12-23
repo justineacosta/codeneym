@@ -128,8 +128,9 @@ Each plugin has its own version in `plugins/<plugin>/.claude-plugin/plugin.json`
 1.0, a new middle number may change behaviour. Candidates end in `-rc.N`. Tags look like `codeneym--v0.4.0`. A published
 version is never changed: a fix gets a new number.
 
-**Now:** codeneym 0.4.0-rc.1 and codeneym-guard 0.2.0-rc.1 are release candidates. Nothing has been published. What is
-missing for a release is in the [Stage 4 report](../reports/STAGE_4_REPORT.md#22-final-release-readiness-assessment).
+**Now:** codeneym 0.4.0-rc.2 and codeneym-guard 0.2.0-rc.1 are release candidates. Nothing has been published. The
+[Stage 4 report](../reports/STAGE_4_REPORT.md#22-final-release-readiness-assessment) describes 0.4.0-rc.1 and what was
+missing for a release. The live evals haven't been run on rc.2.
 
 ## Preparing a release
 
