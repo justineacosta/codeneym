@@ -38,7 +38,8 @@ The failure (output, result file, journal), the run state, attempt counts.
 2. Execute it through its playbook steps; verify; `cli run checkpoint --work <id> --note "<unit>" --next "<next>"`.
 3. Evaluate the predicate by **running it** (a command predicate), or by `cli run show` (all tasks
    VERIFIED).
-4. Record: `cli run autonomy tick --work <id> --outcome pass|fail|done`. If it prints `STOP`, stop and
+4. Record: `cli run autonomy tick --work <id> --outcome pass|fail|done <ledger>`. `done` is refused while the
+   goal isn't shown to be reached: record `pass` or `fail` and go on. If it prints `STOP`, stop and
    report. Also stop at once for any stop condition in the contract or an always-human action
    (`orchestration/approvals.md`).
 

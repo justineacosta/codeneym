@@ -1,10 +1,11 @@
 // Capability index (ORCHESTRATION_ROUTING_AND_DISCOVERY §2): built at runtime from the plugin's
 // own frontmatter so routing never works from memory. Sources: skills/*/SKILL.md, agents/*.md,
-// playbooks/*.md, orchestration/*.md. No network, no cache on disk.
+// playbooks/*.md, orchestration/*.md, integrations/*.md. No network, no cache on disk.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { estimateTokens, type FmValue, parseFrontmatter } from "./frontmatter.ts";
+import { INTEGRATION_CLASSES, type Integration, readRegistry } from "./integrations.ts";
 
 export const CAPABILITIES_SCHEMA = "codeneym.capabilities/1";
 /** Budget for the compact index text `orchestrate` reads at Route (tokens, estimated). */
@@ -51,6 +52,7 @@ export interface CapabilityIndex {
   agents: AgentCap[];
   playbooks: PlaybookCap[];
   modules: ModuleCap[];
+  integrations: Integration[];
   problems: string[];
 }
 
@@ -137,6 +139,7 @@ export function buildIndex(pluginRoot: string): CapabilityIndex {
     agents,
     playbooks,
     modules,
+    integrations: readRegistry(pluginRoot),
     problems,
   };
   problems.push(...crossCheck(index));
@@ -180,12 +183,34 @@ export function crossCheck(ix: Omit<CapabilityIndex, "problems" | "schema">): st
       if (p.triggers.some((x) => norm(x) === norm(t)))
         out.push(`${where}: "${t}" is both a trigger and an anti-trigger`);
   }
+  for (const x of ix.integrations) {
+    const where = `integrations/${x.name}`;
+    if (!x.purpose || !x.fallback || !x.servers.length)
+      out.push(`${where}: purpose, servers and fallback are required`);
+    if (!(INTEGRATION_CLASSES as readonly string[]).includes(x.class))
+      out.push(`${where}: class must be ${INTEGRATION_CLASSES.join(" | ")}`);
+    for (const u of x.usedBy)
+      if (!skillNames.has(u) && !agentNames.has(u)) out.push(`${where}: used_by names unknown ${u}`);
+  }
   for (const m of ix.modules) if (!m.purpose) out.push(`orchestration/${m.name}: purpose is required`);
   return out;
 }
 
 function trimTo(t: string, n: number): string {
   return t.length <= n ? t : `${t.slice(0, n - 1).trimEnd()}…`;
+}
+
+/** What an agent may do, in a few words instead of its tool list. */
+function rights(tools: string): string {
+  if (!tools) return "all tools";
+  const can = [
+    /\b(?:Edit|Write)\b/.test(tools) ? "edit" : "",
+    /\b(?:Bash|PowerShell)\b/.test(tools) ? "shell" : "",
+    /\bWeb(?:Fetch|Search)\b/.test(tools) ? "web" : "",
+    /context7/.test(tools) ? "docs" : "",
+    /playwright/.test(tools) ? "browser" : "",
+  ].filter(Boolean);
+  return [...(can.includes("edit") ? [] : ["read"]), ...can].join(", ");
 }
 
 /** Compact text form for the coordinator (one line per capability). */
@@ -200,22 +225,30 @@ export function renderIndex(ix: CapabilityIndex): string {
       `- ${p.name} (L${p.minLevel}+, ${p.defaultTrack || "standard"}, parallel ${p.parallel}): ${p.summary} Triggers: ${p.triggers.join("; ")}.${p.antiTriggers.length ? ` Not for: ${p.antiTriggers.join("; ")}.` : ""}`,
     );
   const model = ix.skills.filter((k) => k.modelInvocable);
-  const command = ix.skills.filter((k) => !k.modelInvocable);
+  // Ways of working say when to use them; their names are enough here, the playbooks name them step by step.
+  const working = ix.skills.filter((k) => !k.modelInvocable && k.whenToUse);
+  const command = ix.skills.filter((k) => !k.modelInvocable && !k.whenToUse);
   lines.push(
     "",
     "## Skills",
-    `- Model-invocable (Skill tool; descriptions are in your skill listing): ${model.map((k) => k.name).join(", ")}`,
-    "- Command-only (read skills/<name>/SKILL.md and follow it, or ask the user to run /codeneym:<name>):",
+    `- Model-invocable (Skill tool; see your skill list): ${model.map((k) => k.name).join(", ")}`,
+    ...(working.length
+      ? [
+          `- Ways of working (read skills/<name>/SKILL.md and follow it): ${working.map((k) => k.name).join(", ")}`,
+        ]
+      : []),
+    "- Command-only (the same, or ask the user to run /codeneym:<name>):",
   );
-  for (const k of command) lines.push(`  - ${k.name}: ${trimTo(k.description, 72)}`);
+  for (const k of command) lines.push(`  - ${k.name}: ${trimTo(k.description, 52)}`);
   lines.push("", "## Agents (subagent_type codeneym:<name>)");
-  for (const a of ix.agents)
-    lines.push(
-      `- ${a.name} [${a.tools ? a.tools.replace(/\s+/g, "") : "all"}]: ${trimTo(a.description, 64)}`,
-    );
+  for (const a of ix.agents) lines.push(`- ${a.name} [${rights(a.tools)}]: ${trimTo(a.description, 56)}`);
+  if (ix.integrations.length) {
+    lines.push("", "## Integrations (optional; orchestration/integrations.md)");
+    for (const x of ix.integrations) lines.push(`- ${x.name} (${x.class}): ${trimTo(x.purpose, 72)}`);
+  }
   lines.push("", "## Modules (read orchestration/<name>.md at the phase given)");
   for (const m of ix.modules)
-    lines.push(`- ${m.name} (${m.readAt || "as needed"}): ${trimTo(m.purpose, 56)}`);
+    lines.push(`- ${m.name} (${m.readAt || "as needed"}): ${trimTo(m.purpose, 48)}`);
   return lines.join("\n");
 }
 

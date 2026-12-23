@@ -2,6 +2,7 @@
 name: verify
 description: Use before saying work is done, fixed or passing; before commits, PRs or releases; and when codeneym reports unverified changes.
 when_to_use: Also for "does it work?". Applies to pasted code.
+disable-model-invocation: true
 argument-hint: "[what to verify: blank for the current change]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules (keep these even if the rest of this skill is cut short):
   explicit `NOT CHECKED:` line.
 - Run checks directly (no pipes, no `;` or `||` after them) so their exit code is recorded.
 - Never round up: "should work" is `NOT CHECKED`.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 
@@ -62,8 +67,10 @@ Don't use when:
 2. **List the claims** you intend to make (each acceptance criterion, "tests pass", "types
    check", "the bug no longer reproduces").
 3. **Pick a check per claim.** Prefer the project's own commands. For a fixed bug, the
-   reproduction test or command is mandatory. UI changes: say whether you could look at the
-   result (a browser tool, screenshot) or mark it `NOT CHECKED`.
+   reproduction test or command is mandatory. UI changes: the project's browser tests, or
+   use the page as `${CLAUDE_PLUGIN_ROOT}/integrations/playwright.md` describes (more than a glance:
+   `codeneym:browser-tester`). A page that opened isn't a page that works: only an expectation that was checked counts,
+   and it doesn't replace the tests. No browser tool → `NOT CHECKED`.
 4. **Run the checks in the foreground, directly**, e.g. `pnpm test`, `cd api && go test ./...`.
    Don't pipe into `tail`/`head`/`grep`, don't append `; echo` or `|| true`. If the output is huge,
    delegate to `codeneym:verifier` with the command list instead.
@@ -132,5 +139,5 @@ Stop and ask the user when:
 
 - `test-first` (red/green evidence while building), `debug` (when a check fails), `review`
   (independent judgment after verification), `release` (requires current verification).
-- Agent: `codeneym:verifier` for long suites.
+- Agents: `codeneym:verifier` for long suites, `codeneym:browser-tester` for pages.
 - Shared: `${CLAUDE_PLUGIN_ROOT}/references/definition-of-done.md`.

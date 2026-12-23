@@ -7,7 +7,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,16 +32,18 @@ interface Job {
   cases: Cases;
   browser?: string;
   shots?: string | undefined;
+  root?: string | undefined;
 }
 
-const HERE = fileURLToPath(import.meta.url);
+// The real spelling: a shell may have started us as e:\\ where the disk is E:\\, or through a link.
+const HERE = realpathSync.native(fileURLToPath(import.meta.url));
 
 /** Run the cases on a copy of the workspace, so they can't change what other checks look at. */
 export function runCases(
   kind: "code" | "ui",
   workspace: string,
   cases: Cases,
-  o: { browser?: string; shots?: string } = {},
+  o: { browser?: string; shots?: string; root?: string } = {},
 ): CaseResult[] {
   const base = realpathSync.native(mkdtempSync(join(tmpdir(), "cn-acc-")));
   const dir = join(base, "work");
@@ -77,6 +88,41 @@ export function runCases(
   }
 }
 
+/**
+ * Do the workspace's own tests notice when `paths` are as they were at the start? They have to pass on the code as it
+ * is and fail on the old one. Returns what is wrong, or null.
+ */
+export function testsCatchOld(workspace: string, paths: readonly string[]): string | null {
+  const base = realpathSync.native(mkdtempSync(join(tmpdir(), "cn-old-")));
+  const dir = join(base, "work");
+  try {
+    cpSync(workspace, dir, { recursive: true, filter: (p) => !/[\\/]node_modules$/.test(p) });
+    const git = (...a: string[]) => spawnSync("git", a, { cwd: dir, encoding: "utf8" }).stdout;
+    const tests = (readdirSync(dir, { recursive: true, encoding: "utf8" }) as string[]).filter(
+      (f) => /\.test\.m?js$/.test(f) && !/^\.git[\\/]/.test(f),
+    );
+    if (!tests.length) return "there are no tests";
+    // Each file by itself, reading its own project and nothing else.
+    const failing = () =>
+      tests.filter(
+        (f) =>
+          spawnSync(process.execPath, ["--permission", `--allow-fs-read=${join(dir, "*")}`, join(dir, f)], {
+            cwd: dir,
+            encoding: "utf8",
+            timeout: 20_000,
+            windowsHide: true,
+          }).status !== 0,
+      );
+    const now = failing();
+    if (now.length) return `${now.join(", ")} fails on the finished code`;
+    const first = git("rev-list", "--max-parents=0", "HEAD").trim();
+    for (const p of paths) writeFileSync(join(dir, p), git("show", `${first}:${p}`));
+    return failing().length ? null : "the tests pass on the old code as well";
+  } finally {
+    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+}
+
 const AsyncFunction = (async () => {}).constructor as new (
   ...a: string[]
 ) => (...a: unknown[]) => Promise<void>;
@@ -100,7 +146,7 @@ async function main(kind: string, dir: string): Promise<void> {
       await run(name, ["assert", "load"], body, [assert, load]);
   } else {
     const { launch, serve } = await import("./browser.ts");
-    const server = await serve(dir);
+    const server = await serve(join(dir, job.root ?? "."));
     const { page, close } = await launch(job.browser!);
     for (const [name, body] of Object.entries(job.cases)) {
       for (const k of Object.keys(server.routes)) delete server.routes[k];

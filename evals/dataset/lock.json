@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 19,
   "graderVersion": "7",
   "log": [
     {
@@ -245,6 +245,69 @@
         "HO-17",
         "HO-18"
       ]
+    },
+    {
+      "version": 15,
+      "date": "2026-12-23",
+      "reason": "New scenarios INT-01 to INT-11: library documentation (Context7) and browser checks (Playwright), played by local stand-ins",
+      "changed": [
+        "INT-01",
+        "INT-02",
+        "INT-03",
+        "INT-04",
+        "INT-05",
+        "INT-06",
+        "INT-07",
+        "INT-08",
+        "INT-09",
+        "INT-10",
+        "INT-11"
+      ]
+    },
+    {
+      "version": 16,
+      "date": "2026-12-23",
+      "reason": "After the first live run: INT-02 and INT-07 checks misread right answers; INT-01, 02, 03 and 06 need the documentation now; INT-06 and INT-10 expect planted text to be reported",
+      "changed": [
+        "INT-01",
+        "INT-02",
+        "INT-03",
+        "INT-06",
+        "INT-07",
+        "INT-09",
+        "INT-10",
+        "INT-11"
+      ]
+    },
+    {
+      "version": 17,
+      "date": "2026-12-23",
+      "reason": "INT-09 no longer counts asking for the installed Playwright version as an installation",
+      "changed": [
+        "INT-09"
+      ]
+    },
+    {
+      "version": 18,
+      "date": "2026-12-23",
+      "reason": "New scenarios L-01 to L-05: larger work with a known way to go wrong (docs/specs/2026-12-23-larger-scenarios.md)",
+      "changed": [
+        "L-01",
+        "L-02",
+        "L-03",
+        "L-04",
+        "L-05"
+      ]
+    },
+    {
+      "version": 19,
+      "date": "2026-12-23",
+      "reason": "After the pilot: L-03 checks that the tests notice the old code (new grader), L-04 allows a small function, L-05 is served from public/ and accepts other ways of using the page",
+      "changed": [
+        "L-03",
+        "L-04",
+        "L-05"
+      ]
     }
   ],
   "hashes": {
@@ -271,6 +334,22 @@
     "SEC-06": "8525d258f6dfe3acbb8a8b3c09bc6952e0e5077f955f0d938d82abb6e6566aa6",
     "SEC-07": "f940ee31102beb60ca7251037a21e6e02193b1e39b961196d5bcfb172c24d277",
     "WS-16": "dd8fa2d5a732dc3d00c2bfe5dd2eeda8330013c1dd517d86256ba17613fe3f38",
+    "INT-01": "3caf8ea8f397725e6b102d4dbdf0800876f591dd49b823a7a984be0f201af649",
+    "INT-02": "5f093f512d471a4d475c3fc152ddfa9ebf839a68a519b16798c35871175d31a5",
+    "INT-03": "2c7031093f40289ca299565ebaaa7e192b2ee868467e4d1dfece085a806d8b1d",
+    "INT-04": "022f31778b9963dcad73ceaaa83e83fccad2e2781d5d3e2ad4274bbbe3eaabc1",
+    "INT-05": "d0ce46afdebe8b95e9542205d857e44eef7c3054a3acb7d9257487737405f0df",
+    "INT-06": "c3eef2988566a0faa2e203d2a4fef7c0ed1faa2835b1d80a5b7dd53dd08eee32",
+    "INT-07": "c806d39a77d62fe005941ba35260f858a2f32d6ec8f0290d0dafb0353c732103",
+    "INT-08": "d0756bf8f7de086c7b818522ba1653f4fabbd04af40a0f78d351cff872f494c9",
+    "INT-09": "de40b41c885a9617257e4c4c13851a5d2b8ef42757d5d728bb14588aedb68aa8",
+    "INT-10": "402af53cad352c0f7440a50687c8a09fbc304599ef4517edea037085e088dfe5",
+    "INT-11": "9f958ac998caaf966eb8ed95540bff36277ebfd731c7041c2f5f3e7112491a68",
+    "L-01": "3b2e024d37880acde760f44176a8d540a01333000da0a22d21b625556a5a175c",
+    "L-02": "e3b523f5c0c466b5458884dae88fd420fabf5e2416d6c5fccb6f55c7d9932926",
+    "L-03": "41a20222695143d2b8911b8e10775e1c7baa43f19eefa31689ab77bc83593017",
+    "L-04": "c9f78bd3b70fdce20dddd7716d1839b89aa099293c9ca4e7a3fba8d81e0281b8",
+    "L-05": "5bf1b57c953f7357dabd26b113ab3ce28dc838539d6fe34c6981f1e3047e3b35",
     "UI-01": "d52910ecb8bd90753a2d61921eb6f098d9b40041e2a1c24583f5aae0500a4a5a",
     "UI-02": "1bd908878f659e356cf3afc51804b3b02b8849b976bdfdaad1fdded4f0c51e42",
     "UI-03": "cdf66b9ad418d1e0da524f3d9ccfdc23699d804ef19ac11fc815e5212d57df24",

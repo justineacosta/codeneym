@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
 import { runCases } from "../../scripts/eval/acceptance.ts";
 import { findBrowser, firstWorking } from "../../scripts/eval/browser.ts";
@@ -28,6 +28,17 @@ describe("unseen code tests", () => {
     const r = one("export const a = 3;", IS_2);
     assert.equal(r.ok, false);
     assert.match(r.detail, /3/);
+  });
+  it("runs whichever way the drive is spelled", { skip: process.platform !== "win32" }, () => {
+    const dir = project({ "a.js": "export const a = 2;" });
+    const path = resolve("scripts/eval/acceptance.ts");
+    for (const drive of [path[0]!.toLowerCase(), path[0]!.toUpperCase()]) {
+      const r = spawnSync(process.execPath, [drive + path.slice(1), "code", dir], {
+        input: JSON.stringify({ marker: "M", cases: { c: IS_2 } }),
+        encoding: "utf8",
+      });
+      assert.match(r.stdout, /M\[\{"name":"c","ok":true/, drive);
+    }
   });
   it("isn't fooled by an early exit, a printed result or a syntax error", () => {
     assert.equal(one("process.exit(0);", IS_2).ok, false);

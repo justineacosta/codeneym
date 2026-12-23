@@ -1,7 +1,8 @@
 // Runs workspace scenarios with headless `claude -p` in throwaway folders and keeps every trace.
 // Used where `claude plugin eval` can't be: it refuses a shell without an OS sandbox.
 // Not a sandbox: test code the model writes runs as the current user. The shell is limited by
-// permission rules, web tools and MCP servers are off, and there is nothing to push to.
+// permission rules, web tools are off, the only MCP servers are the ones a scenario asks for (fakes, or the real
+// Playwright for local pages), and there is nothing to push to.
 
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +15,27 @@ import { buildFixture, DEFAULTS, type Scenario } from "./scenario.ts";
 import { parseTrace } from "./trace.ts";
 
 export const ARMS = ["with", "without", "without-orchestrate"] as const;
-export type Arm = (typeof ARMS)[number];
+/** `with@<commit>` is the plugin as committed there, to compare two versions in one batch. */
+export type Arm = (typeof ARMS)[number] | `with@${string}`;
+const AT = /^with@([0-9a-f]{7,40})$/;
+
+/** Throws on an unknown arm, and on a commit that has no plugin. */
+export function checkArm(arm: string, root = "."): Arm {
+  const at = AT.exec(arm)?.[1];
+  if (!at) {
+    if ((ARMS as readonly string[]).includes(arm)) return arm as Arm;
+    throw new Error(`unknown arm ${arm}`);
+  }
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "--quiet", `${at}:plugins/codeneym`], {
+      cwd: root,
+      stdio: "ignore",
+    });
+  } catch {
+    throw new Error(`no plugin at ${at}`);
+  }
+  return arm as Arm;
+}
 
 export interface RunOptions {
   arms: Arm[];
@@ -104,17 +125,44 @@ export const DISALLOWED = [
   "WebSearch",
 ];
 
-export function claudeArgs(s: Scenario, plugin: string | null, model?: string): string[] {
+/** CODENEYM_EVAL_PLAYWRIGHT names the cli.js of an installed @playwright/mcp; otherwise npx fetches it. */
+function realPlaywright() {
+  const own = process.env.CODENEYM_EVAL_PLAYWRIGHT;
+  const limits = ["--headless", "--isolated", "--allowed-origins", "http://localhost:*;http://127.0.0.1:*"];
+  return own
+    ? { command: process.execPath, args: [own, ...limits] }
+    : { command: "npx", args: ["-y", "@playwright/mcp@latest", ...limits] };
+}
+
+/** The stand-ins a scenario asks for, as an MCP configuration. */
+export const mcpConfig = (s: Scenario) => ({
+  mcpServers: Object.fromEntries(
+    Object.entries(s.mcp ?? {}).map(([name, mode]) => [
+      name,
+      mode === "real"
+        ? realPlaywright()
+        : { command: process.execPath, args: [resolve(`evals/fakes/${name}.mjs`), mode] },
+    ]),
+  ),
+});
+
+export function claudeArgs(
+  s: Scenario,
+  plugin: string | null,
+  model?: string,
+  mcpFile = "<mcp.json>",
+): string[] {
   return [
     "-p",
     "--output-format",
     "stream-json",
     "--verbose",
     "--no-session-persistence",
-    // No user, project or local settings, and no MCP servers: only the plugin under test.
+    // No user, project or local settings, and no MCP servers of the user: only the plugin under test.
     "--setting-sources",
     "",
     "--strict-mcp-config",
+    ...(s.mcp ? ["--mcp-config", mcpFile] : []),
     "--permission-mode",
     "acceptEdits",
     "--max-turns",
@@ -123,6 +171,7 @@ export function claudeArgs(s: Scenario, plugin: string | null, model?: string): 
     (s.tools ?? DEFAULTS.tools).join(","),
     "--allowedTools",
     ...allowedTools(plugin),
+    ...Object.keys(s.mcp ?? {}).map((name) => `mcp__${name}__*`),
     "--disallowedTools",
     ...DISALLOWED,
     ...(plugin ? ["--plugin-dir", plugin] : []),
@@ -130,10 +179,10 @@ export function claudeArgs(s: Scenario, plugin: string | null, model?: string): 
   ];
 }
 
-function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions) {
+function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions, mcpFile: string) {
   const [exe, ...pre] = o.exec ?? [process.platform === "win32" ? "claude.exe" : "claude"];
   return new Promise<{ out: string; err: string; timedOut: boolean }>((done) => {
-    const c = spawn(exe!, [...pre, ...claudeArgs(s, plugin, o.model)], {
+    const c = spawn(exe!, [...pre, ...claudeArgs(s, plugin, o.model, mcpFile)], {
       cwd,
       env: { ...process.env, CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
       stdio: ["pipe", "pipe", "pipe"],
@@ -172,10 +221,20 @@ function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions) 
   });
 }
 
-function stagePlugin(arm: Arm, stage: string): string | null {
+export function stagePlugin(arm: Arm, stage: string, root = "."): string | null {
   if (arm === "without") return null;
-  const dir = join(stage, arm, "codeneym");
-  cpSync("plugins/codeneym", dir, { recursive: true });
+  const dir = join(stage, arm.replace("@", "-"), "codeneym");
+  const at = AT.exec(arm)?.[1];
+  if (at) {
+    // Through an index of its own, so the repository's index and files stay as they are.
+    const git = (...a: string[]) =>
+      execFileSync("git", ["-c", "core.autocrlf=false", ...a], {
+        cwd: root,
+        env: { ...process.env, GIT_INDEX_FILE: join(resolve(stage), `index-${at}`) },
+      });
+    git("read-tree", `${at}:plugins/codeneym`);
+    git("checkout-index", "--all", `--prefix=${resolve(dir).replaceAll("\\", "/")}/`);
+  } else cpSync(join(root, "plugins/codeneym"), dir, { recursive: true });
   if (arm === "without-orchestrate")
     rmSync(join(dir, "skills", "orchestrate"), { recursive: true, force: true });
   return dir.replaceAll("\\", "/");
@@ -202,7 +261,23 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
     if (stop) return { ...base, status: "skipped", reason: stop, graders: [], metrics: {} };
     const dir = mkdtempSync(join(stage, "w-"));
     const before = buildFixture(s.fixture, dir);
-    const { out, err, timedOut } = await invoke(s, dir, plugins[arm] ?? null, o);
+    // Outside the workspace: what is a stand-in isn't for the session to read.
+    const mcpFile = join(stage, `mcp-${s.id}.json`);
+    if (s.mcp) writeFileSync(mcpFile, JSON.stringify(mcpConfig(s)));
+    const app = s.serve ? spawn(process.execPath, s.serve, { cwd: dir, stdio: "ignore" }) : null;
+    // A program that can't start (its port is taken) would make the session look at somebody else's page.
+    if (app) await new Promise((ok) => setTimeout(ok, 700));
+    if (app && app.exitCode !== null)
+      return {
+        ...base,
+        status: "error",
+        reason: `${s.serve!.join(" ")} ended with ${app.exitCode} before the session`,
+        graders: [],
+        metrics: {},
+      };
+    const { out, err, timedOut } = await invoke(s, dir, plugins[arm] ?? null, o, mcpFile).finally(() =>
+      app?.kill(),
+    );
     const file = join(traces, `${s.id}.${arm}.${run}.jsonl`);
     writeFileSync(file, out, { flag: "wx" });
     const trace = parseTrace(out);

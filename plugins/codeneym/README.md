@@ -5,20 +5,24 @@ hooks that record whether code changes were actually verified, and independent r
 
 ## What's inside
 
-- **13 skills Claude uses when relevant** (you can also type them): `orient`, `define`,
-  `research`, `plan`, `build`, `test-first`, `debug`, `verify`, `review`, `respond`, `audit`,
-  `document`, and `orchestrate` (coordinates multi-step and multi-agent work).
-- **9 commands** that run only when you type them: `/codeneym:status`, `/codeneym:doctor`,
+- **2 skills Claude starts by itself**: `debug` for bugs and failures, `audit` for sign-in, payments, personal data and
+  secrets.
+- **11 ways of working** that start when you type them, such as `/codeneym:review`: `orient`, `define`, `research`,
+  `plan`, `build`, `test-first`, `verify`, `review`, `respond`, `document`, and `orchestrate` (coordinates multi-step
+  and multi-agent work).
+- **9 other commands**: `/codeneym:status`, `/codeneym:doctor`,
   `/codeneym:help`, `/codeneym:setup`, `/codeneym:release`, `/codeneym:arena`,
   `/codeneym:interrogate`, `/codeneym:autopilot`, `/codeneym:pickup`.
-- **7 agents**: `codeneym:implementer`, `codeneym:reviewer` (read-only), `codeneym:security-auditor`
+- **8 agents**: `codeneym:implementer`, `codeneym:reviewer` (read-only), `codeneym:security-auditor`
   (read-only), `codeneym:plan-critic` (read-only), `codeneym:verifier`, `codeneym:researcher`,
-  `codeneym:interrogator` (runs code, can't edit).
-- **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#orchestration)): 13 playbooks, 11 coordinator
+  `codeneym:interrogator` (runs code, can't edit), `codeneym:browser-tester` (uses a page, needs Playwright).
+- **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#orchestration)): 13 playbooks, 12 coordinator
   modules and 5 principle files, read only when needed (no always-loaded cost).
-- **4 hooks**: session digest, change tracker, evidence recorder, stop gate (bundled Node scripts in
+- **5 hooks**: session digest, change tracker, evidence recorder, outside recorder (browser steps, planted text), stop gate (bundled Node scripts in
   `dist/hooks/`, started without a shell, fail-open, no network).
 - **1 workflow**: `/codeneym:review-lenses` (parallel review lenses for the full track).
+- **Optional integrations**: Context7 for library documentation and Playwright for trying out pages, if you have
+  them. codeneym works without either and never installs them.
 - **Helper CLI** `dist/cli.mjs`, shared `references/`, `templates/` and `schemas/`.
 
 ## Requirements

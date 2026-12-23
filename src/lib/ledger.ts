@@ -3,6 +3,7 @@
 
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import type { BrowserRecord } from "./browser.ts";
 import { type Enforcement, loadProjectConfig } from "./config.ts";
 import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
 import { matchesAny } from "./glob.ts";
@@ -52,6 +53,12 @@ export interface Ledger {
   tree?: TreeState | null;
   /** A shell command that isn't a check ran since then, so files may have changed. */
   shell?: boolean;
+  /** What the browser showed. Not part of the evidence state. */
+  browser?: BrowserRecord[];
+  /** Hashes of texts aimed at AI agents that the user was already told about. */
+  planted?: string[];
+  /** Hashes of the last page snapshot's lines, to see what an action changed. */
+  browserPage?: string[] | null;
   /** An edit tool changed a file since then; that change is already counted. */
   edited?: boolean;
 }

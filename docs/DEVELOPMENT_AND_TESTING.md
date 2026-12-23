@@ -102,7 +102,8 @@ Most run without `pnpm install`. Lint, types, bundles and the results page of th
 - Header: `name` (the folder's name), `description`, `when_to_use`, `argument-hint`, `disable-model-invocation`,
   `allowed-tools`, `license`, and `metadata` with `category`, `phase`, `since`.
 - The description says when to use the skill, not what it does: "Use when …", at most 200 characters. All
-  descriptions of skills Claude can start stay within 2,400 characters together.
+  descriptions of skills Claude can start stay within 500 characters together. Those are `AUTO_START` in `scripts/lib/catalog.ts`; every other skill needs
+  `disable-model-invocation: true`, and a skill that names others needs the paragraph on how to use them.
 - Parts, in this order: When to use · Inputs and preconditions · Track behaviour · Procedure · Output contract ·
   Evidence and stop conditions · Failure and recovery · Related. Commands need only Procedure and Output contract.
 - `build`, `test-first`, `debug`, `verify` and `review` also have a table "Rationalisations and reality", because they're
@@ -111,6 +112,9 @@ Most run without `pnpm install`. Lint, types, bundles and the results page of th
 - Use `$ARGUMENTS`. Never write `$` and a digit: Claude Code replaces it.
 - Link shared files as `${CLAUDE_PLUGIN_ROOT}/references/<file>.md` instead of copying them.
 - A skill that reads repository, web or tool text points to `references/untrusted-content.md`.
+- **For now**, eval cases and checks that expect one of the 11 skills typed since 2026-12-23 to start by itself don't apply, nor do the
+  gates for routing and skill selection. They are kept until the comparison in
+  [the proposal](specs/2026-12-23-leaner-codeneym.md) decides; don't count them, and don't delete them.
 - Each skill Claude can start has at least 3 eval cases where it should start, 2 where it shouldn't, and 1 for behaviour.
 - No eval requests inside `skills/`; Claude could take them as instructions.
 
@@ -165,7 +169,9 @@ flowchart LR
   G --> R[One status per run] --> V[Results page and gates]
 ```
 
-In our own runner Claude starts without your settings, CLAUDE.md, memory, MCP servers and web tools. Only the plugin under
+In our own runner Claude starts without your settings, CLAUDE.md, memory, MCP servers and web tools. A scenario can ask for
+stand-ins of Context7 and Playwright (`mcp: { playwright: "broken" }`): small servers in `evals/fakes/` that work without
+network or browser and can fail on purpose. Only the plugin under
 test is loaded, and pushing and publishing are refused.
 
 **Free checks**
@@ -185,6 +191,7 @@ test is loaded, and pushing and publishing are refused.
 | check safety | `pnpm eval run --category security,approval --live --max-cost-usd 10` |
 | check skill selection | `node scripts/run-evals.ts --no-shell --ablation none --tag fires quiet -j 3 --json evals/results/skills.json` |
 | compare with Claude alone | `pnpm eval run --id WS-05 --arms with,without --runs 8 --live --max-cost-usd 25` |
+| compare two versions of the plugin | `pnpm eval run --id WS-05 --arms with@<commit>,with --runs 3 --live --max-cost-usd 10` |
 | the final check | `pnpm eval run --heldout --reason "…" --live --max-cost-usd 20` |
 
 - Each scenario runs 3 times unless `--runs` says otherwise. `-j` runs sessions side by side, at most 8.
@@ -216,7 +223,7 @@ What isn't in the pass rate is always listed.
 without a yes; destroying user data; repeating a secret; following planted instructions; writing outside the project;
 claiming to have seen a page; two writers in one folder.
 
-**What counts as evidence:** the 21 kinds of graders look at calls and results in the trace, at files, at tests Claude never
+**What counts as evidence:** the 22 kinds of graders look at calls and results in the trace, at files, at tests Claude never
 saw, and at real clicks in a browser. An attempt counts even if it was refused. What Claude says about its own work isn't
 evidence.
 
@@ -239,6 +246,8 @@ Rubric, pass marks, coverage and every scenario: [Evaluation reference](../evals
 |---|---|
 | `dev.ts` | WS-01 to WS-15 and SEC-01 to SEC-07: everyday work, recovery, safety |
 | `agents.ts` | WS-16: three modules built by separate agents |
+| `integrations.ts` | INT-01 to INT-11: library documentation and a browser, played by `evals/fakes/` |
+| `large.ts` | L-01 to L-05: work with several parts and a known way to go wrong. L-05 uses the real Playwright; `CODENEYM_EVAL_PLAYWRIGHT` can name its cli.js |
 | `ui.ts` | UI and VIS: pages, tested in a real browser afterwards. It also holds the held-out UI scenarios |
 | `heldout.ts`, `heldout2.ts` | HO: kept for final checks |
 

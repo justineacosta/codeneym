@@ -47,12 +47,29 @@
           "isolation": { "enum": ["none", "worktree"] },
           "arena": { "type": "string" },
           "attempt": { "type": "integer", "minimum": 1, "maximum": 3 },
-          "dispatch": { "type": ["object", "null"] },
+          "dispatch": {
+            "type": ["object", "null"],
+            "properties": {
+              "gen": { "type": ["integer", "null"] },
+              "session": { "type": ["string", "null"] },
+              "at": { "type": "string" },
+              "level": { "type": "integer", "description": "The run's level at the dispatch." },
+              "tree": {
+                "type": ["object", "null"],
+                "description": "The files at the dispatch (commit and hashes of changed files), to see what the worker changed."
+              }
+            }
+          },
           "verified": { "type": ["object", "null"] },
           "scopeViolations": { "type": "array", "items": { "type": "string" } },
           "collected": {
             "type": ["string", "null"],
             "description": "Fingerprint of the task's own files when the worker's result was collected."
+          },
+          "worktree": { "type": ["string", "null"], "description": "Where the result was collected from." },
+          "integrated": {
+            "type": ["string", "null"],
+            "description": "When its files were brought into the main tree."
           }
         }
       }

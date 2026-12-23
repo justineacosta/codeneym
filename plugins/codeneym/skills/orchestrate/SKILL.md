@@ -2,6 +2,7 @@
 name: orchestrate
 description: Use when a request needs several coordinated steps or agents (multi-part features, plans with independent tasks, phased work) or continues an active codeneym run.
 when_to_use: Also for "continue" (next unit of a run). Not for single-purpose asks.
+disable-model-invocation: true
 argument-hint: "[request | continue]"
 license: MIT
 metadata:
@@ -35,6 +36,10 @@ Critical rules:
   `${CLAUDE_PLUGIN_ROOT}/principles/`, `${CLAUDE_PLUGIN_ROOT}/templates/`. Open them with the Read tool,
   several in one message; `cd` and `cat` on them are refused. Give delegated agents these real paths; they
   don't get them substituted.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 
@@ -126,4 +131,5 @@ in a full-track run.
   `research`, `document`; commands `/codeneym:arena`, `/codeneym:interrogate`,
   `/codeneym:autopilot`, `/codeneym:pickup`, `/codeneym:release`.
 - Agents: `codeneym:implementer`, `codeneym:reviewer`, `codeneym:interrogator`,
-  `codeneym:verifier`, `codeneym:researcher`, `codeneym:plan-critic`, `codeneym:security-auditor`.
+  `codeneym:verifier`, `codeneym:researcher`, `codeneym:plan-critic`, `codeneym:security-auditor`,
+  `codeneym:browser-tester`.

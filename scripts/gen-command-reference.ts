@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENTS, COMMAND_ONLY, METHODOLOGY } from "./lib/catalog.ts";
+import { AGENTS, AUTO_START, COMMAND_ONLY, METHODOLOGY } from "./lib/catalog.ts";
 import { parseFrontmatter } from "./lib/frontmatter.ts";
 
 const SK = "plugins/codeneym/skills";
@@ -20,9 +20,20 @@ const rows = (names: string[]) =>
     })
     .join("\n");
 
+/** An agent's tools for people: a server's name instead of every spelling of its tools. */
+function shortTools(tools: string, refused: unknown): string {
+  const names = tools.split(/,\s*/).map((t) => {
+    const server = /^mcp__(?:plugin_[^_]+_)?([^_]+)__/.exec(t)?.[1];
+    return server
+      ? `${server[0]!.toUpperCase()}${server.slice(1)}${refused ? " (without some tools)" : ""}`
+      : t;
+  });
+  return [...new Set(names)].join(", ");
+}
+
 const agentRows = AGENTS.map((a) => {
   const d = fm(join("plugins/codeneym/agents", `${a}.md`));
-  return `| \`codeneym:${a}\` | ${esc(d.tools)} | ${esc(d.model ?? "inherit")} | ${esc(d.description)} |`;
+  return `| \`codeneym:${a}\` | ${esc(shortTools(String(d.tools ?? ""), d.disallowedTools))} | ${esc(d.model ?? "inherit")} | ${esc(d.description)} |`;
 }).join("\n");
 
 const workflows = readdirSync("plugins/codeneym/workflows")
@@ -40,15 +51,21 @@ if (tail === undefined) throw new Error(`${target} lost its generated markers`);
 const out = `${head}${START}
 <!-- From skill and agent frontmatter: change it there, then run pnpm gen:commands. -->
 
-### Skills Claude uses on its own
+### Skills Claude starts by itself
 
 You can also type them.
 
 | Skill | Phase | When it's used |
 |---|---|---|
-${rows(METHODOLOGY)}
+${rows(AUTO_START)}
 
-### Commands: only when you type them
+### Ways of working: when you type them
+
+| Command | Phase | When to use it |
+|---|---|---|
+${rows(METHODOLOGY.filter((s) => !AUTO_START.includes(s)))}
+
+### Other commands
 
 | Command | Phase | What it does |
 |---|---|---|
@@ -62,7 +79,7 @@ ${agentRows}
 
 ### Claude Code workflow
 
-${workflows}: four review lenses side by side, started by the \`review\` skill in the full track.
+${workflows}: four review lenses side by side, started by \`/codeneym:review\` in the full track.
 
 ${END}${tail}`;
 

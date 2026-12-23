@@ -50,7 +50,8 @@ An approved plan (or the playbook's phases), the codebase layout, the level, the
 ## Checks
 
 - Every contract has an objective, acceptance criteria and a verification command.
-- Background is a summary plus pointers (spec, plan section, research note), never pasted history.
+- Background is a summary plus pointers (spec, plan section, research note), never pasted history. A task that
+  uses a library gets the facts it needs: name, installed version, fact, source.
 - Declined actions (`cli run decline`) appear in each contract's `approval_required`.
 
 ## Failure handling

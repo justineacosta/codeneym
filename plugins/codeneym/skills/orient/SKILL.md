@@ -2,6 +2,7 @@
 name: orient
 description: Use when starting work in an unfamiliar part of a codebase or when a request doesn't say where the change belongs.
 when_to_use: Also for "where would I add X?" questions.
+disable-model-invocation: true
 argument-hint: "[task or area]"
 license: MIT
 metadata:
@@ -19,6 +20,10 @@ Critical rules:
 - Read-only: no edits while orienting.
 - Find the real verification commands from the project; never assume them.
 - Keep the note short (≤ 25 lines). For wide searches, use the built-in Explore agent.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

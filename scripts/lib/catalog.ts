@@ -16,6 +16,9 @@ export const METHODOLOGY = [
   "document",
   "orchestrate",
 ];
+/** The skills Claude may start by itself (docs/specs/2026-12-23-leaner-codeneym.md). All others wait for the user. */
+export const AUTO_START = ["audit", "debug"];
+/** Commands with a short form: no fixed sections. */
 export const COMMAND_ONLY = [
   "release",
   "status",
@@ -49,6 +52,7 @@ export const AGENTS = [
   "verifier",
   "researcher",
   "interrogator",
+  "browser-tester",
 ];
 
 // ---- Stage 3.1 orchestration (docs/archive/orchestration/ORCHESTRATION_PROJECT_STRUCTURE.md) ----------
@@ -79,5 +83,7 @@ export const MODULES = [
   "recover",
   "approvals",
   "report",
+  "integrations",
 ];
+export const INTEGRATIONS = ["context7", "playwright", "github"];
 export const PRINCIPLES = ["change", "design", "verification", "delegation", "meta"];

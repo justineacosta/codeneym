@@ -1,7 +1,7 @@
 {
   "name": "codeneym-guard",
   "version": "0.2.0-rc.1",
-  "description": "Optional safety guardrails for Claude Code: asks or blocks before destructive shell commands (recursive deletes, force pushes, remote scripts, publishes), secrets in written files and protected-file edits. It only adds friction and never auto-approves.",
+  "description": "Optional safety guardrails for Claude Code: asks or blocks before destructive shell commands (recursive deletes, force pushes, remote scripts, publishes), secrets in written files, protected-file edits and pages outside this computer opened in a browser. It only adds friction and never auto-approves.",
   "author": {
     "name": "Justine Acosta",
     "url": "https://github.com/justineacosta"
@@ -33,6 +33,12 @@
       "title": "Fail closed on internal errors",
       "description": "If the guard's own analysis fails, block the call instead of letting normal permissions decide. Off by default. If Node itself can't start, calls still proceed (see the guard README).",
       "default": false
+    },
+    "browserHosts": {
+      "type": "string",
+      "title": "Hosts the browser may open",
+      "description": "Pages on this computer never ask. Name test environments that shouldn't ask either, separated by commas: host, host:port, or *.host for everything below it. Leave it empty to be asked for every other address. A project can't set this.",
+      "default": ""
     }
   }
 }

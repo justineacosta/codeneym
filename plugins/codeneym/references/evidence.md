@@ -65,6 +65,20 @@ The hooks can only trust an exit code that belongs to the verification command:
 - With `verify.required: "all"` in the project config, every configured command needs its own pass;
   `ledger show` names the ones still missing.
 
+## Browser steps
+
+Steps with Playwright are recorded next to the checks, for the current generation: *opened*, *looked*, *acted*,
+*seen* (something new appeared after an action) and *checked* (a wait or verify step found it).
+They never make code `verified`; a test run (`playwright test`) does. In the table give what was reached:
+
+```text
+| Order can be sent | browser: "Thank you" appears | checked (browser, gen 4) | 4 |
+| Cart page         | browser: page opened         | NOT CHECKED: only opened | 4 |
+```
+
+A journey "works" when every step's expectation was seen or checked after the last edit. The hook knows that
+something appeared, not whether it was the right thing: name it.
+
 ## Waivers
 
 When verification is genuinely impossible (no harness for a shell script, needs hardware, needs

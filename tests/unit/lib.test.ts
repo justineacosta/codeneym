@@ -193,7 +193,17 @@ describe("config", () => {
       { enforcement: "enforce", debugLog: true, ledgerRetentionDays: 7 },
     );
     assert.equal(readCoreOptions({ CLAUDE_PLUGIN_OPTION_ENFORCEMENT: "bogus" }).enforcement, "advise");
-    assert.deepEqual(readGuardOptions({}), { destructive: "ask", secrets: "deny", failClosed: false });
+    assert.deepEqual(readGuardOptions({}), {
+      browserHosts: [],
+      destructive: "ask",
+      secrets: "deny",
+      failClosed: false,
+    });
+    assert.deepEqual(
+      readGuardOptions({ CLAUDE_PLUGIN_OPTION_BROWSERHOSTS: " a.example, *.b.example;c.example:8080 " })
+        .browserHosts,
+      ["a.example", "*.b.example", "c.example:8080"],
+    );
   });
   it("loads missing, invalid JSON and valid files", () => {
     const root = tmp();

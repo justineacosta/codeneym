@@ -56,7 +56,7 @@ step("list installed plugins", ["plugin", "list"], /codeneym-guard/);
 step(
   "core component inventory",
   ["plugin", "details", "codeneym@codeneym"],
-  /Skills \(22\)[\s\S]*Agents \(7\)/,
+  /Skills \(22\)[\s\S]*Agents \(8\)/,
 );
 step("guard component inventory", ["plugin", "details", "codeneym-guard@codeneym"]);
 

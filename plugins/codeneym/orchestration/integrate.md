@@ -22,15 +22,14 @@ Collected results, worker branches or worktrees, the plan, `decisions.md`.
 
 1. List results: `cli run show --work <id>`. Every task is IMPLEMENTED_NOT_VERIFIED, BLOCKED,
    FAILED or DEFERRED; nothing is still IN_PROGRESS unexplained.
-2. **Scope violations** (from `task collect`): accept with a journal line
-   (`cli journal add --work <id> --task <T> --event "scope accepted" --outcome "<why>"`) or revert
-   those files and re-dispatch.
-3. **Worktree branches:** merge them one at a time onto the work branch, in dependency order.
-   Worker branches are local; only you merge them, and you never push without the user.
-   A conflict stops that merge: resolve it if it's mechanical and covered by tests; otherwise
-   re-dispatch the later task with the conflict as context (once), then ask the user.
-4. After each merge run the project's main check. Red → the merge that made it red is reverted or
-   fixed before the next merge.
+2. **Scope violations** (from `task collect`): decide each with
+   `cli task scope --work <id> --id <T> --decision accept|drop --reason "<why>"`.
+3. **Worktree tasks:** `cli task integrate --work <id> --id <T>`, one at a time, in dependency order. It copies
+   the task's own files, committed or not (merging the branch brings nothing that wasn't committed), and
+   commits nothing itself. On a conflict it writes nothing and names the files: resolve it by hand if it's mechanical and
+   covered by tests; otherwise re-dispatch the later task with the conflict as context (once), then ask
+   the user.
+4. After each one run the project's main check. Red → undo or fix the one that made it red before the next.
 5. **Contradictory recommendations** (two reviewers, two designs): put them side by side with the
    case each one makes, rule with a reason
    (`cli decisions add --work <id> --finding <id> --decision <d> --reason "<why>"`), or ask the user.

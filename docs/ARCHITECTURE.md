@@ -31,15 +31,15 @@ not depend on judgement goes into a hook or the CLI, not into a skill's text.
 flowchart TB
   U([You]) --> CC["Claude Code: tools, permissions, agent loop"]
   subgraph core["Plugin codeneym"]
-    SK["22 skills<br/>13 used by Claude, 9 commands"]
-    OR["Orchestration files<br/>11 modules, 13 playbooks, 5 principles"]
-    AG["7 agents"]
+    SK["22 skills<br/>2 start by themselves, 20 when typed"]
+    OR["Orchestration files<br/>12 modules, 13 playbooks, 5 principles"]
+    AG["8 agents"]
     WF["review-lenses workflow"]
-    HK["4 hooks"]
+    HK["5 hooks"]
     CLI["Helper CLI"]
   end
   subgraph guard["Plugin codeneym-guard"]
-    GH["2 hooks before shell commands and file writes"]
+    GH["3 hooks before shell commands, file writes and pages"]
   end
   CC --> SK --> OR
   SK -->|Agent tool| AG
@@ -72,8 +72,8 @@ flowchart TB
 | `src/*/entry/` | a few lines per hook: read stdin, call the handler, print the answer. The logic is one folder up |
 | `src/lib/` | shared: evidence, git, task contracts, runs, settings, paths, redaction |
 
-`scripts/build-config.ts` maps each bundle in `dist/` to its entry file. esbuild writes seven readable bundles, each at
-most 150 KB. The main modules in `src/lib/`:
+`scripts/build-config.ts` maps each bundle in `dist/` to its entry file. esbuild writes nine readable bundles, each at
+most 150 KB, the CLI 180 KB. The main modules in `src/lib/`:
 
 | Module | Job |
 |---|---|
@@ -82,22 +82,27 @@ most 150 KB. The main modules in `src/lib/`:
 | `shell-tokenize.ts`, `verify-classifier.ts` | splitting command lines; deciding whether an exit code belongs to a check |
 | `config.ts` | settings and options, and the rule that a project can only tighten |
 | `task.ts`, `run.ts` | contracts, results, statuses, dependencies, autopilot limits |
+| `browser.ts`, `integrations.ts` | what a browser step shows; the registry, and what Claude Code's files say is there |
+| `verdicts.ts` | who counts as the author; whether verdicts add up to an approval |
+| `worktree.ts` | what a worker really changed; copying its files into the main tree |
 | `git.ts`, `patch-id.ts`, `bar-check.ts` | diffs that include new files; the identity of a reviewed diff; lowered checks |
 | `paths.ts`, `fsx.ts` | comparing paths as places; atomic writes and locks |
 | `redact.ts` | known secret formats, shared by the ledger, journal, log, review packages and guard |
 
 ## Skills
 
-The 13 skills that Claude can start itself describe **when** to use them; their text says how. The 9 command-only skills
-(`disable-model-invocation`) stay out of Claude's skill list, so they cost no context and can't start by accident. What
-has effects outside the project, such as `release`, is one of those.
+Claude can start two skills itself: `debug` and `audit` (`AUTO_START` in `scripts/lib/catalog.ts`). The other 20 have
+`disable-model-invocation`: they stay out of Claude's skill list, so they cost no context and can't start by accident. Why
+so few: [the evidence](specs/2026-12-23-leaner-codeneym.md).
 
-A skill that Claude can start always has the same parts: when to use it, preconditions, behaviour per track, procedure,
+The 13 skills that are ways of working always have the same parts: when to use it, preconditions, behaviour per track, procedure,
 output, evidence and stop conditions, failure and recovery. The most important rules come first, because Claude Code
 keeps only the first 5,000 tokens of a skill when it compacts a conversation.
 
-A skill hands over by naming the next one, and Claude Code starts it. The exception is a command-only skill that a
-playbook needs: Claude can't start it, so it reads the file and follows it.
+A skill hands over by naming the next one. Claude can't start most of them, so it reads the file and follows it. Claude Code
+fills in `${CLAUDE_PLUGIN_ROOT}` and similar names only in a skill that was started, not in a file that is read. So every skill
+that names others carries a paragraph with the real values; `check:skills` looks for it. For the same reason `/loop` can't run
+such a command: `autopilot` prints a line of text for it.
 
 ## Agents
 
@@ -106,12 +111,18 @@ An agent gets a fresh context and only the tools its role needs. Claude Code enf
 | Agent | Tools | Most turns |
 |---|---|---|
 | reviewer, security auditor, plan critic | read | 30, 40, 15 |
-| researcher | read, web | 25 |
+| researcher | read, web, Context7 | 25 |
+| browser-tester | read, Playwright without page code, uploads, stored logins and request details | 40 |
 | verifier, interrogator | read, shell | 20, 30 |
 | implementer | read, edit, shell | 60 |
 
 The verifier runs on a small model (Haiku), all others on the session's model. No agent can start other agents, and none
 can talk to you: they report back to the main conversation. That's why coordination stays there.
+
+**Integrations.** `plugins/codeneym/integrations/<name>.md` describes one outside tool: the header holds its class, server
+names, who uses it and the fallback; the text says when, when not, how, its limits and what to do when it fails. To add
+one, add the file, its name in `scripts/lib/catalog.ts`, and its tools in the agents that need them, in both spellings
+(`mcp__plugin_<plugin>_<server>__…` and `mcp__<server>__…`). The choice between them is in `orchestration/integrations.md`.
 
 ## Hooks
 
@@ -121,7 +132,8 @@ can talk to you: they report back to the main conversation. That's why coordinat
 | change-tracker | PostToolUse of the edit tools | the ledger |
 | evidence-recorder | PostToolUse and PostToolUseFailure of Bash and PowerShell | the ledger |
 | stop-gate | Stop | the ledger |
-| bash-guard, write-guard | PreToolUse | nothing |
+| outside-recorder | PostToolUse and PostToolUseFailure of Playwright's and Context7's tools | the ledger |
+| bash-guard, write-guard, browser-guard | PreToolUse | nothing |
 
 They are started as `node <file>` without a shell, never use the network, and end quietly on errors. The evidence hook is
 the only one that shows something in the middle of work: the `ROUTE:` line that `cli capabilities` printed.
@@ -184,9 +196,10 @@ flowchart LR
 | The skill and its files decide | The CLI enforces |
 |---|---|
 | level, playbook, how to split the work | a route has to be stated before the index is shown |
-| what goes into a contract | valid contracts, known dependencies, no cycles |
+| what goes into a contract | valid contracts without gaps, known dependencies, no cycles |
 | whether parallel work is worth it | a recorded throughput check, one worktree per writer, no overlapping files, at most 4 at once |
-| who reviews | VERIFIED only with evidence, and from level 3 with an independent approval |
+| what to do with files changed outside a task | that they are noticed, and decided before integration and VERIFIED |
+| who reviews | VERIFIED only with evidence, and from level 3 with an independent review |
 | how to recover | at most three attempts per task |
 
 The CLI can only check what goes through it: an agent started without `task dispatch` isn't covered. What else depends on
@@ -199,14 +212,23 @@ so it can't differ from what is installed.
 **A task contract** (`task-T1.md`) has a header with status, owner, dependencies, files the task may change, isolation,
 permissions and actions that need approval, and sections for objective, background, acceptance criteria and
 verification. **A result** (`task-T1-result.md`) has a claimed status, the files changed and evidence. A worker can claim
-IMPLEMENTED_NOT_VERIFIED, BLOCKED or FAILED, never VERIFIED.
+IMPLEMENTED_NOT_VERIFIED, BLOCKED or FAILED, never VERIFIED. Contracts are edited by hand until the dispatch, so
+the graph is read from them; from then on the values in `run.json` count.
+
+**Collecting** doesn't rely on the report. The dispatch stores a snapshot of the files, and the collect compares: the main
+tree with that snapshot, a worktree with the commit it started from. Files outside the task block integration and
+VERIFIED until `task scope` decides. An earlier attempt's result is moved aside at the dispatch.
+
+**Integrating** copies a worktree task's own files, committed or not, and only where the main tree still has them as they
+were when the worktree started. Otherwise nothing is written.
 
 **Dispatch** checks and records under one lock, so two tasks started at the same moment see each other. Overlap is judged
 carefully: a folder covers its contents, and when two patterns might meet, they overlap. Only candidates of the same
 arena may share files.
 
-**VERIFIED** needs a `verified` or `waived` ledger that isn't older than the dispatch. From level 3 the latest verdict by
-someone other than the task's owner must also be an approval. It's tied to the reviewed code by `git patch-id` of the
+**VERIFIED** needs a `verified` or `waived` ledger that isn't older than the dispatch, with a pass of every check that
+the contract names and codeneym knows. From level 3 (at the dispatch or now) the latest review by someone other than the
+task's owner must also be an approval, without a later objection of another kind. It's tied to the reviewed code by `git patch-id` of the
 task's own files: a rebase keeps it, any change to those files ends it. If the main conversation changed the files after
 collecting the result, it counts as an author and its approval doesn't count.
 
@@ -276,16 +298,16 @@ seconds is taken over. A ledger that can't be read is started again. A ledger ke
 
 | What | Limit | Now | Checked by |
 |---|---|---|---|
-| descriptions of the skills Claude can start | 2,400 characters together | 2,378 | `check:context` |
-| session digest, longest case | 2,400 characters, about 600 tokens | 2,395 | `check:context` |
-| capability index | about 2,000 tokens | 1,979 | `check:capabilities` |
+| descriptions of the skills Claude can start | 500 characters together | 391 | `check:context` |
+| session digest, longest case | 2,400 characters, about 600 tokens | 2,060 | `check:context` |
+| capability index | about 2,000 tokens | 1,996 | `check:capabilities` |
 | a skill's text | 5,000 tokens | – | `check:skills` |
 | an agent's text | 1,200 tokens | – | `check:agents` |
 | a playbook, a module | 1,600 and 2,000 tokens | – | `check:playbooks` |
-| one bundle | 150 KB | – | `build` |
+| one bundle | 150 KB; the CLI 180 KB | CLI: 173 KB | `build` |
 | one hook | 150 ms at the 95th percentile on Windows | 44 to 104 ms | measured for each release |
 
-The first three are nearly used up: a new skill or digest line needs something else to go.
+The capability index is nearly used up: something new needs something else to go.
 
 ## When something is missing
 
@@ -296,7 +318,8 @@ The first three are nearly used up: a new skill or digest line needs something e
 | the Workflow tool | lenses run one after another |
 | an agent | the main conversation does the step and labels it "not independent" |
 | `gh` | reviews use the local branch; you get a link for opening the pull request |
-| a browser tool | UI checks are listed as not checked |
+| Context7 | official pages, then the installed package, labelled |
+| Playwright | the project's browser tests; otherwise UI checks are listed as not checked |
 
 ## Decisions
 
@@ -315,7 +338,7 @@ The reasons in full, with alternatives, are in
 | Coordination stays in the main conversation | plugin agents can't start agents or ask you |
 | Rules that matter are in the CLI | reminders in text were skipped in live runs |
 | Bundles are committed and readable | an installation builds nothing, and anyone can check them |
-| No MCP server, no telemetry, no runtime dependencies | nothing codeneym does locally needs them |
+| No MCP server of its own, no telemetry, no runtime dependencies | nothing codeneym does locally needs them; servers the user has are used, with a fallback |
 
 Decided in Stage 4 (2026-12-22):
 
@@ -327,6 +350,37 @@ Decided in Stage 4 (2026-12-22):
 | S4-4 | standard-track work is reviewed before the final reply; sensitive changes start at the standard track | held-out runs skipped both |
 | S4-5 | tests of the eval tooling run on Node 24 only | test output and SQLite differ between Node versions; the tooling isn't shipped |
 | S4-6 | releases are archives made from a commit with `git archive` | reproducible without a build tool |
+
+Decided after Stage 4 (2026-12-23; [design](specs/2026-12-23-orchestration-enforcement.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| OE-1 | the CLI compares files itself instead of trusting a worker's report | unreported edits, and results of earlier attempts, passed as finished work |
+| OE-2 | from level 3 only a review counts, by someone who isn't the author under any name | other spellings, other kinds of verdict and a lower level went around it |
+| OE-3 | `verdict check` needs a review of the whole change | one task's approval let the rest through |
+| OE-4 | contracts with gaps, and plans that can't be read, are refused | dependencies were lost silently, and workers had to guess |
+| OE-5 | `task integrate` copies files; no merge, no patches | workers may not commit, so merging their branches brought nothing; patches as text can damage files |
+| OE-6 | the CLI bundle may be 180 KB, hooks stay at 150 KB | the CLI is started by skills, not at every tool call |
+
+Integrations (2026-12-23; [design](specs/2026-12-23-integrations.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| IN-1 | Context7 and Playwright are used if the user has them; a registry file per integration | mandatory servers would bring network access and downloads to everyone |
+| IN-2 | one browser agent, no new skills | journeys, sizes and accessibility need the same tools and rights; the skill list is full |
+| IN-3 | browser steps are recorded, but never make code "verified" | Playwright counts an error page as opened; only a test can be run again by anyone |
+| IN-4 | the agent gets the server's tools minus a list, not a list of allowed ones | the list of agents, with their tools, is part of every session; two spellings of twenty tools would cost hundreds of tokens each time |
+| IN-5 | the guard asks before a page outside this computer; only the user can name exceptions | Playwright's own origin lists aren't a security boundary |
+| IN-6 | the index shows an agent's rights instead of its tools | shorter and clearer; it stays within 2,000 tokens |
+| IN-7 | a hook tells the user about planted text | Claude never followed it in live runs, but often didn't mention it, and a line in the digest didn't change that |
+
+Leaner (2026-12-23; [evidence and steps](specs/2026-12-23-leaner-codeneym.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| LC-1 | only `debug` and `audit` start by themselves | `debug` has a measured effect; `audit` guards subjects where a mistake is expensive. The others showed none and cost 30% to 56% more |
+| LC-2 | the digest no longer explains routing and tracks; it lets Claude suggest `orchestrate` in one line | the user decides when the process is worth it |
+| LC-3 | nothing is removed until a comparison has been run | few runs so far, and larger, longer or shared work wasn't compared |
 
 ## History
 

@@ -2,6 +2,7 @@
 name: build
 description: Use before writing code for a feature, fix or planned task, also in a new or empty project; small verified slices, scope under control.
 when_to_use: Also for executing a plan; --delegate for big plans.
+disable-model-invocation: true
 argument-hint: "[request or plan path] [--task <n>] [--delegate]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules:
   checks. A slice isn't done without a passing check.
 - Stay in scope. Anything else you notice goes under `NOTICED, NOT TOUCHING:`.
 - Commit only if the user asked. Stop on a red baseline, ambiguity or anything irreversible.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 
@@ -51,7 +56,8 @@ Don't use when:
    it and ask whether to proceed.
 3. **For each slice/task:**
    1. If behaviour changes, follow the `test-first` skill (failing test, right reason, then code).
-   2. Make the smallest change that satisfies the slice.
+   2. Make the smallest change that satisfies the slice. It rests on a library call or option you haven't seen
+      documented for the installed version → `research` first; never guess one.
    3. Run the focused test, then the relevant project check, directly (no pipes or `;` after it).
    4. Unexpected failure → the `debug` skill. Obvious slip you just made → fix and re-run.
    5. Emit a status line: `TASK <i>/<n> DONE — <what> (<command>: pass, gen <g>)` or

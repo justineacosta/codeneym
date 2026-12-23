@@ -30,12 +30,14 @@ Tracks (announced as TRACK: …)
   standard  multi-file / new behaviour: define → plan → build → verify → review
   full      risky, large, multi-session: spec + plan approvals, per-task review, audit, docs
 
-Lifecycle skills (Claude uses them when relevant; you can call them too)
+Claude starts these by itself (you can type them too)
+  /codeneym:debug       a bug or an unexpected failure: reproduce, find the cause, failing test, fix
+  /codeneym:audit       changes to sign-in, payments, personal data, secrets, dependencies
+Everything else starts when you type it
+  /codeneym:orchestrate a large request: picks a level and playbook (ROUTE: …); "continue" resumes
   /codeneym:orient  /codeneym:define  /codeneym:research  /codeneym:plan
-  /codeneym:build   /codeneym:test-first  /codeneym:debug  /codeneym:verify
-  /codeneym:review  /codeneym:respond  /codeneym:audit  /codeneym:document
-  /codeneym:orchestrate   multi-step work: picks a level and playbook (ROUTE: …); "continue" resumes
-Commands (only when you type them)
+  /codeneym:build   /codeneym:test-first  /codeneym:verify
+  /codeneym:review  /codeneym:respond  /codeneym:document
   /codeneym:status  /codeneym:doctor  /codeneym:help  /codeneym:setup  /codeneym:release
   /codeneym:arena       2–3 competing attempts judged by a hidden rubric (opt-in, ~3–4× cost)
   /codeneym:interrogate adversarial review: only failures proven by a run count
@@ -56,6 +58,8 @@ Files
   .codeneym/run/          local work files (git-ignored)
   docs/specs, docs/plans, docs/adr   full-track artifacts (configurable)
   evidence ledger         in the plugin data folder, outside the repo
+
+Outside tools (optional): Context7 for library docs, Playwright for pages; /codeneym:doctor shows what is there
 
 Turn off: /plugin → disable codeneym (or set enforcement to off).
 Safety guardrails: install codeneym-guard from the same marketplace.

@@ -54,10 +54,7 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
     if (run) lines.push(activeRunLine(run));
   }
   lines.push(
-    "- Routing: a request with several deliverables or phases (a multi-part feature, a refactor across many files, a plan with parts) starts by invoking the orchestrate skill, whose first line is `ROUTE: L<n> · playbook <name> · track <track> (<reasons>)`. Single-purpose asks, questions and one small change with its test skip it.",
-  );
-  lines.push(
-    "- Tracks: quick (small, low-risk), standard (feature-sized), full (cross-cutting). Sign-in, secrets, personal data, migrations: at least standard, with `audit`; say `TRACK: …`.",
+    "- For a large request with several parts you may offer `/codeneym:orchestrate`, once and in one line. It starts only when the user types it; otherwise just do the work.",
   );
 
   const warnings: string[] = [];

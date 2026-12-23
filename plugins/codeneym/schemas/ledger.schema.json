@@ -87,6 +87,36 @@
         "advisedGen": { "type": "integer" }
       }
     },
+    "browser": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "What Playwright showed. It never changes the evidence state.",
+      "items": {
+        "type": "object",
+        "required": ["gen", "kind", "tool", "ok", "at"],
+        "properties": {
+          "gen": { "type": "integer" },
+          "kind": { "enum": ["opened", "looked", "acted", "seen", "checked"] },
+          "tool": { "type": "string" },
+          "ok": { "type": "boolean" },
+          "url": { "type": "string", "description": "Without login, query and fragment." },
+          "what": { "type": "string", "description": "The element or expectation; never what was typed." },
+          "agentType": { "type": ["string", "null"] },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "planted": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "type": "string" },
+      "description": "Hashes of texts aimed at AI agents that the user was already told about."
+    },
+    "browserPage": {
+      "type": ["array", "null"],
+      "items": { "type": "string" },
+      "description": "Hashes of the last page snapshot's lines. No text of the page is kept."
+    },
     "lastHookAt": { "type": ["string", "null"] },
     "enforcement": {
       "enum": ["off", "advise", "enforce"],

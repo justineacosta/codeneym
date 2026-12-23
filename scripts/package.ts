@@ -211,7 +211,7 @@ function lifecycle(): Step[] {
   const inventory = () => claude("plugin", "details", "codeneym@codeneym");
   step("all components are found", () => {
     const d = inventory();
-    return expect(/Skills \(22\)[\s\S]*Agents \(7\)/.test(d), "22 skills, 7 agents");
+    return expect(/Skills \(22\)[\s\S]*Agents \(8\)/.test(d), "22 skills, 8 agents");
   });
   step("installing again changes nothing", () => {
     for (const p of PLUGINS) claude("plugin", "install", `${p}@codeneym`);

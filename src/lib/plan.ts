@@ -76,3 +76,103 @@ export function buildBrief(md: string, n: number, planPath: string): string | nu
     "",
   ].join("\n");
 }
+
+// ---- fields of a task ------------------------------------------------------------------------
+
+/**
+ * The value of `- <name>: …` in a task's text, one entry per list item: the rest of the line, then the
+ * items of a nested list. Wrapped lines are joined. Empty when the field is missing.
+ */
+export function field(body: string, name: string): string[] {
+  const head = new RegExp(
+    `^(\\s*)(?:[-*]\\s+)?(?:\\*\\*)?${name}(?:\\*\\*)?\\s*:(?:\\*\\*)?[ \\t]*(.*)$`,
+    "i",
+  );
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  const start = lines.findIndex((l) => head.test(l));
+  if (start < 0) return [];
+  const [, indent, rest] = head.exec(lines[start]!)!;
+  const out = rest!.trim() ? [rest!.trim()] : [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line.trim() || /^\s*/.exec(line)![0].length <= indent!.length) break;
+    const item = /^\s*(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line)?.[1];
+    if (item !== undefined || out.length === 0) out.push((item ?? line).trim());
+    else out[out.length - 1] += ` ${line.trim()}`;
+  }
+  return out.filter(Boolean);
+}
+
+/** Split at commas that aren't inside brackets or `code`. */
+function splitList(text: string): string[] {
+  const out = [""];
+  let depth = 0;
+  let code = false;
+  for (const c of text) {
+    if (c === "`") code = !code;
+    else if (!code && c === "(") depth++;
+    else if (!code && c === ")") depth = Math.max(0, depth - 1);
+    if (c === "," && !code && depth === 0) out.push("");
+    else out[out.length - 1] += c;
+  }
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+
+const NOTHING = /^(?:none\b|nothing\b|n\/a\b|<|[-–—]\s*$)/i;
+const LABEL = /^(?:create|modify|edit|update|change|add|new|delete|remove|tests?)\s*:\s*/i;
+
+/** Paths from a task's `Files:` entries, without notes, labels and line numbers. Throws when an entry can't be a path. */
+export function planFiles(items: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const entry of items.flatMap((x) => splitList(x.replace(LABEL, "")))) {
+    let rest = entry.replace(LABEL, "");
+    const found: string[] = [];
+    // `a` and `b`: what follows the last one is a note.
+    for (let m = /^`([^`]+)`(?:\s+and\b)?\s*/.exec(rest); m; m = /^`([^`]+)`(?:\s+and\b)?\s*/.exec(rest)) {
+      found.push(m[1]!);
+      rest = rest.slice(m[0].length);
+    }
+    if (!found.length) found.push(...rest.split(/\s+(?:[([]|[-–—:]\s)/)[0]!.split(/\s+and\s+/));
+    for (const f of found) {
+      const path = f.trim().replace(/:\d+(?:-\d+)?$/, "");
+      if (!path || NOTHING.test(path)) continue;
+      if (/\s/.test(path) && !path.includes("/") && !/\.\w+$/.test(path))
+        throw new Error(`can't read "${entry}" under Files; write paths, folders or globs`);
+      out.push(path);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/** Task ids from a task's `Depends on:` entries. Throws when the text names no task: a lost dependency is worse than an error. */
+export function planDepends(items: readonly string[]): string[] {
+  const text = items.join(", ");
+  const bad = () =>
+    new Error(`can't read "Depends on: ${text}"; write task numbers ("Task 1, Task 2") or "none"`);
+  const plain = text
+    .replace(/`/g, "")
+    .replace(/\([^)]*\)/g, "")
+    .trim();
+  if (!plain || NOTHING.test(plain)) return [];
+  const ids = new Set<string>();
+  for (const piece of plain.split(/\s*(?:[,;&+]|\band\b)\s*/i).filter(Boolean)) {
+    const m =
+      /^(tasks?\s*#?\s*|T|#)?(\d+(?:\.\d+)?)(?:\s*(?:[-–—]|to\b)\s*(?:tasks?\s*|T)?(\d+))?(?![\w])(.*)$/i.exec(
+        piece,
+      );
+    if (!m) {
+      // Words after a task are a note ("Task 1, its types"), unless they may name another one.
+      if (ids.size && !/\d/.test(piece)) continue;
+      throw bad();
+    }
+    const [, prefix, first, last, note] = m;
+    if (/\d/.test(note!) || (!prefix && /\w/.test(note!))) throw bad();
+    if (last === undefined) {
+      ids.add(`T${first}`);
+      continue;
+    }
+    const [from, to] = [Number(first), Number(last)];
+    if (!Number.isInteger(from) || to < from || to - from > 99) throw bad();
+    for (let n = from; n <= to; n++) ids.add(`T${n}`);
+  }
+  return [...ids];
+}

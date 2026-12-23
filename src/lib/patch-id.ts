@@ -28,6 +28,17 @@ export function taskPatchId(
   );
 }
 
+/** Does the diff touch only files that `owned` covers? */
+export function coversDiff(
+  cwd: string,
+  base: string,
+  head: string | null,
+  owned: readonly string[],
+): boolean {
+  const names = rangeDiff(cwd, base, head, ["--no-renames", "--name-only", "-z"]).split("\0").filter(Boolean);
+  return owned.length === 0 || scopeViolations(names, owned).length === 0;
+}
+
 /**
  * Fingerprint of the content of a task's own files in a checkout, whether committed or not. The same
  * files give the same value in a worktree and in the main tree. Null when it can't be known.

@@ -298,6 +298,7 @@ function readGuardOptions(env = process.env) {
   const d = opt(env, "destructive");
   const s = opt(env, "secrets");
   return {
+    browserHosts: (opt(env, "browserHosts") ?? "").split(/[\s,;]+/).filter(Boolean),
     destructive: d === "deny" ? "deny" : "ask",
     secrets: s === "ask" ? "ask" : "deny",
     failClosed: bool(opt(env, "failClosed"), false)

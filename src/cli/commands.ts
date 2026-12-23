@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { browserSummary } from "../lib/browser.ts";
 import {
   ENFORCEMENT_LEVELS,
   type Enforcement,
@@ -28,10 +29,13 @@ import {
 import { CnError } from "../lib/errors.ts";
 import { readJson, writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef, untrackedFiles } from "../lib/git.ts";
+import { describeIntegrations } from "../lib/integrations.ts";
+import { appendJournal } from "../lib/journal.ts";
 import { currentLedger, evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
 import { ledgerPath, relativeInside, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
 import { buildBrief, parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
+import { readRun, unfinished } from "../lib/run.ts";
 import {
   ensureCodeneymDir,
   listWork,
@@ -45,7 +49,8 @@ import {
 } from "../lib/workspace.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
 import { dataDir, ok, project, type Result, requireWork, sessionId, workId } from "./common.ts";
-import { capabilities, checkBar, journal, run, task, verdict } from "./orchestration.ts";
+import { integrations } from "./integrations.ts";
+import { capabilities, checkBar, journal, pluginRoot, run, task, verdict } from "./orchestration.ts";
 
 export type { Result };
 export { project, sessionId };
@@ -97,6 +102,7 @@ export function workspace(p: Parsed): Result {
   if (sub === "update") {
     const id = workId(p);
     const w = requireWork(root, id);
+    const wasDone = w.status === "done";
     const phase = str(p, "phase");
     if (phase !== undefined) {
       if (!PHASES.includes(phase as Phase))
@@ -134,6 +140,19 @@ export function workspace(p: Parsed): Result {
       w.tasks.done = [...w.tasks.done, done].sort((a, b) => a - b);
     const title = str(p, "title");
     if (title) w.title = title.slice(0, 120);
+    const run = readRun(root, id);
+    const open = run && w.status === "done" && !wasDone ? unfinished(run) : [];
+    if (open.length) {
+      const reason = str(p, "reason")
+        ?.replace(/[\r\n]+/g, " ")
+        .slice(0, 300);
+      if (!reason) throw new CnError("CN_RUN_UNFINISHED", open.join(", "), 8);
+      appendJournal(root, id, {
+        actor: "main",
+        event: "closed with open tasks",
+        outcome: `${open.join(", ")}: ${reason}`,
+      });
+    }
     w.updatedAt = new Date().toISOString();
     writeWork(root, w);
     return ok("workspace", `Updated ${id}: phase ${w.phase}, track ${w.track}, status ${w.status}`, {
@@ -384,6 +403,7 @@ export function ledger(p: Parsed): Result {
       l.lastEdit ? `Last edit: ${l.lastEdit.path} at gen ${l.lastEdit.gen}` : "Last edit: none",
       `Records (latest ${Math.min(8, l.records.length)} of ${l.records.length}):`,
       recent || "  none",
+      browserSummary(l) ? `Browser (never counts as a check): ${browserSummary(l)}` : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -423,6 +443,8 @@ export function status(p: Parsed): Result {
         if (l.enforcement && ENFORCEMENT_LEVELS.includes(l.enforcement)) own = l.enforcement;
         ev = evidence(l, requiredChecks(cfg.config));
         evNote = `Evidence: ${ev.state} (${ev.editsSinceLastPass} edit(s) since last pass${ev.lastPass ? `; last pass: ${ev.lastPass.runner}` : ""})`;
+        const seen = browserSummary(l);
+        if (seen) evNote += `\nBrowser: ${seen}`;
       }
     } catch {
       // keep the unknown note
@@ -561,6 +583,15 @@ export function doctor(p: Parsed): Result {
     add("gh", "info", "GitHub CLI not found (optional; PR features fall back to local branches)");
   }
 
+  for (const x of describeIntegrations(pluginRoot(p), root).integrations)
+    add(
+      x.name,
+      "info",
+      x.state === "configured"
+        ? `configured (${x.sources.map((s) => s.from).join("; ")})`
+        : `${x.state === "off" ? "switched off" : "not found"} (optional): ${x.fallback}`,
+    );
+
   const problems = checks.filter((c) => c.status === "fail" || c.status === "warn").length;
   const icon = { ok: "OK  ", warn: "WARN", fail: "FAIL", info: "INFO" } as const;
   const text = [
@@ -610,6 +641,7 @@ export const COMMANDS: Record<string, (p: Parsed) => Result> = {
   verdict,
   "check-bar": checkBar,
   capabilities,
+  integrations,
 };
 
 export function helpText(): string {
@@ -618,7 +650,7 @@ export function helpText(): string {
 Usage: node <plugin>/dist/cli.mjs <command> [options] [--json]
 
   workspace init --title <text> [--work <id>] [--track quick|standard|full]
-  workspace update --work <id> [--phase <p>] [--track <t>] [--status <s>] [--spec <path>] [--plan <path>] [--tasks <n>] [--task-done <n>]
+  workspace update --work <id> [--phase <p>] [--track <t>] [--status <s>] [--spec <path>] [--plan <path>] [--tasks <n>] [--task-done <n>] [--reason <text>]
   workspace list
   brief --plan <path> --task <n> --work <id>
   review-package --base <ref> [--head <ref>] --work <id> [--paths a,b]
@@ -637,12 +669,14 @@ Orchestration (Stage 3.1):
   run throughput --work <id> --blocking <text> --streams <n> --shared none|resolved:<how>|<text> --worth yes|no
   run handoff --work <id> --playbook <name> [--reason <text>]
   run decline --work <id> --action <text>
-  run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done
+  run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done [--data-dir <dir>] [--session <id>]
   task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--arena <name>] [--skills a,b] [--objective <text>] [--verify <cmd>]
   task import --work <id> --plan <path>
   task validate --work <id> [--id T<n>]
   task dispatch --work <id> --id T<n> [--data-dir <dir>] [--session <id>]
   task collect --work <id> --id T<n> [--from <worktree path>]
+  task scope --work <id> --id T<n> --decision accept|drop --reason <text>
+  task integrate --work <id> --id T<n>
   task set-status --work <id> --id T<n> --status <S> [--reason <text>] [--data-dir <dir>] [--session <id>]
   task graph|conflicts --work <id>
   journal add --work <id> --event <text> [--actor <who>] [--task T<n>] [--outcome <text>]
@@ -651,6 +685,7 @@ Orchestration (Stage 3.1):
   verdict check --work <id> --base <ref> [--head <ref>] [--kind <k>] [--task T<n>]
   check-bar --base <ref> [--head <ref>]
   capabilities --level 0-4 --playbook <name> --reason <text> [--track <t>] [--plugin-root <dir>]   (prints the ROUTE line and the routing index; --unrouted prints the index alone)
+  integrations   (outside tools codeneym can use here, and other plugins with similar skills; changes nothing)
 
 Common: --project <dir> (default: git root of the current directory), --json
 Exit codes: 0 ok · 1 not found/empty · 2 usage or environment · 3 invalid git range · 4 no ledger · 5 doctor problems · 6 invalid config · 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract, result or autonomy file`;

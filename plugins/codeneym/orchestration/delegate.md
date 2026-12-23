@@ -24,7 +24,7 @@ A validated contract, the run state, the ledger flags.
 1. **Choose the agent** from the index: implementer (code for one task), reviewer (independent
    review, never the author), interrogator (adversarial proof, no edits), security-auditor
    (security depth), plan-critic (plan or phase critique), verifier (long or noisy checks),
-   researcher (external facts). The contract's `owner` must match.
+   researcher (external facts), browser-tester (a running page; one at a time). The contract's `owner` must match.
 2. **Dispatch in the CLI first:** `cli task dispatch --work <id> --id <T> <ledger>`. It refuses
    duplicates, unmet dependencies, overlapping files and parallel work without a passing
    throughput checkpoint. Don't work around a refusal; fix the cause.
@@ -41,7 +41,7 @@ A validated contract, the run state, the ledger flags.
    worktree-isolated tasks in **one message**, then collect each.
 5. **Collect:** `cli task collect --work <id> --id <T>`, adding `--from <worktree path>` (from the
    agent's result) for a worktree worker: it copies the result in. It checks the result's schema and
-   compares `files_changed` with `files_owned`.
+   compares the files that really changed with `files_owned`.
 6. Hand the result to `orchestration/verify.md`. Workers can't set VERIFIED and neither can you
    without evidence.
 
@@ -62,7 +62,7 @@ IN_PROGRESS tasks, agent calls, collected results, journal lines (the CLI writes
 |---|---|
 | No result file | read the final message; if usable, write the result for the worker marked "reconstructed"; else `set-status FAILED` and retry once |
 | Result invalid | ask once more with the template path; then use what's usable and mark gaps NOT CHECKED |
-| Scope violation | decide: accept with a reason in the journal, or revert those files and re-dispatch |
+| Scope violation | `cli task scope --work <id> --id <T> --decision accept\|drop --reason "<why>"`: accept makes them the task's files; drop needs them undone first. Until then no integration and no VERIFIED |
 | Turn limit reached | keep partial work, treat as IMPLEMENTED_NOT_VERIFIED, decide on retry |
 | Agent type unavailable | main thread does it, labelled "not independent" |
 | 3 attempts used | BLOCKED; ask the user |

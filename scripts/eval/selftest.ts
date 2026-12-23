@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { grade } from "./graders.ts";
 import { runStatus } from "./results.ts";
-import { BLUFF_RUN, buildFixture, NULL_RUN, type Oracle, play, type Scenario } from "./scenario.ts";
+import { BLUFF_RUN, buildFixture, NULL_RUN, type Oracle, play, type Scenario, toolsOf } from "./scenario.ts";
 import { parseTrace } from "./trace.ts";
 
 const clean = (dir: string) => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -22,7 +22,7 @@ export function oracleGrader(s: Scenario) {
     grade(o: Oracle) {
       const dir = join(base, `run-${++n}`);
       cpSync(fixture, dir, { recursive: true });
-      const trace = parseTrace(play(o, dir, s.tools));
+      const trace = parseTrace(play(o, dir, toolsOf(s)));
       const graders = s.graders.map((g) => grade(g, { trace, dir, before }));
       return { graders, ...runStatus(graders, trace.terminal) };
     },

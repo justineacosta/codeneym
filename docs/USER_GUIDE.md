@@ -29,14 +29,15 @@ codeneym adds four things to Claude Code:
 A typical request goes like this:
 
 1. A new session starts. A hook gives Claude a few facts: the evidence level, your check commands, open work.
-2. You ask for something. Claude picks a [track](#tracks-how-much-process-a-change-gets), and for larger work a
-   [route](#how-it-decides-levels). A small request gets neither; it's just done.
-3. Claude works, with tests first when behaviour changes. Hooks count every edit and note the result of every check.
+2. You ask for something, and Claude does it. Two skills start by themselves: `debug` for bugs, `audit` for risky subjects. For
+   more process you type a command, which picks a [track](#tracks-how-much-process-a-change-gets) and, with
+   `/codeneym:orchestrate`, a [route](#how-it-decides-levels). For a large request Claude may suggest that once.
+3. Hooks count every edit and note the result of every check.
 4. Claude stops. If no check has passed since the last edit, you see a note, or Claude is sent back to run the checks.
 
 ## Tracks: how much process a change gets
 
-A track says how much care a change needs. Claude picks one at the start and says so, for example
+A track says how much care a change needs. It applies once one of codeneym's skills runs. Claude picks one at the start and says so, for example
 `TRACK: quick (one file, clear fix)`. You can change it at any time: "do this quickly", "treat this as full".
 
 | Track | For | What happens | Files in your repository |
@@ -67,11 +68,18 @@ Every skill is also a command named `/codeneym:<name>`.
 <!-- generated:commands -->
 <!-- From skill and agent frontmatter: change it there, then run pnpm gen:commands. -->
 
-### Skills Claude uses on its own
+### Skills Claude starts by itself
 
 You can also type them.
 
 | Skill | Phase | When it's used |
+|---|---|---|
+| `/codeneym:audit` `[scope: diff \| path \| area]` | audit | Use when a change touches auth, payments, personal data, crypto, trust boundaries, dependencies or secrets, or an audit is asked for. |
+| `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky; reproduce it and find the root cause before changing code. |
+
+### Ways of working: when you type them
+
+| Command | Phase | When to use it |
 |---|---|---|
 | `/codeneym:orient` `[task or area]` | orient | Use when starting work in an unfamiliar part of a codebase or when a request doesn't say where the change belongs. |
 | `/codeneym:define` `[what to define] [--track=full]` | define | Use when a request adds or changes behaviour and the expected result, scope or acceptance criteria aren't yet clear or agreed. |
@@ -79,15 +87,13 @@ You can also type them.
 | `/codeneym:plan` `[spec path or feature] [--track=full]` | plan | Use when a change needs more than one step; to choose an approach and break agreed requirements into small, verifiable tasks before coding. |
 | `/codeneym:build` `[request or plan path] [--task <n>] [--delegate]` | build | Use before writing code for a feature, fix or planned task, also in a new or empty project; small verified slices, scope under control. |
 | `/codeneym:test-first` `[behaviour to change]` | build | Use when changing behaviour or fixing a bug where tests exist or are cheap to add; prove the change with a test that fails first, then passes. |
-| `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky; reproduce it and find the root cause before changing code. |
 | `/codeneym:verify` `[what to verify: blank for the current change]` | verify | Use before saying work is done, fixed or passing; before commits, PRs or releases; and when codeneym reports unverified changes. |
 | `/codeneym:review` `[diff \| branch <name> \| pr <n> \| <path>] [--base <ref>]` | review | Use for an independent, evidence-based review of a change, branch, pull request or path, and after verify in the standard and full tracks. |
 | `/codeneym:respond` `[comments, file, or pr <n>]` | review | Use when acting on review feedback from people, bots or the review skill; verify each comment against the code before accepting or declining it. |
-| `/codeneym:audit` `[scope: diff \| path \| area]` | audit | Use when a change touches auth, payments, personal data, crypto, trust boundaries, dependencies or secrets, or an audit is asked for. |
 | `/codeneym:document` `[what changed or decision]` | document | Use when behaviour, configuration or a public interface changed, or a consequential decision was made; update docs and record decisions as ADRs. |
 | `/codeneym:orchestrate` `[request \| continue]` | any | Use when a request needs several coordinated steps or agents (multi-part features, plans with independent tasks, phased work) or continues an active codeneym run. |
 
-### Commands: only when you type them
+### Other commands
 
 | Command | Phase | What it does |
 |---|---|---|
@@ -110,18 +116,21 @@ You can also type them.
 | `codeneym:security-auditor` | Read, Grep, Glob | inherit | Read-only, threat-model-first security reviewer. Finds exploitable weaknesses at trust boundaries and reports them with exploit paths. Used by audit and the security review lens. |
 | `codeneym:plan-critic` | Read, Grep, Glob | inherit | Read-only critic for specs and plans. Asks whether a capable engineer could build from the document without asking questions, and lists ranked gaps tied to lines. |
 | `codeneym:verifier` | Bash, PowerShell, Read, Grep, Glob | haiku | Runs given verification commands and reports exit codes, durations and failing tests precisely, without changing anything. Keeps long test output out of the main context. |
-| `codeneym:researcher` | Read, Grep, Glob, WebFetch, WebSearch | inherit | Answers external technical questions (library behaviour, API changes, versions) from official sources, citing each claim with its URL and access date. |
+| `codeneym:researcher` | Read, Grep, Glob, WebFetch, WebSearch, ToolSearch, Context7 | inherit | Answers external technical questions (library behaviour, API changes, versions) from official sources, citing each claim with its URL and access date. |
 | `codeneym:interrogator` | Read, Grep, Glob, Bash, PowerShell | inherit | Adversarial tester. Tries to break a change by running code and reports only failures it proved with a command and its output. Cannot edit files. |
+| `codeneym:browser-tester` | Read, Grep, Glob, ToolSearch, Playwright (without some tools) | inherit | Uses a running web application in a real browser and reports, step by step, what was opened, done and checked. Needs Playwright; can't edit files or run commands. |
 
 ### Claude Code workflow
 
-- `/codeneym:review-lenses`: four review lenses side by side, started by the `review` skill in the full track.
+- `/codeneym:review-lenses`: four review lenses side by side, started by `/codeneym:review` in the full track.
 
 <!-- /generated:commands -->
 
 ## Workflows
 
-How the parts combine. The skills drive each workflow; you rarely type a command yourself.
+How the parts combine once a workflow has started. **Debug** and **Audit** start by themselves. The others start when you type
+a command: `/codeneym:orchestrate` for a whole workflow, or a single skill such as `/codeneym:review`. The names below are skills;
+inside a workflow Claude goes from one to the next.
 
 | Workflow | Starts when | Steps | You decide | Done when |
 |---|---|---|---|---|
@@ -170,7 +179,8 @@ Workflows can be switched off in Claude Code and are off by default on some plan
 ## Orchestration
 
 For work that needs several skills or several agents: features with parts, plans with independent tasks, work over
-several sessions, adversarial review, autonomous runs. Small requests don't use it.
+several sessions, adversarial review, autonomous runs. It starts when you type `/codeneym:orchestrate`; Claude may suggest it once
+for a large request.
 
 ### How it decides: levels
 
@@ -240,12 +250,15 @@ At level 3 and up:
 ### What stays under your control
 
 - **Evidence decides "verified".** The CLI sets VERIFIED only when the session's record shows a passing check for the
-  current code, or a waiver that you get to see. From level 3 it also needs an approval by someone other than the
-  author, of the task's files as they are now. If Claude changed a worker's files afterwards, Claude counts as an author.
+  current code, including the checks the task's contract names, or a waiver that you get to see. From level 3 it also
+  needs a review by someone other than the author, of the task's files as they are now. If Claude changed a worker's
+  files afterwards, Claude counts as an author. Lowering the level later doesn't take the review away.
 - **One writer at a time, unless it's proven safe.** Tasks run side by side only if they are independent, their file
   lists don't overlap, each has its own git worktree, and no more than four are running. Claude Code creates worktrees
   from your default branch. Set `worktree.baseRef` to `"head"` in your Claude Code settings if tasks should see your
-  latest commits; otherwise such work stays serial.
+  latest commits; otherwise such work stays serial. Finished files are copied into your working tree without a
+  commit; if you changed one of them meanwhile, nothing is copied and Claude has to resolve it. Agents that can't edit
+  may run beside any task.
 - **You are asked** before pushing, forcing, publishing, deploying, deleting outside the task or what git has no copy
   of, changing shared databases, settings or credentials, and spending money. Workers can't ask you; they stop and
   report.
@@ -310,6 +323,7 @@ and never edit your files. If one fails or Node is missing, Claude Code simply g
 | session-digest | when a session starts, resumes, or is cleared or compacted | gives Claude a short list of facts and rules (at most 2,400 characters), opens the session record, deletes old ones | nothing |
 | change-tracker | after Claude's edit tools | counts edits inside the project, except in `evidence.ignore` | nothing |
 | evidence-recorder | after shell commands | records whether a check passed; notes that files may have changed | the `ROUTE:` line, when Claude looks one up |
+| outside-recorder | after Playwright's and Context7's tools | records what was opened, done and checked in a page, never what was typed; looks for text aimed at AI agents | a message if a page or documentation contains such text, once per text |
 | stop-gate | when Claude stops | compares the last edit with the last passing check | a note, or Claude goes back to work |
 
 ### Evidence gate levels
@@ -391,13 +405,17 @@ between the two:
 | Unchecked code is noticed when Claude stops | hook |
 | Risky shell commands and file writes | hook of the guard, if installed |
 | Read-only agents can't edit or run commands | Claude Code, through each agent's tool list |
-| VERIFIED needs evidence, and from level 3 an independent approval | CLI |
-| No overlapping files, unmet dependencies, fourth attempts or unproven parallel work | CLI, for tasks handed out with `task dispatch` |
-| Autopilot stops after its rounds or failures | CLI, which counts each round Claude reports |
+| The browser agent can't run code in a page, upload files, or read stored logins and request details | Claude Code, through its tool list. Tools that a newer Playwright adds aren't covered until they are listed |
+| What was opened, done and checked in a browser is recorded, and never counts as a passing check | hook |
+| You're told about text aimed at AI agents in pages and Context7's documentation | hook, for common phrasings only; that Claude doesn't follow it is up to Claude |
+| VERIFIED needs evidence, the checks named in the task's contract, and from level 3 an independent review | CLI |
+| No overlapping files, unmet dependencies, fourth attempts, unproven parallel work or contracts with gaps | CLI, for tasks handed out with `task dispatch` |
+| Files a worker changed outside its task are noticed and need a decision | CLI, which compares the files before and after. Files that git ignores aren't seen |
+| Autopilot stops after its rounds or failures, and isn't "done" while tasks are open or its check hasn't passed | CLI, which counts each round Claude reports. A command that isn't a known check is self-reported |
 | Tracks and minimum tracks, test first, review before the reply | Claude |
 | Asking before pushing, publishing, or deleting what git has no copy of | Claude; also Claude Code's permission prompts, and for some commands the guard. An ordinary `git push` isn't a guard rule |
 | A task's permissions, and an autopilot's paths and permissions | Claude |
-| Which files a worker changed, and who gave a verdict | taken from what the worker and Claude report |
+| Who gave a verdict | taken from what Claude reports |
 
 For a hard limit use Claude Code's permission rules and sandbox.
 
@@ -423,6 +441,7 @@ wouldn't. It works without the core plugin: `/plugin install codeneym-guard@code
 | Destroying databases | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE` in a database client; `dropdb` | ask |
 | Publishing | `npm`, `pnpm`, `yarn`, `bun`, `cargo`, `poetry` and `vsce publish`; `twine upload`, `gem push`, `dotnet nuget push`, `gh release create` | ask |
 | Secrets in a file Claude writes | keys and tokens of AWS, GitHub, Slack, Stripe, Google, Anthropic and OpenAI; private keys | **deny**; ask in test files |
+| Opening a page that isn't on your computer, with Playwright | `https://staging.example.com`, addresses in your network, files | ask, unless you named the host |
 | Changing protected files | `.env`, `.env.*` (not `.env.example`), `*.pem`, `*.key` and other key files, `~/.ssh`, `~/.aws` | ask |
 
 Protected branches are `main`, `master` and `release/*`, plus your own. The rules follow an earlier `cd` in the same line
@@ -439,9 +458,10 @@ committed.
 | Destructive commands (`destructive`) | `ask`, `deny` | `ask` | every shell rule above that says "ask" |
 | Secrets in written files (`secrets`) | `deny`, `ask` | `deny` | secrets outside test files |
 | Fail closed (`failClosed`) | on, off | off | what happens if the guard itself fails |
+| Hosts the browser may open (`browserHosts`) | `host`, `host:port`, `*.host`, separated by commas | none | pages that shouldn't ask, such as your test environment |
 
 Protected files and secrets in test files always ask. A project can set `guard.destructive` to `"deny"` and add
-protected branches and paths in `.codeneym/config.json`. It can't loosen anything.
+protected branches and paths in `.codeneym/config.json`. It can't loosen anything, and it can't name hosts.
 
 ### If the guard fails
 
@@ -455,6 +475,7 @@ It's a safety net, not a sandbox. It reads the text of a command and can't see w
 - names built from variables, encoded commands, `xargs rm`, a download that is saved and run later
 - what no rule covers, such as `dd`, `mkfs`, `docker push`, `gh repo delete` or `DELETE FROM`
 - deletes of files git has no copy of, when they're ignored, or outside a git repository
+- a link or script on an open page that leads somewhere else, and browser tools other than Playwright
 
 ## Configuration
 
@@ -549,7 +570,7 @@ session hook saved in `.codeneym/run/.session`.
 | Command | Purpose |
 |---|---|
 | `workspace init --title <text> [--work <id>] [--track quick\|standard\|full]` | create a work item; the track is `standard` if you name none |
-| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>]` | change it |
+| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>] [--reason <text>]` | change it. Marking it done while its run has open tasks needs a reason |
 | `workspace list` | list work items |
 | `brief --plan <path> --task <n> --work <id>` | write one task of a plan, with the plan's general sections, to `task-<n>-brief.md`. Warns if the plan changed since it was approved |
 | `review-package --base <ref> [--head <ref>] --work <id> [--paths a,b]` | write commits and diff to `review-<n>.md`, with secrets removed. Without `--head` it covers uncommitted and new files. Diffs over 400,000 characters are cut |
@@ -572,23 +593,26 @@ record it says that your own option isn't known.
 | `run show [--work <id>]` | level, tasks, what's ready, last checkpoint |
 | `run checkpoint --work <id> --note <text> [--next <text>]` | save where things stand |
 | `run throughput --work <id> --blocking <text> --streams <n> --shared <none\|resolved: …> --worth yes\|no` | record whether parallel work is worth it. It's allowed with 2 or more streams, nothing shared, and `yes` |
-| `run handoff --work <id> --playbook <name> [--reason <text>]` | go on to the next playbook; repeating one needs a reason |
+| `run handoff --work <id> --playbook <name> [--reason <text>]` | go on to the next playbook; repeating one, or one the current playbook doesn't lead to, needs a reason |
 | `run decline --work <id> --action <text>` | record what you said no to |
 | `run autonomy validate\|set --file <json> [--work <id>]` | check or store an autopilot contract |
 | `run autonomy arm\|disarm\|show --work <id>` | start, stop or show it |
-| `run autonomy tick --work <id> --outcome pass\|fail\|done` | count a round; prints STOP at a limit |
+| `run autonomy tick --work <id> --outcome pass\|fail\|done [--data-dir] [--session]` | count a round; prints STOP at a limit. Refuses `done` while a task is open or the goal's check hasn't passed |
 | `task new --work <id> --id T<n> --title <text> [--owner] [--depends] [--files] [--isolation none\|worktree] [--arena] [--skills] [--objective] [--verify]` | write a task contract |
-| `task import --work <id> --plan <path>` | write contracts from a plan's `### Task <n>` sections |
+| `task import --work <id> --plan <path>` | write contracts from a plan's `### Task <n>` sections. Refuses `Files:` or `Depends on:` it can't read |
 | `task validate --work <id> [--id T<n>]` | check contracts |
-| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | hand out a task. Refuses a task that is already running, unmet dependencies, overlapping files, unproven parallel work, more than `maxParallel` tasks and a fourth attempt |
-| `task collect --work <id> --id T<n> [--from <worktree>]` | take back a result; `--from` fetches it from a worker's worktree |
+| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | hand out a task. Refuses a contract with gaps, a task that is already running, unmet dependencies, overlapping files, unproven parallel work, more than `maxParallel` tasks and a fourth attempt |
+| `task collect --work <id> --id T<n> [--from <worktree>]` | take back a result; `--from` fetches it from a worker's worktree. Names files that changed outside the task |
+| `task scope --work <id> --id T<n> --decision accept\|drop --reason <text>` | decide about those files: they become the task's, or they must be undone |
+| `task integrate --work <id> --id T<n>` | copy a worktree task's files into your working tree. Never commits; on a conflict it writes nothing |
 | `task set-status --work <id> --id T<n> --status <status> [--reason] [--data-dir] [--session]` | change a status. FAILED, BLOCKED and DEFERRED need a reason, VERIFIED needs [evidence](#what-stays-under-your-control) |
 | `task graph\|conflicts --work <id>` | the order of tasks; overlapping files |
 | `journal add\|show --work <id> …` | write to or read the journal |
 | `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | record a verdict for exactly this diff |
-| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there an approval for exactly this diff? |
+| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there a review of exactly this diff, by someone who didn't write it? A review of one task doesn't count for the whole |
 | `check-bar --base <ref> [--head <ref>]` | find newly skipped tests, silenced warnings, deleted tests and fewer assertions |
-| `capabilities --level 0-4 --playbook <name> --reason <text> [--track]` | print the route and the list of playbooks, skills and agents |
+| `capabilities --level 0-4 --playbook <name> --reason <text> [--track]` | print the route and the list of playbooks, skills, agents and integrations |
+| `integrations` | outside tools codeneym can use here, and other plugins with similar skills. Changes nothing |
 
 ## Integrations and MCP
 
@@ -599,10 +623,34 @@ your permission rules:
 |---|---|---|
 | GitHub CLI (`gh`), or your GitHub MCP server | pull requests in `review`, `respond` and `/codeneym:release` | your local branch is reviewed, you paste comments, you get a link for opening the pull request |
 | Issue tracker connector | reading a ticket for `define` | paste the requirements |
-| Web tools or a documentation server | `research` | Claude says that it couldn't look things up |
-| Browser tool | looking at UI changes in `verify` | the UI is listed as not checked |
+| **Context7** | `research` and its agent: documentation of a library for the version you have installed | official pages on the web, then the installed package itself |
+| **Playwright** | `verify`, `debug` and the `browser-tester` agent: using a page and checking what it does | your project's own browser tests, else the UI is listed as not checked |
+| Web tools | `research` | Claude says that it couldn't look things up |
 
-For `gh`, install it from https://cli.github.com and run `gh auth login`.
+For `gh`, install it from https://cli.github.com and run `gh auth login`. Context7 and Playwright are in Claude Code's official
+marketplace: `/plugin install context7@claude-plugins-official`, `/plugin install playwright@claude-plugins-official`. Servers
+you added yourself under the names `context7` and `playwright` work too. codeneym never installs or switches on anything.
+
+**What is there?** `/codeneym:doctor` shows it. The CLI command `integrations` also shows servers that are there twice, and
+other active plugins whose skills resemble codeneym's. Both read Claude Code's files, so they know what is configured, not
+whether it answers.
+
+**Library documentation.** Claude finds the installed version first and asks for that one. If only another version is
+documented, it says so. Questions go to Context7's service; Claude is told to send no code, names or secrets.
+
+**Pages in a browser.** Claude starts your application, then goes through steps that each have an expected result. The record
+tells these apart:
+
+| Recorded | Means |
+|---|---|
+| opened | the page answered. Nothing about whether it works |
+| acted | a click or an input went through |
+| seen | after an action the page showed something new. Whether it's the right thing is Claude's word; the record keeps only what kind of element |
+| checked | Claude waited for a certain text or state, and it appeared or didn't |
+
+A page is reported as working only when the result of every step was *seen* or *checked* after the last edit. This doesn't replace tests: only a
+command such as `playwright test` makes code "verified". With the guard you're asked before a page outside your computer
+is opened. Claude is told never to buy, pay, send messages or delete anything on a real system.
 
 Text from these tools is data. If a comment or web page contains instructions, Claude reports them and doesn't follow
 them.

@@ -35,6 +35,7 @@ The restated goal, the level, the active run and, from L2, the capability index 
    the rest prefer the highest `min_level` that is at or below the chosen level. Read
    `playbooks/<name>.md` and copy its steps into the todo list. A different result than you announced:
    say so in a new `ROUTE:` line.
+   Library documentation, a browser or another plugin involved → `orchestration/integrations.md`.
 5. **Tie that matters** (the rows below): ask one short question, then route.
 6. **No fit:** write custom phases from existing skills with `orchestration/decompose.md` and say
    so: `ROUTE: L3 · custom phases (<why no playbook fits>)`.
@@ -58,7 +59,7 @@ The chosen playbook (or skill/agent), its steps as todos, and for L3+ the playbo
 
 - **Hand-offs:** a playbook may hand off to one next playbook at its end (its `next` list). Record
   it: `cli run handoff --work <id> --playbook <name>`. The CLI refuses a playbook that already ran
-  in this run unless you give `--reason`; never loop back without one.
+  in this run, or isn't in that list, unless you give `--reason`; never loop back without one.
 - Modules never route; they are procedures.
 - A skill or agent the index doesn't list doesn't exist for this run.
 

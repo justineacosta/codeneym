@@ -2,6 +2,7 @@
 name: define
 description: Use when a request adds or changes behaviour and the expected result, scope or acceptance criteria aren't yet clear or agreed.
 when_to_use: Also for vague "build me X" requests.
+disable-model-invocation: true
 argument-hint: "[what to define] [--track=full]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules:
 - Acceptance criteria are observable checks, not activities ("returns 404 for unknown ids", not
   "handle errors").
 - Full track: write the spec, then end the turn and wait for a clear yes. No code in that turn.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

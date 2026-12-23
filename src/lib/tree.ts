@@ -5,6 +5,7 @@
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { git } from "./git.ts";
+import { isBrowserOutput } from "./paths.ts";
 
 export interface TreeState {
   head: string | null;
@@ -14,7 +15,7 @@ export interface TreeState {
 
 const MAX_FILES = 1000;
 const MAX_HASHED = 20 * 1024 * 1024;
-const GONE = "-";
+export const GONE = "-";
 const list = (out: string) => out.split("\0").filter(Boolean);
 
 /** Commit and changed paths from `git status --porcelain=v2 --branch -z`. */
@@ -36,7 +37,7 @@ function readStatus(cwd: string): { head: string | null; files: string[] } {
 export function treeState(cwd: string, keep: (file: string) => boolean): TreeState | null {
   try {
     const { head, files: all } = readStatus(cwd);
-    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && keep(f));
+    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && !isBrowserOutput(f) && keep(f));
     if (files.length > MAX_FILES) return null;
     const dirty: Record<string, string> = {};
     const toHash: string[] = [];
@@ -61,7 +62,7 @@ export function treeState(cwd: string, keep: (file: string) => boolean): TreeSta
 }
 
 /** Blob hashes of files as committed in `head`; "-" for files it doesn't have. */
-function committed(cwd: string, head: string | null, files: string[]): Map<string, string> {
+export function committed(cwd: string, head: string | null, files: readonly string[]): Map<string, string> {
   const out = new Map(files.map((f) => [f, GONE]));
   if (!head || files.length === 0) return out;
   const input = `${files.map((f) => `${head}:${f}`).join("\n")}\n`;

@@ -11,14 +11,14 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
 
 | Plugin | Contents |
 |---|---|
-| [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses by itself, 9 commands), 7 agents, 13 playbooks, 4 hooks, a review workflow and a helper CLI |
+| [`codeneym`](plugins/codeneym/README.md) | 22 skills (2 that Claude starts by itself, 20 you type), 8 agents, 13 playbooks, 5 hooks, a review workflow and a helper CLI |
 | [`codeneym-guard`](plugins/codeneym-guard/README.md), optional | asks or blocks before destructive commands, secrets in files and changes to protected files |
 
-- **Effort that fits.** A rename is just done. A feature gets a plan, tests and a review. Risky, large work gets a spec
-  and a plan that you approve.
+- **Effort that fits.** Work is simply done. Bugs are reproduced with a failing test first, and changes to sign-in,
+  payments or secrets get a security audit. For a plan, a review or the full process you type a command.
 - **Evidence.** Every edit makes earlier checks outdated. If Claude stops with unchecked code, you hear about it, or
   Claude is sent back to check it.
-- **Orchestration.** For larger work Claude picks a playbook, splits the work into tasks with clear limits, hands them
+- **Orchestration.** With `/codeneym:orchestrate`, Claude picks a playbook, splits the work into tasks with clear limits, hands them
   to agents, runs them in parallel only when it's safe, and has the results checked.
 - **You decide.** Claude asks before it pushes, publishes or deletes what git has no copy of.
 - **Local.** No telemetry, no network access, no dependencies, no MCP server.

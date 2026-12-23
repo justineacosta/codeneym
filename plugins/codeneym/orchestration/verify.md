@@ -39,13 +39,14 @@ The integrated change, acceptance criteria, ledger flags, the level and track.
    `cli verdict add --work <id> --kind review|interrogate --result approve|changes|reject --base <ref> [--head <ref>] [--task <T>] --by <agent>`.
 5. Mark the task: `cli task set-status --work <id> --id <T> --status VERIFIED <ledger>`. The CLI
    refuses without a ledger pass (or waiver) for the current change, and at L3+ without an
-   approving verdict from someone other than the task's owner. The latest such verdict decides: after
-   `changes` or `reject`, fix it and get a new review. It covers the task's own files as reviewed:
-   merge a worker's branch first, and review again if those files changed. If you changed them yourself after
+   approving review from someone other than the task's owner. The latest such review decides: after
+   `changes` or `reject`, fix it and get a new one; an interrogation doesn't replace it. It covers the task's own
+   files as reviewed: `cli task integrate` a worktree task first, and review again if those files changed. The
+   checks its contract names must have passed too. If you changed them yourself after
    collecting the result, you are an author too: your approval doesn't count, so send them to a reviewer. Don't argue with a refusal; supply the
    missing evidence.
-6. Before `ship`: `cli verdict check --work <id> --base <ref>` must say current. Any code change
-   since the verdict makes it stale; re-review the change.
+6. Before `ship`: `cli verdict check --work <id> --base <ref>` must say current. It needs a review of the
+   whole change, not one per task. Any code change since the verdict makes it stale; re-review the change.
 
 ## Outputs
 

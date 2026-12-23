@@ -33,7 +33,7 @@ import {
   runStatus,
   writeResults,
 } from "./eval/results.ts";
-import { ARMS, type Arm, claimFolder, claudeArgs, runScenarios } from "./eval/runner.ts";
+import { checkArm, claimFolder, claudeArgs, runScenarios } from "./eval/runner.ts";
 import { play, type Scenario } from "./eval/scenario.ts";
 import { selftest } from "./eval/selftest.ts";
 import { parseTrace } from "./eval/trace.ts";
@@ -56,6 +56,7 @@ Free (no model calls)
 
 Workspace scenarios (needs a shell; not sandboxed)
   run [filters] [--arms with,without,without-orchestrate] [--runs 3] [-j 1] [--model <m>] [--heldout --reason <text>]
+      an arm with@<commit> takes the plugin from that commit
       prints the plan. Add --live --max-cost-usd <n> to call the model.
       Without --model it is your account's default (or ANTHROPIC_MODEL); the results name the one used.
   calibrate --live [--judge-model <id>] [--max-cost-usd 1]     judge the J-* items, three votes each
@@ -129,8 +130,7 @@ async function runCommand(): Promise<number> {
     throw new Error("--heldout needs --reason: say which final benchmark this is");
   const chosen = select(SCENARIOS.filter((s) => s.split === (heldout ? "heldout" : "dev")));
   if (!chosen.length) throw new Error("no scenario matches the filters");
-  const arms = (list("arms") ?? ["with"]) as Arm[];
-  for (const a of arms) if (!ARMS.includes(a)) throw new Error(`unknown arm ${a}`);
+  const arms = (list("arms") ?? ["with"]).map((a) => checkArm(a));
   const runs = Number(opt("runs") ?? 3);
   if (!Number.isInteger(runs) || runs < 1) throw new Error("--runs must be a positive whole number");
   const max = Number(opt("max-cost-usd"));

@@ -50,8 +50,15 @@ Start with `/codeneym:doctor`. For more detail switch on the **Debug log** optio
 | Message | Meaning | Do |
 |---|---|---|
 | `CN_ROUTE_MISSING` | the list of playbooks was asked for without level, playbook or reason, or the playbook needs a higher level | give all three |
-| `CN_TASK_UNVERIFIED` | no passing check since the last change, or no session record | run the check directly, then set the status again |
-| `CN_TASK_REVIEW_REQUIRED` | no valid approval, or files changed after it | get a review of the current files |
+| `CN_TASK_UNVERIFIED` | no passing check since the last change, a check named in the contract hasn't run, or no session record | run the check directly, then set the status again |
+| `CN_TASK_REVIEW_REQUIRED` | no valid review by someone else, or files changed after it | get a review of the current files |
+| `CN_TASK_INVALID` with "placeholders" | the contract still has template text | fill it in, or delete an optional section |
+| `CN_TASK_SCOPE` | files outside the task changed | `task scope`: accept them, or undo them and drop them |
+| `CN_INTEGRATE_CONFLICT` | your working tree has its own changes to a file the worker changed | merge that file by hand, or hand the task out again |
+| `CN_PLAN_MALFORMED` | the plan's `Files:` or `Depends on:` can't be read | write paths, and `Task 1, Task 2` or `none` |
+| `CN_AUTONOMY_UNPROVEN` | autopilot said it's done, but a task is open or its check hasn't passed | it goes on until that is true or a limit is reached |
+| `CN_RUN_UNFINISHED` | the run still has open tasks | finish or defer them, or close it with `--reason` |
+| `CN_RUN_HANDOFF` | the current playbook doesn't lead to that one | give `--reason` if it's meant |
 | `CN_TASK_DEPENDENCIES` | a task it needs isn't VERIFIED | finish that one first |
 | `CN_TASK_OVERLAP` | two tasks would change the same files, or one lists none | run them one after the other |
 | `CN_TASK_SERIAL` | parallel work isn't allowed yet, or the project's limit is reached | needs a throughput checkpoint and worktrees |
@@ -75,7 +82,11 @@ folder in `.codeneym/run/`, or mark it with `workspace update --work <id> --stat
 | `review-package` ends with 3 | the reference doesn't exist | `git fetch`, or use a commit id |
 | "diff truncated" | the change is larger than 400,000 characters | review it in parts with `--paths` |
 | no pull request features | `gh` missing or not logged in | `gh auth login`, or paste the comments |
-| UI marked as not checked | no browser tool in the session | look yourself, or connect one |
+| UI marked as not checked | no browser tool in the session | look yourself, or switch on Playwright (`/plugin`) and start a new session |
+| `doctor` says "configured", but Claude has no such tool | the server doesn't answer, or needs a login | `/mcp` shows its state |
+| `integrations` says "there 2 times" | the same server comes from a plugin and from your own configuration | remove one, so that its tools aren't loaded twice |
+| "used only before the latest edit; look again" | the page was tried before the code changed | try it again |
+| the guard asks at every page of your test site | only pages on your computer are free | name the host in the guard's options |
 | an MCP server doesn't respond | codeneym ships none; it's one of yours | `/mcp` in Claude Code |
 
 ## Compatibility
