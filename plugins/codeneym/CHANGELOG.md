@@ -4,7 +4,7 @@
 
 **Most skills now wait for you.** Only `debug` and `audit` start by themselves. For the other ways of working type a command,
 such as `/codeneym:review`, `/codeneym:plan` or `/codeneym:orchestrate`; `/codeneym:help` lists them. For a large request Claude may
-suggest `/codeneym:orchestrate` in one line. In our comparisons these procedures cost 30% to 56% more, and made no difference in
+suggest `/codeneym:orchestrate` in one line. In our comparisons these procedures made no difference in
 most tasks. The rules on asking before deleting or changing things outside the project stay in every session.
 
 - Unattended autopilot: use the `/loop` line that `/codeneym:autopilot` prints. `/loop /codeneym:orchestrate continue` no longer works.

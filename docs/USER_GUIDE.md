@@ -236,8 +236,10 @@ At level 3 and up:
 2. **Hand out.** `task dispatch` marks a task as started, if its dependencies are done and nothing else touches its
    files. An agent with a fresh context gets the contract, not the conversation.
 3. **Take back.** The worker writes a result file with a claimed status, the files it changed and its evidence.
-   `task collect` compares the files it lists with the files it was allowed to change.
-4. **Integrate and verify.** Claude merges, runs the checks and gets a review from someone other than the author.
+   `task collect` compares the files that really changed with those the task may change. For any others Claude has to decide
+   with `task scope`: accept them, or have them undone.
+4. **Integrate and verify.** `task integrate` copies the files of a worker with its own worktree into your working tree. Claude
+   runs the checks and gets a review from someone other than the author.
 5. **Report.** Every task ends with an exact status, never "mostly done":
 
 | Status | Means |
@@ -281,7 +283,8 @@ starts after one clear yes. "Just do it" doesn't start it.
 
 It stops when the check passes, after the agreed number of rounds (at most 100), after repeated failures (at most 5 in a
 row), at a deadline, or when something needs your yes. The CLI counts rounds and failures. The paths and permissions in
-the contract are rules for Claude, not a lock. To let it run without you, start `/loop /codeneym:orchestrate continue`.
+the contract are rules for Claude, not a lock. To let it run without you, start the `/loop` line that `/codeneym:autopilot`
+prints. `/loop /codeneym:orchestrate continue` doesn't work, because `/loop` can't start skills that wait for your command.
 
 ### Arena and interrogate
 
@@ -661,8 +664,10 @@ them.
 |---|---|
 | "Rename `fetchUser` to `loadUser`" | Claude does it and runs the tests. No skill, no agent |
 | "Discounts are applied twice for members" | `debug`: a failing test first, then the cause, then the fix |
-| "Where would a CSV export belong?" | `orient`: an answer from the code, nothing is changed |
-| "Add CSV export with filters, an API endpoint and docs" | `orchestrate`: a route, a plan in the chat, tests for each part, a review by a separate agent |
+| "Store a hash of the password instead of the password" | the change, and `audit`: a look for weaknesses |
+| "Add CSV export with filters, an API endpoint and docs" | Claude does it, and may suggest `/codeneym:orchestrate` in one line |
+| "/codeneym:orchestrate add CSV export with filters, an API endpoint and docs" | a route, a plan in the chat, tests for each part, a review by a separate agent |
+| "/codeneym:orient where would a CSV export belong?" | an answer from the code, nothing is changed |
 | "/codeneym:review branch feature/x" | an independent review with a concrete case for each finding |
 | "/codeneym:interrogate main" | agents try to break the change by running it |
 | "/codeneym:autopilot make `pnpm test` pass in packages/api" | shows goal, paths and limits, and starts after your yes |

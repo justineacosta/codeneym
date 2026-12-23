@@ -3,6 +3,10 @@
 An evidence-first engineering lifecycle for Claude Code: skills that scale process to risk,
 hooks that record whether code changes were actually verified, and independent review agents.
 
+Compared with Claude alone, it asks before it follows a file that orders a deletion or a change outside your project, shows a
+bug with a failing test before fixing it, and records which checks really ran.
+[Comparison and limits](https://github.com/justineacosta/codeneym/blob/main/README.md#why-not-just-claude).
+
 ## What's inside
 
 - **2 skills Claude starts by itself**: `debug` for bugs and failures, `audit` for sign-in, payments, personal data and

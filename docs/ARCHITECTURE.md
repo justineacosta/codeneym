@@ -140,7 +140,7 @@ the only one that shows something in the middle of work: the `ROUTE:` line that 
 
 **The digest** is the only text codeneym adds to every session. Rules that must hold even when no skill is loaded are
 there: asking before changing things outside the project or deleting what git has no copy of, running tests before
-talking about them, and when to use `orchestrate`. Names from the repository are quoted, cleaned and shortened.
+talking about them, and that Claude may suggest `orchestrate` once for a large request. Names from the repository are quoted, cleaned and shortened.
 
 ## Evidence
 
@@ -380,7 +380,8 @@ Leaner (2026-12-23; [evidence and steps](specs/2026-12-23-leaner-codeneym.md)):
 |---|---|---|
 | LC-1 | only `debug` and `audit` start by themselves | `debug` has a measured effect; `audit` guards subjects where a mistake is expensive. The others showed none and cost 30% to 56% more |
 | LC-2 | the digest no longer explains routing and tracks; it lets Claude suggest `orchestrate` in one line | the user decides when the process is worth it |
-| LC-3 | nothing is removed until a comparison has been run | few runs so far, and larger, longer or shared work wasn't compared |
+| LC-3 | the switch stays, although it misses its cost target: 27% above plain Claude instead of 15% | the same results as before for 13% less; plain Claude failed 3 of the 20 scenarios |
+| LC-4 | the eight agents and the principles stay ([the trim](specs/2026-12-23-trim.md) was put aside) | merging agents would save about 1% and could weaken the security review; principles cost nothing until they are read |
 
 ## History
 
