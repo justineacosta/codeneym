@@ -1,9 +1,11 @@
+> **Archived record, kept as written.** Describes that project at one commit in December 2026. Current: [comparison](../ORCHESTRATION_REFERENCE_ANALYSIS.md).
+
 > Provenance: research notes from a read-only study of `cursor/plugins` `pstack/` at commit `6e5454d3122958dd6a90e7299668a37cf2440ec3` (2026-12-20), written by a codeneym research subagent. Nothing from the repository was executed. Third-party content is quoted briefly as data.
 
 # pstack (cursor/plugins) reference notes
 
 Research input for the codeneym Stage 3.1 orchestration design. Read-only study. Nothing in the clone was run, installed or built. All paths below are relative to the pstack root:
-`C:\Users\Sam\AppData\Local\Temp\claude\s\276070628190\scratchpad\refs31\cursor-plugins\pstack`.
+`<clone of cursor/plugins>/pstack`.
 
 Conventions: every claim carries a file path. `[inferred]` marks my own reading or extrapolation rather than something a file states. Quotes are short (2 lines at most).
 

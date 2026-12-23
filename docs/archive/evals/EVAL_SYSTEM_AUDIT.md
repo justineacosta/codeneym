@@ -1,5 +1,7 @@
 # Evaluation System Audit
 
+> **Archived record, kept as written.** Describes the evals before they were rebuilt. Current: [Behavioural evaluations](../../DEVELOPMENT_AND_TESTING.md#behavioural-evaluations).
+
 > **From the previous round.** Its results were cleared on 2026-12-22 and are in git at `b5c1231`, including the
 > files named below. The plugin has changed since: treat open items as leads to check again, not as current results.
 

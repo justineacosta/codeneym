@@ -1,5 +1,7 @@
 # Orchestration System Architecture
 
+> **Archived record, kept as written.** Approved and built, with 11 modules instead of 10. Current: [Orchestration](../../ARCHITECTURE.md#orchestration).
+
 > Stage 3.1 design deliverable 2 · 2026-12-20 · Status: **design, awaiting approval**.
 > Builds on the Stage 3 implementation ([STAGE_3_IMPLEMENTATION_INVENTORY.md](STAGE_3_IMPLEMENTATION_INVENTORY.md))
 > and the four-reference analysis ([ORCHESTRATION_REFERENCE_ANALYSIS.md](ORCHESTRATION_REFERENCE_ANALYSIS.md)).

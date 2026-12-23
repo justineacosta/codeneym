@@ -1,5 +1,7 @@
 # codeneym: Capability Implementation Matrix
 
+> **Archived record, kept as written.** The CAP numbers are still used. Orchestration added CAP-52 and up. Current: [coverage per capability](../../../evals/REFERENCE.md#coverage).
+
 > Stage 2 deliverable 13 of 19 · 2026-12-15 · Status: for review
 >
 > **Classes:** NP = native Claude Code plugin capability (implemented by codeneym) · HC = Claude

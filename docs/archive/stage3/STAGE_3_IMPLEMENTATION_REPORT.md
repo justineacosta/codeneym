@@ -1,5 +1,7 @@
 # Stage 3 Implementation Report: codeneym
 
+> **Archived record, kept as written.** Orchestration was added and many defects were fixed since. Current: [Architecture](../../ARCHITECTURE.md).
+
 - Date: 2026-12-20
 - Branch: `claude/stage3-implementation` (from Stage 2 commit `5c3c730`); nothing pushed
 - Environment: Windows 11, Node 26.7.0, pnpm 11.5.0, Claude Code 2.1.346

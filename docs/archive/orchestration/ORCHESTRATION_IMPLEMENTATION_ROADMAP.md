@@ -1,5 +1,7 @@
 # Orchestration Implementation Roadmap (Stage 3.1, Step C)
 
+> **Archived record, kept as written.** All milestones were carried out on 2026-12-20. Current: [completion report](STAGE_3_1_COMPLETION_REPORT.md).
+
 > Stage 3.1 design deliverable 15 · 2026-12-20 · Status: **design, awaiting approval**.
 > Starts only after explicit approval. Dependency order; one commit per milestone; nothing pushed.
 

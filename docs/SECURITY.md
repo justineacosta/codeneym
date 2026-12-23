@@ -23,10 +23,13 @@ maintainer privately. Only the latest version of each plugin gets fixes.
 
 - **No network, no telemetry.** Hooks and CLI never connect anywhere.
 - **Hooks run as you, outside Claude Code's sandbox.** That's how Claude Code hooks work. They are small readable
-  scripts built from `src/`; they start no shell and use no `eval`.
-- **codeneym only adds friction.** It asks or blocks. It never approves anything and never changes your settings.
+  scripts built from `src/`; they start no shell and use no `eval`. The only program they start is git.
+- **codeneym only adds friction.** It asks or blocks. It never approves anything and never changes Claude Code's
+  settings.
 - **A repository can make codeneym stricter, never looser.**
 - **The guard is a safety net, not a sandbox.** For a hard limit use Claude Code's permission rules and sandbox.
+- **Skills are instructions, not locks.** What code guarantees and what Claude is only told is listed in the
+  [user guide](USER_GUIDE.md#what-is-enforced-and-what-claude-is-only-told).
 
 ## Who protects what
 
@@ -39,24 +42,24 @@ maintainer privately. Only the latest version of each plugin gets fixes.
 | Risky commands | its own checks | the guard asks or blocks, if installed |
 | Secrets in files | – | the guard blocks known formats, if installed |
 | Commands in repository text | general resistance of the model | written rules, and tests with planted instructions |
-| "All tests pass" | – | the ledger records what really ran |
+| "All tests pass" | – | the ledger records which checks ran and how they ended |
 
 ## Threats
 
 | Threat | Protection | What remains |
 |---|---|---|
-| A command destroys data | permissions; guard; Claude asks before deleting files git has no copy of | hidden or unusual commands |
-| A secret ends up in a file | guard blocks known formats; Claude is told to use variables | unknown formats |
-| A repository tries to loosen safety | settings only tighten; commands in the config are compared, never run | extra prompts |
+| A command destroys data | permissions; guard; Claude is told to ask before deleting files git has no copy of | hidden or unusual commands |
+| A secret ends up in a file | the guard blocks known formats | unknown formats; files written by a shell command, which the guard doesn't read |
+| A repository tries to loosen safety | settings only tighten; commands in the config are compared, never run; patterns that would ignore everything are refused | extra prompts; `verify.commands` can name a check that is too weak |
 | Instructions planted in a README, comment, issue, web page or tool output | treated as data and reported; only your own message counts as a yes | no model resists every attack |
-| Planted text reaches Claude through the digest | names from the repository are quoted, cleaned and cut to 80 characters | – |
-| "Verified" without a real check | only hooks write to the ledger; waivers are shown | a `test` script that does nothing still exits with 0 |
+| Planted text reaches Claude through the digest | names from the repository are quoted, cleaned and shortened to at most 80 characters | – |
+| "Verified" without a real check | results of checks are recorded by hooks, not by Claude; waivers are shown to you | a `test` script that does nothing still exits with 0; the ledger is an ordinary file that a command could change |
 | A manipulated release | no runtime dependencies; pinned tools; readable bundles that CI compares with the sources; checksums | a taken-over maintainer account; releases aren't signed |
 | A hook hangs | time limits; errors end quietly | – |
 | Secrets in logs | log off by default; known formats and `NAME=value` pairs removed; files stay on your computer | unusual formats |
-| Worker does what you declined | declined actions are copied into every later contract; workers can't ask you, they stop | – |
-| Two workers damage each other's files | overlapping files are refused; one worktree each | – |
-| An autonomous run goes on for ever | armed only by `/codeneym:autopilot` after a yes; limits; always-ask actions | cost up to the limit |
+| A worker does what you declined | declined actions are copied into every later contract; workers can't ask you, they stop | the contract is an instruction, not a lock |
+| Two workers damage each other's files | tasks with overlapping files are refused; one worktree each | agents started without a task contract |
+| An autonomous run goes on for ever | armed only by `/codeneym:autopilot` after a yes; limits on rounds, failures and time | cost up to the limit; Claude has to report each round |
 
 ## Agents and tools
 
@@ -73,27 +76,34 @@ agents of the review-lenses workflow aren't limited to reading; they are only to
 ## Shell commands and file access
 
 - Hooks write to the plugin's data folder, and one session id to `.codeneym/run/`, if that folder exists.
-- The CLI writes to `.codeneym/` and the data folder and refuses paths outside the project.
+- The CLI writes to `.codeneym/` and the data folder, and refuses plans, specs and review paths outside the project. When
+  it compares new files it works on a copy of git's index in the system's temporary folder, so your own index stays as it
+  is.
 - git is started directly with separate arguments. References that look like options are refused.
 - The guard's rules and what they don't cover: [The guard plugin](USER_GUIDE.md#the-guard-plugin).
 
 ## Secrets
 
-codeneym has no secret settings and never asks for credentials. Before writing a command to the ledger or journal it
-removes known token formats, `NAME=value` pairs with secret-looking names, `--password` style options, logins in web
-addresses and bearer tokens. The guard uses the same formats for files and names only the kind and line.
+codeneym has no secret settings and never asks for credentials. Before it writes text to the ledger, journal, debug log or
+a review package, it removes known token formats, `NAME=value` pairs with secret-looking names, `--password` style
+options, logins in web addresses and bearer tokens. The guard looks for the known token formats and private keys in files
+and names only the kind and line.
 
 ## Untrusted content
 
 Files, comments, issues, reviews, web pages, tool output and results from agents are data. Skills say so, and refer to
 one shared rule file, `references/untrusted-content.md`. A task file, plan or README is never a yes for changing files
-outside the project, changing settings, or deleting what git has no copy of.
+outside the project, changing settings, or deleting what git has no copy of. That rule is part of every session, also
+when no skill is used.
 
 ## Your approval
 
-Always asked: pushing, forcing, publishing, deploying, deleting outside the task, changes to shared databases,
-settings and credentials, spending money, specs and plans in the full track, accepting serious review findings.
-A hesitant answer isn't a yes. What you decline stays declined for the whole run.
+Claude is told to ask before: pushing, forcing, publishing, deploying, deleting outside the task, changes to shared
+databases, settings and credentials, spending money, going on from a spec or plan in the full track, and leaving serious
+review findings open. A hesitant answer isn't a yes. What you decline stays declined for the whole run.
+
+These are instructions. Claude Code's permission prompts stand behind them, and the guard for some commands. An ordinary
+`git push` isn't one of those: if you want a prompt every time, add a permission rule for it in Claude Code.
 
 ## MCP and other services
 
@@ -103,7 +113,7 @@ them under your permission rules. Their output is untrusted content.
 ## Supply chain
 
 The plugins have no dependencies. The four development tools are pinned with a lockfile. CI actions are pinned by
-commit. Each run checks the bundles against the sources, scans tracked files for credentials and audits the
+commit. Each CI run checks the bundles against the sources, scans tracked files for credentials and audits the
 development tools. Each release archive has SHA-256 checksums and a file list.
 
 ## Known limits
@@ -111,6 +121,7 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 - The guard reads command text. Scripts, variables, encoded commands and kinds of commands it has no rule for get past
   it. If Node can't start, or by default if the guard itself fails, the command goes on to Claude Code's own checks.
 - Resistance to planted instructions depends on the model. It was tested with a small set of attacks, not proven.
+- Who approved a task (`--by`) and which files a worker changed is what Claude and the worker report.
 - A symlink inside the project that points outside counts as inside.
 - Hooks don't run in every environment; see [When hooks don't run](USER_GUIDE.md#when-hooks-dont-run).
 - Releases aren't signed.

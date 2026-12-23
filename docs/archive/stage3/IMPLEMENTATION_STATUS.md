@@ -1,5 +1,7 @@
 # Implementation Status (component by component)
 
+> **Archived record, kept as written.** Status at the end of Stage 3. Current: [coverage per capability](../../../evals/REFERENCE.md#coverage).
+
 Statuses follow the Stage 3 vocabulary. "Static" means the component passes the repository's
 checkers; it doesn't mean its behaviour has been evaluated.
 

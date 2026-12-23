@@ -1,3 +1,5 @@
+> **Archived record, kept as written.** Describes that project at one commit in December 2026. Current: [comparison](../REFERENCE_PROJECT_COMPARISON.md).
+
 > Supporting material for REFERENCE_PROJECT_COMPARISON.md. Produced by a read-only research pass over a shallow clone on 2026-12-15; the repository was never executed. Mentions of "codeneym P0 constraints/rules" refer to an earlier, discarded design and are not part of the Stage 2 architecture.
 
 # Reference study: Superpowers (obra/superpowers)

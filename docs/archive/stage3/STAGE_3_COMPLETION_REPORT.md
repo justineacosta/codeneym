@@ -1,5 +1,7 @@
 # Stage 3 Completion Report: codeneym
 
+> **Archived record, kept as written.** Stages 3.1 and 4 followed. Current: [Stage 4 report](../../../reports/STAGE_4_REPORT.md).
+
 > **Status: STAGE 3 — COMPLETE, AWAITING STAGE 4**
 > Date: 2026-12-20 · Branch `claude/stage3-implementation` · nothing pushed
 

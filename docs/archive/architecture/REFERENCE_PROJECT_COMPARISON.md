@@ -1,5 +1,7 @@
 # Reference Project Comparison: Superpowers, Ponytail, Agent Skills
 
+> **Archived record, kept as written.** Stage 3.1 added a fourth project, Pstack. Current: [later comparison](../orchestration/ORCHESTRATION_REFERENCE_ANALYSIS.md).
+
 > Stage 2 deliverable 3 of 19 · codeneym · 2026-12-15 · Status: for review
 >
 > Method: each repository was shallow-cloned and studied by a read-only research pass. Nothing

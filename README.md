@@ -14,12 +14,17 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
 | [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses by itself, 9 commands), 7 agents, 13 playbooks, 4 hooks, a review workflow and a helper CLI |
 | [`codeneym-guard`](plugins/codeneym-guard/README.md), optional | asks or blocks before destructive commands, secrets in files and changes to protected files |
 
-- **Effort that fits.** A rename is just done. A feature gets a plan, tests and a review. Risky work needs your approval.
-- **Evidence.** Every edit makes earlier checks outdated. If Claude stops with unchecked code, you hear about it.
+- **Effort that fits.** A rename is just done. A feature gets a plan, tests and a review. Risky, large work gets a spec
+  and a plan that you approve.
+- **Evidence.** Every edit makes earlier checks outdated. If Claude stops with unchecked code, you hear about it, or
+  Claude is sent back to check it.
 - **Orchestration.** For larger work Claude picks a playbook, splits the work into tasks with clear limits, hands them
   to agents, runs them in parallel only when it's safe, and has the results checked.
-- **You decide.** Pushing, publishing and deleting what git has no copy of always need your yes.
+- **You decide.** Claude asks before it pushes, publishes or deletes what git has no copy of.
 - **Local.** No telemetry, no network access, no dependencies, no MCP server.
+
+Hooks and the CLI guarantee some of this; the rest are instructions that Claude follows. The guide says
+[which is which](docs/USER_GUIDE.md#what-is-enforced-and-what-claude-is-only-told).
 
 ## Quick start
 
@@ -31,18 +36,20 @@ You need Claude Code 2.1.346 or newer, Node.js 22 or newer, and git.
 /plugin install codeneym-guard@codeneym
 ```
 
-Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual.
+Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual. While the repository is private,
+your git login needs access to it; [other ways to install](docs/GETTING_STARTED.md#install) work from a folder.
 
 ## Documentation
 
 | Document | For |
 |---|---|
 | [Getting started](docs/GETTING_STARTED.md) | installing, setting up, first use |
-| [User guide](docs/USER_GUIDE.md) | everything it does: skills, agents, commands, hooks, orchestration, settings |
+| [User guide](docs/USER_GUIDE.md) | everything it does: skills, agents, commands, hooks, orchestration, the guard, settings, CLI |
 | [Troubleshooting and release](docs/TROUBLESHOOTING_AND_RELEASE.md) | problems, compatibility, updating, removing, releasing |
 | [Security](docs/SECURITY.md) | protections, limits, reporting a vulnerability |
 | [Architecture](docs/ARCHITECTURE.md) | how it's built and why |
 | [Development and testing](docs/DEVELOPMENT_AND_TESTING.md) | working on it, tests, evals |
+| [Evaluations](evals/README.md) | how Claude's behaviour with codeneym is measured |
 | [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) | |
 
 It is made for Windows, macOS and Linux; the [compatibility table](docs/TROUBLESHOOTING_AND_RELEASE.md#compatibility) says

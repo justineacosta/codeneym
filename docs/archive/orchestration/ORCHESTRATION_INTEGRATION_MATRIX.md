@@ -1,5 +1,7 @@
 # Orchestration Integration Matrix
 
+> **Archived record, kept as written.** Approved and built. Current: [Architecture](../../ARCHITECTURE.md#overview).
+
 > Stage 3.1 design deliverable 14 · 2026-12-20 · Status: **design, awaiting approval**.
 
 ## 1. New components → existing components

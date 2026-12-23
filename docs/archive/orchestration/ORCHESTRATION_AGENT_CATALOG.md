@@ -1,5 +1,7 @@
 # Orchestration Agent Catalog
 
+> **Archived record, kept as written.** Approved and built. Current: [Agents](../../ARCHITECTURE.md#agents).
+
 > Stage 3.1 design deliverable 5 · 2026-12-20 · Status: **design, awaiting approval**.
 
 ## 1. What stays in the main thread

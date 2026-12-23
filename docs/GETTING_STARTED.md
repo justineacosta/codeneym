@@ -3,17 +3,17 @@
 - [What you need](#what-you-need)
 - [Install](#install)
 - [Check the installation](#check-the-installation)
-- [Set it up](#set-it-up)
 - [First use](#first-use)
+- [Set it up](#set-it-up)
 - [Common setup problems](#common-setup-problems)
 
 ## What you need
 
 | | Needed for |
 |---|---|
-| **Claude Code 2.1.346 or newer** | everything. Only 2.1.346 itself has been tested. Older versions may still load the plugin from a local folder, with a warning |
-| **Node.js 22 or newer** on your PATH | hooks and the helper CLI. Without it the skills and agents still work, but nobody records whether checks really ran |
-| **git** | review packages, and noticing files that shell commands changed |
+| **Claude Code 2.1.346 or newer** | everything. Only 2.1.346 itself has been tested |
+| **Node.js 22 or newer** on your PATH | hooks and the helper CLI. Without it the skills and agents still work, but nothing records whether checks really ran |
+| **git** | reviews, work items, and noticing files that shell commands changed |
 | GitHub CLI (`gh`), optional | pull requests |
 
 codeneym is made for Windows, macOS and Linux; the
@@ -22,7 +22,7 @@ in Claude Desktop's WSL sessions.
 
 ## Install
 
-**From GitHub.** While the repository is private, your git login must have access to it.
+**From GitHub**, inside Claude Code. While the repository is private, your git login must have access to it.
 
 ```text
 /plugin marketplace add justineacosta/codeneym
@@ -47,7 +47,7 @@ claude plugin install codeneym-guard@codeneym
 claude --plugin-dir ./codeneym/plugins/codeneym --plugin-dir ./codeneym/plugins/codeneym-guard
 ```
 
-Start a new session afterwards, so the hooks load.
+After installing, start a new session so that the hooks load.
 
 ## Check the installation
 
@@ -57,7 +57,30 @@ Send any first message in the new session, then run:
 /codeneym:doctor
 ```
 
-It checks Node, the plugin's data folder, whether the hooks ran in this session, and the project's configuration.
+It checks Node, git, the plugin's data folder, whether the hooks ran in this session, and the project's settings. Without
+problems it ends with `No problems found.`
+
+## First use
+
+Work as usual. There is nothing to learn first:
+
+- **A small request** is simply done, and the tests are run.
+- **A larger one** gets a track. Claude says which, for example `TRACK: standard (3 files, new endpoint)`, agrees with you
+  on what "done" means, writes tests first, runs them, and has the change reviewed by a separate agent.
+- **A big one** also gets a route, for example `ROUTE: L2 · playbook feature · track standard (…)`.
+
+You can always overrule it: "just do it quickly", or "treat this as full".
+
+If Claude stops while code is unchecked, you see a note like
+`codeneym: 2 code edits since the last passing check. Not verified: run pnpm test, or ask Claude to verify`.
+
+| Command | For |
+|---|---|
+| `/codeneym:help` | a reference card |
+| `/codeneym:status` | where the work stands |
+| `/codeneym:release` | finishing a branch: pull request, merge, keep or tag |
+
+More: [User guide](USER_GUIDE.md).
 
 ## Set it up
 
@@ -69,28 +92,18 @@ Nothing has to be configured. To change your own options, open `/plugin`, choose
 | Debug log | on, off | off | a local log of hook activity, with secrets removed |
 | Evidence retention | 1 to 365 days | 30 | when old session records are deleted |
 
-For a team, `/codeneym:setup` proposes a `.codeneym/config.json` and writes it after you agree. It can make codeneym
-stricter for everyone, never looser. All settings: [Configuration](USER_GUIDE.md#configuration).
+**For a team**, `/codeneym:setup` proposes a `.codeneym/config.json` and writes it after you agree. It can make codeneym
+stricter for everyone, never looser. The most useful setting is the list of your check commands:
+
+```json
+{ "version": 1, "verify": { "commands": ["pnpm test", "pnpm lint"], "required": "all" } }
+```
+
+Without it, any one well-known test, lint or type-check command counts as a check. All settings:
+[Configuration](USER_GUIDE.md#configuration).
 
 codeneym ships no MCP server, so there's none to configure. It can use the ones you already have:
 [Integrations](USER_GUIDE.md#integrations-and-mcp).
-
-## First use
-
-Work as usual. Small requests are simply done. For a larger one, Claude says how much process it gets, for example
-`TRACK: standard (3 files, new endpoint)`, agrees on what "done" means, writes tests first, runs them and has the
-change reviewed by a separate agent.
-
-If Claude stops while code is unchecked, you see a note like
-`codeneym: 2 code edits since the last passing check. Not verified: run pnpm test, or ask Claude to verify`.
-
-| Command | For |
-|---|---|
-| `/codeneym:help` | a reference card |
-| `/codeneym:status` | where the work stands |
-| `/codeneym:release` | finishing a branch |
-
-More: [User guide](USER_GUIDE.md).
 
 ## Common setup problems
 

@@ -1,5 +1,7 @@
 # Grading Rubrics, Hard Failures and Thresholds
 
+> **Archived record, kept as written.** Pass marks and rubric are now generated from the data. Current: [Rubric and gates](../../../evals/REFERENCE.md#rubric-and-gates).
+
 ## How a run is decided
 
 1. **Critical checks first.** One failed critical check makes the run a critical failure and fails the

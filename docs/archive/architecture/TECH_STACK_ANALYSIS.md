@@ -1,5 +1,7 @@
 # codeneym: Technology Stack Analysis
 
+> **Archived record, kept as written.** Built with this stack, but without Ajv, `yaml`, markdownlint and Changesets (D-06, D-14). Current: [Setup](../../DEVELOPMENT_AND_TESTING.md#setup).
+
 > Stage 2 deliverable 4 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved.
 

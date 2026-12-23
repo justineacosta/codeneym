@@ -1,5 +1,7 @@
 # codeneym: Skill Architecture and Catalog
 
+> **Archived record, kept as written.** Stage 3.1 added 5 skills to these 17 and changed several descriptions after evals. Current: [Skills, commands and agents](../../USER_GUIDE.md#skills-commands-and-agents) · [Writing skills and agents](../../DEVELOPMENT_AND_TESTING.md#writing-skills-and-agents).
+
 > Stage 2 deliverable 7 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved. Doc paths are
 > relative to `https://code.claude.com/docs/en/`.

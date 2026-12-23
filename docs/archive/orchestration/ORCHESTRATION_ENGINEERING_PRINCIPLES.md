@@ -1,5 +1,7 @@
 # Orchestration Engineering Principles
 
+> **Archived record, kept as written.** Approved and built as five files in `plugins/codeneym/principles/`. Current: [Architecture](../../ARCHITECTURE.md#overview).
+
 > Stage 3.1 design deliverable 9 · 2026-12-20 · Status: **design, awaiting approval**.
 
 ## 1. Library shape

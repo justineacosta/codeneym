@@ -1,5 +1,7 @@
 # Performance and Resource Report
 
+> **Archived record, kept as written.** Measured again in Stage 4. Current: [Performance and reliability](../../../reports/STAGE_4_REPORT.md#12-performance-and-reliability).
+
 > **Round 1, 2026-12-22, claude-opus-5-6.** Only the arm with the plugin was run.
 
 ## Fixed cost of the plugin

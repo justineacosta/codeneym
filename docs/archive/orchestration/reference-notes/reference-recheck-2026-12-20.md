@@ -1,5 +1,7 @@
 # Reference re-check for Stage 3.1 (2026-12-20)
 
+> **Archived record, kept as written.** Checked once more for copied text in Stage 4. Current: [License and provenance](../../../../reports/STAGE_4_REPORT.md#15-license-and-provenance-review).
+
 Fresh shallow clones (read-only, nothing executed) compared with the commits Stage 2 studied.
 
 | Project | Stage 2 commit | Current commit | Change | Notes used |

@@ -1,5 +1,7 @@
 # codeneym: Technical Decisions (Architecture Decision Records)
 
+> **Archived record, kept as written.** The ADRs were approved and built. Later tables on this page overrule earlier entries; for example, O-D21 ends the statement in ADR-006 that edits through the shell are not tracked. New decisions are not added here. Current: [Decisions](../../ARCHITECTURE.md#decisions).
+
 > Stage 2 deliverable 17 of 19 · 2026-12-15 · Status: all ADRs **Proposed**, pending user
 > approval. Format: Decision · Context · Options · Selected · Reasoning · Consequences · Risks ·
 > Revisit when.

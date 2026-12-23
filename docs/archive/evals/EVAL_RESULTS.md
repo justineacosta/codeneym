@@ -1,5 +1,7 @@
 # Evaluation Results
 
+> **Archived record, kept as written.** Results of Stage 3.1. The release candidate was tested again. Current: [Eval system validation](../../../reports/STAGE_4_REPORT.md#8-eval-system-validation).
+
 > **Round 1 of live testing, 2026-12-22.** Claude Code 2.1.346, claude-opus-5-6, Windows, about $20.75 of a $25
 > ceiling. Code checks decided first; Claude, which also wrote the fixes, then read the failed runs and a
 > sample of the passing ones. No person has reviewed these verdicts.

@@ -1,5 +1,7 @@
 # Evaluation Architecture
 
+> **Archived record, kept as written.** The layers and parts still exist; held-out set HO-11 to HO-18 was added later. Current: [Behavioural evaluations](../../DEVELOPMENT_AND_TESTING.md#behavioural-evaluations).
+
 Eight layers, each answering its own question. A lower layer never stands in for a higher one: a
 valid SKILL.md doesn't show that Claude uses the skill.
 

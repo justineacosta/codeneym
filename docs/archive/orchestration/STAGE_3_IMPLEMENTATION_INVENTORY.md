@@ -1,5 +1,7 @@
 # Stage 3 Implementation Inventory (input to Stage 3.1)
 
+> **Archived record, kept as written.** Describes the code before orchestration was added. Current: [Architecture](../../ARCHITECTURE.md).
+
 > Stage 3.1 supporting document · 2026-12-20 · Branch `claude/stage3.1-orchestration` from `a821e4e`.
 > Built by inspecting the committed implementation, not the Stage 2 specs. Status values are
 > quoted from `docs/stage3/IMPLEMENTATION_STATUS.md` and the traceability matrix.
