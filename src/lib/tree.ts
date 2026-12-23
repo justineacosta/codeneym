@@ -14,7 +14,7 @@ export interface TreeState {
 
 const MAX_FILES = 1000;
 const MAX_HASHED = 20 * 1024 * 1024;
-const GONE = "-";
+export const GONE = "-";
 const list = (out: string) => out.split("\0").filter(Boolean);
 
 /** Commit and changed paths from `git status --porcelain=v2 --branch -z`. */
@@ -61,7 +61,7 @@ export function treeState(cwd: string, keep: (file: string) => boolean): TreeSta
 }
 
 /** Blob hashes of files as committed in `head`; "-" for files it doesn't have. */
-function committed(cwd: string, head: string | null, files: string[]): Map<string, string> {
+export function committed(cwd: string, head: string | null, files: readonly string[]): Map<string, string> {
   const out = new Map(files.map((f) => [f, GONE]));
   if (!head || files.length === 0) return out;
   const input = `${files.map((f) => `${head}:${f}`).join("\n")}\n`;

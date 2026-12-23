@@ -1,5 +1,23 @@
 # Changelog: codeneym
 
+## Unreleased
+
+Orchestration checks more itself, so VERIFIED is refused more often than before:
+
+- `task collect` compares the files that really changed with the task, not only what the worker reports. Files outside
+  the task need a decision with the new `task scope` before the task can be integrated or VERIFIED.
+- New `task integrate` copies a worktree task's files into your working tree, committed or not. Before, merging the
+  worker's branch brought nothing, because workers don't commit. If you changed one of the files, nothing is written.
+- VERIFIED also needs the checks named in the task's contract, and from level 3 a review: an interrogation doesn't replace
+  it, the author doesn't count under another spelling, and lowering the level doesn't take it away.
+- `verdict check` needs a review of the whole change by someone who didn't write it.
+- Fix: a retry that wrote no result was accepted with the result of the attempt before.
+- Fix: `task import` lost dependencies such as "Tasks 1 and 2" and took notes for file names. What it can't read is an error now.
+- Fix: `task graph`, `task conflicts` and `run show` missed files and dependencies written into a contract by hand.
+- `task dispatch` refuses contracts with template text, and implementers without files. Read-only agents may run side by side.
+- Autopilot isn't "done" while a task is open or its check hasn't passed. A run with open tasks closes only with `--reason`.
+- A task that used its three attempts can be set to BLOCKED, as the instructions say, and is no longer listed as ready.
+
 ## 0.4.0-rc.2 (release candidate, not published)
 
 - `/codeneym:status` shows your own Evidence gate option instead of always `advise`, and counts edits made through the

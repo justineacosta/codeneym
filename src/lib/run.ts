@@ -6,7 +6,8 @@
 import { join } from "node:path";
 import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
 import { workDir } from "./paths.ts";
-import type { TaskStatus } from "./task.ts";
+import { MAX_ATTEMPTS, normalisePath, type TaskStatus } from "./task.ts";
+import type { TreeState } from "./tree.ts";
 
 export const RUN_SCHEMA = "codeneym.run/1";
 export const LEVELS = [0, 1, 2, 3, 4] as const;
@@ -23,11 +24,23 @@ export interface RunTask {
   /** Arena this task is a candidate of; candidates of one arena may own the same files. */
   arena?: string;
   attempt: number;
-  dispatch: { gen: number | null; session: string | null; at: string } | null;
+  dispatch: {
+    gen: number | null;
+    session: string | null;
+    at: string;
+    /** The run's level then: lowering it later doesn't take the review away. */
+    level?: number;
+    /** The files at that moment (hashes only), to see what the worker changed. Null when unknown. */
+    tree?: TreeState | null;
+  } | null;
   verified: { gen: number; session: string; state: "verified" | "waived"; at: string } | null;
   scopeViolations: string[];
   /** Fingerprint of the task's own files when the worker's result was collected (`ownedContent`). */
   collected?: string | null;
+  /** The worktree the result was collected from, if any. */
+  worktree?: string | null;
+  /** When the worktree's files were brought into the main tree. */
+  integrated?: string | null;
   updatedAt: string;
 }
 
@@ -232,12 +245,13 @@ export function topoOrder(tasks: Record<string, Pick<RunTask, "depends_on">>): s
   return order;
 }
 
-/** Tasks that can be dispatched now: NOT_STARTED/BLOCKED/FAILED with every dependency VERIFIED. */
+/** Tasks that can be dispatched now: NOT_STARTED or FAILED, attempts left, every dependency VERIFIED. */
 export function readyTasks(r: Pick<RunState, "tasks">): string[] {
   return Object.entries(r.tasks)
     .filter(
       ([, t]) =>
         (t.status === "NOT_STARTED" || t.status === "FAILED") &&
+        !(t.dispatch && t.attempt >= MAX_ATTEMPTS) &&
         t.depends_on.every((d) => r.tasks[d]?.status === "VERIFIED"),
     )
     .map(([id]) => id)
@@ -250,7 +264,21 @@ export function statusCounts(r: Pick<RunState, "tasks">): Partial<Record<TaskSta
   return out;
 }
 
+/** Tasks that are neither VERIFIED nor DEFERRED, with their status. */
+export function unfinished(r: Pick<RunState, "tasks">): string[] {
+  return Object.entries(r.tasks)
+    .filter(([, t]) => t.status !== "VERIFIED" && t.status !== "DEFERRED")
+    .sort(([a], [b]) => compareIds(a, b))
+    .map(([id, t]) => `${id} ${t.status}`);
+}
+
 // ---- autonomy contract -----------------------------------------------------------------------
+
+/** The whole project, however it's written (`.`, `*`, `./**`), or a place outside it. */
+function tooWide(scope: string): boolean {
+  const s = normalisePath(scope);
+  return /^(?:\*+(?:\/\*+)*)?$/.test(s) || /^(?:\/|[A-Za-z]:)/.test(s) || s.includes("..");
+}
 
 /** Validate an autonomy contract (AUTONOMY §2). Returns problems; empty means valid. */
 export function validateAutonomy(v: unknown): string[] {
@@ -268,7 +296,7 @@ export function validateAutonomy(v: unknown): string[] {
   } else if (p.type !== "tasks-verified") e.push('predicate.type must be "command" or "tasks-verified"');
   if (!Array.isArray(a.scope) || a.scope.length === 0 || !a.scope.every((s) => typeof s === "string" && s))
     e.push("scope must list at least one path glob");
-  else if (a.scope.some((s) => s === "**" || s === "**/*" || s.startsWith("/") || s.includes("..")))
+  else if (a.scope.some(tooWide))
     e.push("scope must name project paths, not everything or paths outside the project");
   const l = a.limits as Record<string, unknown> | undefined;
   if (!l || typeof l !== "object") e.push("limits are required");

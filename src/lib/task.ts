@@ -24,7 +24,7 @@ export const TRANSITIONS: Record<TaskStatus, readonly TaskStatus[]> = {
   NOT_STARTED: ["IN_PROGRESS", "DEFERRED"],
   IN_PROGRESS: ["BLOCKED", "FAILED", "IMPLEMENTED_NOT_VERIFIED"],
   BLOCKED: ["IN_PROGRESS", "DEFERRED"],
-  FAILED: ["IN_PROGRESS", "DEFERRED"],
+  FAILED: ["IN_PROGRESS", "BLOCKED", "DEFERRED"],
   IMPLEMENTED_NOT_VERIFIED: ["VERIFIED", "FAILED", "IN_PROGRESS"],
   // Only when its check fails later: nothing may be built on it until it is verified again.
   VERIFIED: ["FAILED"],
@@ -244,6 +244,24 @@ export function defaultBody(t: TaskContract, workId: string, objective = "", ver
   ].join("\n");
 }
 
+const CONTRACT_TEMPLATE =
+  /<one or two sentences[^>]*>|<summary plus pointers[^>]*>|<requirement>|<what this task must not change>|<context>|<command>|expected: <result>/gi;
+
+/** Template text that nobody replaced: whoever gets the contract would have to guess. */
+export function contractGaps(body: string): string[] {
+  return [...new Set(body.match(CONTRACT_TEMPLATE) ?? [])].map((x) =>
+    x.length > 40 ? `${x.slice(0, 30)}…>` : x,
+  );
+}
+
+/** The commands a contract's Verification section names: the first `code` of each line. */
+export function contractChecks(body: string): string[] {
+  return sectionText(body, "Verification")
+    .split("\n")
+    .map((line) => /`([^`]+)`/.exec(line)?.[1]?.trim() ?? "")
+    .filter(Boolean);
+}
+
 // ---- result reports --------------------------------------------------------------------------
 
 export interface TaskResult {
@@ -253,6 +271,8 @@ export interface TaskResult {
   attempt: number;
   files_changed: string[];
 }
+
+const RESULT_TEMPLATE = /<command>|<(?:passing|failing) output|<What changed/;
 
 export function parseResult(md: string): { result: TaskResult; body: string; errors: string[] } {
   const fm = parseFrontmatter(md);
@@ -268,6 +288,13 @@ export function parseResult(md: string): { result: TaskResult; body: string; err
   const sections = sectionNames(fm.body);
   for (const s of ["summary", "evidence"])
     if (!sections.has(s)) errors.push(`missing section ## ${s[0]!.toUpperCase()}${s.slice(1)}`);
+  if (!String(d.task ?? "")) errors.push("task is required");
+  if (status === "IMPLEMENTED_NOT_VERIFIED")
+    for (const s of ["Summary", "Evidence"]) {
+      const text = sectionText(fm.body, s);
+      if (sections.has(s.toLowerCase()) && (!text || RESULT_TEMPLATE.test(text)))
+        errors.push(`section ## ${s} is ${text ? "still the template's text" : "empty"}`);
+    }
   if ((status === "BLOCKED" || status === "FAILED") && !sections.has("blockers"))
     errors.push("missing section ## Blockers (required when BLOCKED or FAILED)");
   return {
@@ -296,7 +323,7 @@ function hasWildcard(glob: string): boolean {
 }
 
 /** One spelling per path: forward slashes, no leading `./`, no trailing `/`; the project itself is "". */
-function normalisePath(p: string): string {
+export function normalisePath(p: string): string {
   const s = p
     .replace(/\\/g, "/")
     .replace(/^(?:\.\/+)+/, "")

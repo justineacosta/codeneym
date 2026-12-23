@@ -27,11 +27,13 @@ for (const b of BUNDLES) {
     logLevel: "warning",
   });
   const size = statSync(outfile).size;
-  const over = size > MAX_BUNDLE_BYTES;
+  const max = b.maxBytes ?? MAX_BUNDLE_BYTES;
+  const over = size > max;
   if (over) failed = true;
-  if (outRoot === ".") console.log(`${over ? "OVER BUDGET " : ""}${b.out}  ${(size / 1024).toFixed(1)} KB`);
+  if (outRoot === ".")
+    console.log(`${over ? `OVER BUDGET (${max / 1024} KB) ` : ""}${b.out}  ${(size / 1024).toFixed(1)} KB`);
 }
 if (failed) {
-  console.error(`CN_BUILD_BUDGET: a bundle exceeds ${MAX_BUNDLE_BYTES / 1024} KB`);
+  console.error(`CN_BUILD_BUDGET: a bundle exceeds its size budget`);
   process.exitCode = 1;
 }

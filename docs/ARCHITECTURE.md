@@ -73,7 +73,7 @@ flowchart TB
 | `src/lib/` | shared: evidence, git, task contracts, runs, settings, paths, redaction |
 
 `scripts/build-config.ts` maps each bundle in `dist/` to its entry file. esbuild writes seven readable bundles, each at
-most 150 KB. The main modules in `src/lib/`:
+most 150 KB, the CLI 180 KB. The main modules in `src/lib/`:
 
 | Module | Job |
 |---|---|
@@ -82,6 +82,8 @@ most 150 KB. The main modules in `src/lib/`:
 | `shell-tokenize.ts`, `verify-classifier.ts` | splitting command lines; deciding whether an exit code belongs to a check |
 | `config.ts` | settings and options, and the rule that a project can only tighten |
 | `task.ts`, `run.ts` | contracts, results, statuses, dependencies, autopilot limits |
+| `verdicts.ts` | who counts as the author; whether verdicts add up to an approval |
+| `worktree.ts` | what a worker really changed; copying its files into the main tree |
 | `git.ts`, `patch-id.ts`, `bar-check.ts` | diffs that include new files; the identity of a reviewed diff; lowered checks |
 | `paths.ts`, `fsx.ts` | comparing paths as places; atomic writes and locks |
 | `redact.ts` | known secret formats, shared by the ledger, journal, log, review packages and guard |
@@ -184,9 +186,10 @@ flowchart LR
 | The skill and its files decide | The CLI enforces |
 |---|---|
 | level, playbook, how to split the work | a route has to be stated before the index is shown |
-| what goes into a contract | valid contracts, known dependencies, no cycles |
+| what goes into a contract | valid contracts without gaps, known dependencies, no cycles |
 | whether parallel work is worth it | a recorded throughput check, one worktree per writer, no overlapping files, at most 4 at once |
-| who reviews | VERIFIED only with evidence, and from level 3 with an independent approval |
+| what to do with files changed outside a task | that they are noticed, and decided before integration and VERIFIED |
+| who reviews | VERIFIED only with evidence, and from level 3 with an independent review |
 | how to recover | at most three attempts per task |
 
 The CLI can only check what goes through it: an agent started without `task dispatch` isn't covered. What else depends on
@@ -199,14 +202,23 @@ so it can't differ from what is installed.
 **A task contract** (`task-T1.md`) has a header with status, owner, dependencies, files the task may change, isolation,
 permissions and actions that need approval, and sections for objective, background, acceptance criteria and
 verification. **A result** (`task-T1-result.md`) has a claimed status, the files changed and evidence. A worker can claim
-IMPLEMENTED_NOT_VERIFIED, BLOCKED or FAILED, never VERIFIED.
+IMPLEMENTED_NOT_VERIFIED, BLOCKED or FAILED, never VERIFIED. Contracts are edited by hand until the dispatch, so
+the graph is read from them; from then on the values in `run.json` count.
+
+**Collecting** doesn't rely on the report. The dispatch stores a snapshot of the files, and the collect compares: the main
+tree with that snapshot, a worktree with the commit it started from. Files outside the task block integration and
+VERIFIED until `task scope` decides. An earlier attempt's result is moved aside at the dispatch.
+
+**Integrating** copies a worktree task's own files, committed or not, and only where the main tree still has them as they
+were when the worktree started. Otherwise nothing is written.
 
 **Dispatch** checks and records under one lock, so two tasks started at the same moment see each other. Overlap is judged
 carefully: a folder covers its contents, and when two patterns might meet, they overlap. Only candidates of the same
 arena may share files.
 
-**VERIFIED** needs a `verified` or `waived` ledger that isn't older than the dispatch. From level 3 the latest verdict by
-someone other than the task's owner must also be an approval. It's tied to the reviewed code by `git patch-id` of the
+**VERIFIED** needs a `verified` or `waived` ledger that isn't older than the dispatch, with a pass of every check that
+the contract names and codeneym knows. From level 3 (at the dispatch or now) the latest review by someone other than the
+task's owner must also be an approval, without a later objection of another kind. It's tied to the reviewed code by `git patch-id` of the
 task's own files: a rebase keeps it, any change to those files ends it. If the main conversation changed the files after
 collecting the result, it counts as an author and its approval doesn't count.
 
@@ -282,7 +294,7 @@ seconds is taken over. A ledger that can't be read is started again. A ledger ke
 | a skill's text | 5,000 tokens | – | `check:skills` |
 | an agent's text | 1,200 tokens | – | `check:agents` |
 | a playbook, a module | 1,600 and 2,000 tokens | – | `check:playbooks` |
-| one bundle | 150 KB | – | `build` |
+| one bundle | 150 KB; the CLI 180 KB | CLI: 163 KB | `build` |
 | one hook | 150 ms at the 95th percentile on Windows | 44 to 104 ms | measured for each release |
 
 The first three are nearly used up: a new skill or digest line needs something else to go.
@@ -327,6 +339,17 @@ Decided in Stage 4 (2026-12-22):
 | S4-4 | standard-track work is reviewed before the final reply; sensitive changes start at the standard track | held-out runs skipped both |
 | S4-5 | tests of the eval tooling run on Node 24 only | test output and SQLite differ between Node versions; the tooling isn't shipped |
 | S4-6 | releases are archives made from a commit with `git archive` | reproducible without a build tool |
+
+Decided after Stage 4 (2026-12-23; [design](specs/2026-12-23-orchestration-enforcement.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| OE-1 | the CLI compares files itself instead of trusting a worker's report | unreported edits, and results of earlier attempts, passed as finished work |
+| OE-2 | from level 3 only a review counts, by someone who isn't the author under any name | other spellings, other kinds of verdict and a lower level went around it |
+| OE-3 | `verdict check` needs a review of the whole change | one task's approval let the rest through |
+| OE-4 | contracts with gaps, and plans that can't be read, are refused | dependencies were lost silently, and workers had to guess |
+| OE-5 | `task integrate` copies files; no merge, no patches | workers may not commit, so merging their branches brought nothing; patches as text can damage files |
+| OE-6 | the CLI bundle may be 180 KB, hooks stay at 150 KB | the CLI is started by skills, not at every tool call |
 
 ## History
 

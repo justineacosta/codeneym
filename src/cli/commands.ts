@@ -28,10 +28,12 @@ import {
 import { CnError } from "../lib/errors.ts";
 import { readJson, writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef, untrackedFiles } from "../lib/git.ts";
+import { appendJournal } from "../lib/journal.ts";
 import { currentLedger, evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
 import { ledgerPath, relativeInside, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
 import { buildBrief, parseTasks } from "../lib/plan.ts";
 import { redact } from "../lib/redact.ts";
+import { readRun, unfinished } from "../lib/run.ts";
 import {
   ensureCodeneymDir,
   listWork,
@@ -97,6 +99,7 @@ export function workspace(p: Parsed): Result {
   if (sub === "update") {
     const id = workId(p);
     const w = requireWork(root, id);
+    const wasDone = w.status === "done";
     const phase = str(p, "phase");
     if (phase !== undefined) {
       if (!PHASES.includes(phase as Phase))
@@ -134,6 +137,19 @@ export function workspace(p: Parsed): Result {
       w.tasks.done = [...w.tasks.done, done].sort((a, b) => a - b);
     const title = str(p, "title");
     if (title) w.title = title.slice(0, 120);
+    const run = readRun(root, id);
+    const open = run && w.status === "done" && !wasDone ? unfinished(run) : [];
+    if (open.length) {
+      const reason = str(p, "reason")
+        ?.replace(/[\r\n]+/g, " ")
+        .slice(0, 300);
+      if (!reason) throw new CnError("CN_RUN_UNFINISHED", open.join(", "), 8);
+      appendJournal(root, id, {
+        actor: "main",
+        event: "closed with open tasks",
+        outcome: `${open.join(", ")}: ${reason}`,
+      });
+    }
     w.updatedAt = new Date().toISOString();
     writeWork(root, w);
     return ok("workspace", `Updated ${id}: phase ${w.phase}, track ${w.track}, status ${w.status}`, {
@@ -618,7 +634,7 @@ export function helpText(): string {
 Usage: node <plugin>/dist/cli.mjs <command> [options] [--json]
 
   workspace init --title <text> [--work <id>] [--track quick|standard|full]
-  workspace update --work <id> [--phase <p>] [--track <t>] [--status <s>] [--spec <path>] [--plan <path>] [--tasks <n>] [--task-done <n>]
+  workspace update --work <id> [--phase <p>] [--track <t>] [--status <s>] [--spec <path>] [--plan <path>] [--tasks <n>] [--task-done <n>] [--reason <text>]
   workspace list
   brief --plan <path> --task <n> --work <id>
   review-package --base <ref> [--head <ref>] --work <id> [--paths a,b]
@@ -637,12 +653,14 @@ Orchestration (Stage 3.1):
   run throughput --work <id> --blocking <text> --streams <n> --shared none|resolved:<how>|<text> --worth yes|no
   run handoff --work <id> --playbook <name> [--reason <text>]
   run decline --work <id> --action <text>
-  run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done
+  run autonomy validate|set --file <json> [--work <id>] · arm|disarm|show --work <id> · tick --work <id> --outcome pass|fail|done [--data-dir <dir>] [--session <id>]
   task new --work <id> --id T<n> --title <text> [--owner <agent>] [--depends T1,T2] [--files a,b] [--isolation none|worktree] [--arena <name>] [--skills a,b] [--objective <text>] [--verify <cmd>]
   task import --work <id> --plan <path>
   task validate --work <id> [--id T<n>]
   task dispatch --work <id> --id T<n> [--data-dir <dir>] [--session <id>]
   task collect --work <id> --id T<n> [--from <worktree path>]
+  task scope --work <id> --id T<n> --decision accept|drop --reason <text>
+  task integrate --work <id> --id T<n>
   task set-status --work <id> --id T<n> --status <S> [--reason <text>] [--data-dir <dir>] [--session <id>]
   task graph|conflicts --work <id>
   journal add --work <id> --event <text> [--actor <who>] [--task T<n>] [--outcome <text>]

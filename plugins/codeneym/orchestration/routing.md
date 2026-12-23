@@ -58,7 +58,7 @@ The chosen playbook (or skill/agent), its steps as todos, and for L3+ the playbo
 
 - **Hand-offs:** a playbook may hand off to one next playbook at its end (its `next` list). Record
   it: `cli run handoff --work <id> --playbook <name>`. The CLI refuses a playbook that already ran
-  in this run unless you give `--reason`; never loop back without one.
+  in this run, or isn't in that list, unless you give `--reason`; never loop back without one.
 - Modules never route; they are procedures.
 - A skill or agent the index doesn't list doesn't exist for this run.
 

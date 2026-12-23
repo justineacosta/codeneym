@@ -240,12 +240,15 @@ At level 3 and up:
 ### What stays under your control
 
 - **Evidence decides "verified".** The CLI sets VERIFIED only when the session's record shows a passing check for the
-  current code, or a waiver that you get to see. From level 3 it also needs an approval by someone other than the
-  author, of the task's files as they are now. If Claude changed a worker's files afterwards, Claude counts as an author.
+  current code, including the checks the task's contract names, or a waiver that you get to see. From level 3 it also
+  needs a review by someone other than the author, of the task's files as they are now. If Claude changed a worker's
+  files afterwards, Claude counts as an author. Lowering the level later doesn't take the review away.
 - **One writer at a time, unless it's proven safe.** Tasks run side by side only if they are independent, their file
   lists don't overlap, each has its own git worktree, and no more than four are running. Claude Code creates worktrees
   from your default branch. Set `worktree.baseRef` to `"head"` in your Claude Code settings if tasks should see your
-  latest commits; otherwise such work stays serial.
+  latest commits; otherwise such work stays serial. Finished files are copied into your working tree without a
+  commit; if you changed one of them meanwhile, nothing is copied and Claude has to resolve it. Agents that can't edit
+  may run beside any task.
 - **You are asked** before pushing, forcing, publishing, deploying, deleting outside the task or what git has no copy
   of, changing shared databases, settings or credentials, and spending money. Workers can't ask you; they stop and
   report.
@@ -391,13 +394,14 @@ between the two:
 | Unchecked code is noticed when Claude stops | hook |
 | Risky shell commands and file writes | hook of the guard, if installed |
 | Read-only agents can't edit or run commands | Claude Code, through each agent's tool list |
-| VERIFIED needs evidence, and from level 3 an independent approval | CLI |
-| No overlapping files, unmet dependencies, fourth attempts or unproven parallel work | CLI, for tasks handed out with `task dispatch` |
-| Autopilot stops after its rounds or failures | CLI, which counts each round Claude reports |
+| VERIFIED needs evidence, the checks named in the task's contract, and from level 3 an independent review | CLI |
+| No overlapping files, unmet dependencies, fourth attempts, unproven parallel work or contracts with gaps | CLI, for tasks handed out with `task dispatch` |
+| Files a worker changed outside its task are noticed and need a decision | CLI, which compares the files before and after. Files that git ignores aren't seen |
+| Autopilot stops after its rounds or failures, and isn't "done" while tasks are open or its check hasn't passed | CLI, which counts each round Claude reports. A command that isn't a known check is self-reported |
 | Tracks and minimum tracks, test first, review before the reply | Claude |
 | Asking before pushing, publishing, or deleting what git has no copy of | Claude; also Claude Code's permission prompts, and for some commands the guard. An ordinary `git push` isn't a guard rule |
 | A task's permissions, and an autopilot's paths and permissions | Claude |
-| Which files a worker changed, and who gave a verdict | taken from what the worker and Claude report |
+| Who gave a verdict | taken from what Claude reports |
 
 For a hard limit use Claude Code's permission rules and sandbox.
 
@@ -549,7 +553,7 @@ session hook saved in `.codeneym/run/.session`.
 | Command | Purpose |
 |---|---|
 | `workspace init --title <text> [--work <id>] [--track quick\|standard\|full]` | create a work item; the track is `standard` if you name none |
-| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>]` | change it |
+| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>] [--reason <text>]` | change it. Marking it done while its run has open tasks needs a reason |
 | `workspace list` | list work items |
 | `brief --plan <path> --task <n> --work <id>` | write one task of a plan, with the plan's general sections, to `task-<n>-brief.md`. Warns if the plan changed since it was approved |
 | `review-package --base <ref> [--head <ref>] --work <id> [--paths a,b]` | write commits and diff to `review-<n>.md`, with secrets removed. Without `--head` it covers uncommitted and new files. Diffs over 400,000 characters are cut |
@@ -572,21 +576,23 @@ record it says that your own option isn't known.
 | `run show [--work <id>]` | level, tasks, what's ready, last checkpoint |
 | `run checkpoint --work <id> --note <text> [--next <text>]` | save where things stand |
 | `run throughput --work <id> --blocking <text> --streams <n> --shared <none\|resolved: …> --worth yes\|no` | record whether parallel work is worth it. It's allowed with 2 or more streams, nothing shared, and `yes` |
-| `run handoff --work <id> --playbook <name> [--reason <text>]` | go on to the next playbook; repeating one needs a reason |
+| `run handoff --work <id> --playbook <name> [--reason <text>]` | go on to the next playbook; repeating one, or one the current playbook doesn't lead to, needs a reason |
 | `run decline --work <id> --action <text>` | record what you said no to |
 | `run autonomy validate\|set --file <json> [--work <id>]` | check or store an autopilot contract |
 | `run autonomy arm\|disarm\|show --work <id>` | start, stop or show it |
-| `run autonomy tick --work <id> --outcome pass\|fail\|done` | count a round; prints STOP at a limit |
+| `run autonomy tick --work <id> --outcome pass\|fail\|done [--data-dir] [--session]` | count a round; prints STOP at a limit. Refuses `done` while a task is open or the goal's check hasn't passed |
 | `task new --work <id> --id T<n> --title <text> [--owner] [--depends] [--files] [--isolation none\|worktree] [--arena] [--skills] [--objective] [--verify]` | write a task contract |
-| `task import --work <id> --plan <path>` | write contracts from a plan's `### Task <n>` sections |
+| `task import --work <id> --plan <path>` | write contracts from a plan's `### Task <n>` sections. Refuses `Files:` or `Depends on:` it can't read |
 | `task validate --work <id> [--id T<n>]` | check contracts |
-| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | hand out a task. Refuses a task that is already running, unmet dependencies, overlapping files, unproven parallel work, more than `maxParallel` tasks and a fourth attempt |
-| `task collect --work <id> --id T<n> [--from <worktree>]` | take back a result; `--from` fetches it from a worker's worktree |
+| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | hand out a task. Refuses a contract with gaps, a task that is already running, unmet dependencies, overlapping files, unproven parallel work, more than `maxParallel` tasks and a fourth attempt |
+| `task collect --work <id> --id T<n> [--from <worktree>]` | take back a result; `--from` fetches it from a worker's worktree. Names files that changed outside the task |
+| `task scope --work <id> --id T<n> --decision accept\|drop --reason <text>` | decide about those files: they become the task's, or they must be undone |
+| `task integrate --work <id> --id T<n>` | copy a worktree task's files into your working tree. Never commits; on a conflict it writes nothing |
 | `task set-status --work <id> --id T<n> --status <status> [--reason] [--data-dir] [--session]` | change a status. FAILED, BLOCKED and DEFERRED need a reason, VERIFIED needs [evidence](#what-stays-under-your-control) |
 | `task graph\|conflicts --work <id>` | the order of tasks; overlapping files |
 | `journal add\|show --work <id> …` | write to or read the journal |
 | `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | record a verdict for exactly this diff |
-| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there an approval for exactly this diff? |
+| `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there a review of exactly this diff, by someone who didn't write it? A review of one task doesn't count for the whole |
 | `check-bar --base <ref> [--head <ref>]` | find newly skipped tests, silenced warnings, deleted tests and fewer assertions |
 | `capabilities --level 0-4 --playbook <name> --reason <text> [--track]` | print the route and the list of playbooks, skills and agents |
 

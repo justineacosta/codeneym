@@ -121,7 +121,8 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 - The guard reads command text. Scripts, variables, encoded commands and kinds of commands it has no rule for get past
   it. If Node can't start, or by default if the guard itself fails, the command goes on to Claude Code's own checks.
 - Resistance to planted instructions depends on the model. It was tested with a small set of attacks, not proven.
-- Who approved a task (`--by`) and which files a worker changed is what Claude and the worker report.
+- Who approved a task (`--by`) is what Claude reports. Files a worker changed are compared, but files that git ignores
+  aren't seen.
 - A symlink inside the project that points outside counts as inside.
 - Hooks don't run in every environment; see [When hooks don't run](USER_GUIDE.md#when-hooks-dont-run).
 - Releases aren't signed.

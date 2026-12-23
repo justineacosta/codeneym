@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { recordEdit, recordVerify, updateLedger } from "../../src/lib/ledger.ts";
+import { filled } from "./filled.ts";
 
 const CLI = resolve("plugins/codeneym/dist/cli.mjs");
 const SID = "sess-guards";
@@ -27,6 +28,10 @@ function setup() {
   };
   const cli = (...args: string[]) => {
     const r = spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: "utf8" });
+    if (args[0] === "task" && args[1] === "new" && r.status === 0) {
+      const contract = join(dir, `.codeneym/run/w/task-${args[args.indexOf("--id") + 1]}.md`);
+      writeFileSync(contract, filled(readFileSync(contract, "utf8")));
+    }
     return { code: r.status, out: r.stdout, err: r.stderr };
   };
   git("init", "-q", "-b", "main");
@@ -143,12 +148,21 @@ describe("an approval covers the task's files as they were reviewed", () => {
   function reviewed(files = "src/a.ts") {
     const s = setup();
     assert.equal(
-      s.cli("task", "new", ...W, "--id", "T1", "--title", "t", ...(files ? ["--files", files] : [])).code,
+      s.cli(
+        "task",
+        "new",
+        ...W,
+        "--id",
+        "T1",
+        "--title",
+        "t",
+        ...(files ? ["--files", files] : ["--owner", "main"]),
+      ).code,
       0,
     );
+    s.put("src/fresh.ts", "export const f = 1;\n");
     assert.equal(s.cli("task", "dispatch", ...W, "--id", "T1").code, 0);
     s.put("src/a.ts", "export const a = 2;\n");
-    s.put("src/fresh.ts", "export const f = 1;\n");
     s.put(
       ".codeneym/run/w/task-T1-result.md",
       "---\nschema: codeneym.result/1\ntask: T1\nstatus: IMPLEMENTED_NOT_VERIFIED\nagent: codeneym:implementer\nfiles_changed: [src/a.ts]\n---\n\n## Summary\nx\n\n## Evidence\n- green\n",
@@ -244,21 +258,20 @@ describe("parallel dispatch", () => {
       assert.deepEqual(codes.sort(), [0, 8]);
     }
   });
-  it("an implementer without files runs alone only", () => {
-    const { add, start } = parallel();
-    add("T1");
+  it("an implementer without files isn't started, and one from an older run blocks others", () => {
+    const { put, dir, add, start } = parallel();
+    add("T1", "--files", "src/a.ts");
     add("T2", "--files", "src/b.ts");
     add("T3");
-    add("T4", "--files", "src/d.ts");
-    assert.equal(start("T1").code, 0, "alone is fine");
-    const beside = start("T2");
-    assert.equal(beside.code, 8);
-    assert.match(beside.err, /^CN_TASK_OVERLAP.*T1.*no files_owned/);
-    const s2 = parallel();
-    s2.add("T1", "--files", "src/a.ts");
-    s2.add("T2");
-    assert.equal(s2.start("T1").code, 0);
-    assert.match(s2.start("T2").err, /^CN_TASK_OVERLAP.*T2.*no files_owned/);
+    const r = start("T3");
+    assert.equal(r.code, 9);
+    assert.match(r.err, /^CN_TASK_INVALID.*files_owned is empty/);
+    assert.equal(start("T1").code, 0);
+    const file = ".codeneym/run/w/run.json";
+    const run = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    run.tasks.T1.files_owned = [];
+    put(file, JSON.stringify(run));
+    assert.match(start("T2").err, /^CN_TASK_OVERLAP.*T1.*no files_owned/);
   });
   it("arena candidates may share files with each other, not with other tasks", () => {
     const { dir, add, start } = parallel();
@@ -463,6 +476,8 @@ describe("the lead can't approve a task it edited", () => {
     s.put("src/a.ts", "export const a = 3;\n");
     s.cli("task", "set-status", ...W, "--id", "T1", "--status", "FAILED", "--reason", "retry");
     assert.equal(s.cli("task", "dispatch", ...W, "--id", "T1").code, 0);
+    s.put("src/a.ts", "export const a = 4;\n");
+    s.put(".codeneym/run/w/task-T1-result.md", RESULT());
     s.collect();
     s.verdict("approve", "main", "--task", "T1");
     assert.equal(s.verified().code, 0);

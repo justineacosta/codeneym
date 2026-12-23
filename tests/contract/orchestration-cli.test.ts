@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { before, describe, it } from "node:test";
 import { recordEdit, recordVerify, updateLedger } from "../../src/lib/ledger.ts";
+import { filled } from "./filled.ts";
 
 const CLI = resolve("plugins/codeneym/dist/cli.mjs");
 let repo: string;
@@ -26,10 +27,9 @@ const LEDGER = ["--data-dir", "", "--session", SID];
 
 function fill(id: string, files: string[] = []) {
   const p = join(repo, ".codeneym", "run", "feat", `task-${id}.md`);
-  const md = readFileSync(p, "utf8")
-    .replace("<one or two sentences>", "Do the thing.")
-    .replace("Given <context>, when <action>, then <result>", "Given x, when y, then z")
-    .replace("`<command>` → expected: <result>", "`pnpm test` → expected: pass");
+  const md = filled(
+    readFileSync(p, "utf8").replace("`<command>` → expected: <result>", "`pnpm test` → expected: pass"),
+  );
   writeFileSync(p, files.length ? md.replace("files_owned: []", `files_owned: [${files.join(", ")}]`) : md);
 }
 
@@ -164,6 +164,8 @@ describe("task lifecycle", () => {
       "copied into the main run folder",
     );
     gitc("worktree", "remove", "--force", wt);
+    const drop = ["--decision", "drop", "--reason", "not part of the task"];
+    assert.equal(cli(["task", "scope", ...W, "--id", "T1", ...drop]).code, 0);
   });
   it("refuses VERIFIED without ledger evidence, accepts it with a pass", () => {
     const noDir = cli(["task", "set-status", ...W, "--id", "T1", "--status", "VERIFIED"]);
@@ -369,9 +371,10 @@ describe("import from plan", () => {
 
 describe("verdicts and the bar", () => {
   it("verdict check is current until the code changes", () => {
-    assert.equal(cli(["verdict", "check", "--work", "imp", "--base", "HEAD", "--kind", "review"]).code, 0);
+    const check = ["verdict", "check", "--work", "imp", "--task", "T1", "--base", "HEAD", "--kind", "review"];
+    assert.equal(cli(check).code, 0);
     writeFileSync(join(repo, "src", "types.ts"), "export type T = 2;\n");
-    const stale = cli(["verdict", "check", "--work", "imp", "--base", "HEAD", "--kind", "review"]);
+    const stale = cli(check);
     assert.equal(stale.code, 7);
     assert.match(stale.out, /CN_VERDICT_STALE/);
   });

@@ -2,6 +2,8 @@
 export interface Bundle {
   entry: string;
   out: string;
+  /** Own size budget; MAX_BUNDLE_BYTES otherwise. */
+  maxBytes?: number;
 }
 
 export const BUNDLES: Bundle[] = [
@@ -9,7 +11,8 @@ export const BUNDLES: Bundle[] = [
   { entry: "src/hooks/entry/change-tracker.ts", out: "plugins/codeneym/dist/hooks/change-tracker.mjs" },
   { entry: "src/hooks/entry/evidence-recorder.ts", out: "plugins/codeneym/dist/hooks/evidence-recorder.mjs" },
   { entry: "src/hooks/entry/stop-gate.ts", out: "plugins/codeneym/dist/hooks/stop-gate.mjs" },
-  { entry: "src/cli/main.ts", out: "plugins/codeneym/dist/cli.mjs" },
+  // Started only when a skill calls it, not for every tool call as the hooks are.
+  { entry: "src/cli/main.ts", out: "plugins/codeneym/dist/cli.mjs", maxBytes: 180 * 1024 },
   { entry: "src/guard/entry/bash-guard.ts", out: "plugins/codeneym-guard/dist/hooks/bash-guard.mjs" },
   { entry: "src/guard/entry/write-guard.ts", out: "plugins/codeneym-guard/dist/hooks/write-guard.mjs" },
 ];
