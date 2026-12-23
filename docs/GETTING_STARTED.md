@@ -11,7 +11,7 @@
 
 | | Needed for |
 |---|---|
-| **Claude Code 2.1.346 or newer** | everything. Only 2.1.346 itself has been tested |
+| **Claude Code 2.1.346 or newer** | everything. [What was tested with which version](TROUBLESHOOTING_AND_RELEASE.md#compatibility) |
 | **Node.js 22 or newer** on your PATH | hooks and the helper CLI. Without it the skills and agents still work, but nothing records whether checks really ran |
 | **git** | reviews, work items, and noticing files that shell commands changed |
 | GitHub CLI (`gh`), optional | pull requests |
@@ -22,7 +22,7 @@ in Claude Desktop's WSL sessions.
 
 ## Install
 
-**From GitHub**, inside Claude Code. While the repository is private, your git login must have access to it.
+**From GitHub**, inside Claude Code:
 
 ```text
 /plugin marketplace add justineacosta/codeneym
@@ -115,6 +115,6 @@ library documentation and **Playwright** for trying out pages. How to get them, 
 |---|---|
 | no `codeneym:` entries after typing `/` | check with `claude plugin list` that it's installed and enabled, then start a new session |
 | `doctor`: "no ledger for this session" | start a new session and send one message first; check `node --version` |
-| "could not clone" or "authentication failed" while adding the marketplace | sign in to GitHub with an account that can read the repository, or install from a folder |
+| "could not clone" or "authentication failed" while adding the marketplace | check your connection and your git login, or install from a folder |
 
 Everything else: [Troubleshooting](TROUBLESHOOTING_AND_RELEASE.md#troubleshooting).

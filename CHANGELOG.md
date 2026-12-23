@@ -3,7 +3,9 @@
 Each plugin has its own version. The details are in the changelogs of
 [codeneym](plugins/codeneym/CHANGELOG.md) and [codeneym-guard](plugins/codeneym-guard/CHANGELOG.md).
 
-## Unreleased
+## codeneym 0.4.0-rc.3 and codeneym-guard 0.2.0-rc.2
+
+Pre-release of 2026-12-23, the first version published on GitHub.
 
 - **Skills:** only `debug` and `audit` start by themselves; the others wait for their command.
 - **Orchestration:** the CLI checks what workers really changed, and copies their files into your working tree.

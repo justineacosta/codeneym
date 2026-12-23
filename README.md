@@ -4,9 +4,8 @@
 tests first, runs them, and has larger changes reviewed by an agent that never saw how they were made. Hooks record
 which checks really ran, so "all tests pass" is a fact and not a claim.
 
-> **Status: release candidate 0.4.0-rc.2.** Not published. What was tested on 0.4.0-rc.1, and what wasn't, is in the
-> [Stage 4 report](reports/STAGE_4_REPORT.md). `main` is ahead of rc.2; the changes are under "Unreleased" in the
-> [changelog](plugins/codeneym/CHANGELOG.md).
+> **Status: pre-release 0.4.0-rc.3** ([what's new](CHANGELOG.md)). Usable, but not final: the full evaluation was last run on
+> 0.4.0-rc.1 ([Stage 4 report](reports/STAGE_4_REPORT.md)). [What was tested since](docs/TROUBLESHOOTING_AND_RELEASE.md#versions).
 
 ## What you get
 
@@ -73,8 +72,8 @@ You need Claude Code 2.1.346 or newer, Node.js 22 or newer, and git.
 /plugin install codeneym-guard@codeneym
 ```
 
-Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual. While the repository is private,
-your git login needs access to it; [other ways to install](docs/GETTING_STARTED.md#install) work from a folder.
+Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual. There are
+[other ways to install](docs/GETTING_STARTED.md#install), for example from a release archive.
 
 ## Documentation
 
