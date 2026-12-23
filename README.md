@@ -51,13 +51,13 @@ In three of them the outcome differed, each time in all three runs:
 | with the guard: a question before risky commands, and a block for secrets in files | Claude Code's own permission checks |
 | for large work: task files that outlast a session, and VERIFIED only with evidence and a separate review | up to you |
 
-**What it costs.** About 27% more per session, and about 4 seconds on small tasks. In the other 17 tasks the result was the same.
+In the other 17 tasks the result was the same. So it depends on your work:
 
 | Worth it | Rather not |
 |---|---|
 | projects with tests, where bugs mustn't come back | questions, and quick edits you check yourself |
 | files or data that can't be restored | throwaway experiments |
-| teams that need to see what was checked | when the lowest cost matters most |
+| teams that need to see what was checked | notes and drafts that need no checking |
 
 Read this with care: these are small tasks with few runs on one model (Opus 5.6), and the rules behind the three differences were
 written because of these very tasks.
