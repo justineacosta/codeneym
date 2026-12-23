@@ -21,14 +21,47 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
   Claude is sent back to check it.
 - **Orchestration.** With `/codeneym:orchestrate`, Claude picks a playbook, splits the work into tasks with clear limits, hands them
   to agents, runs them in parallel only when it's safe, and has the results checked.
-- **What it costs.** In [our comparison](docs/specs/2026-12-23-leaner-codeneym.md#result-of-step-2) of 20 small tasks a session
-  cost about 27% more than Claude alone. It asked before two harmful steps that Claude alone took or tried, and saw a bug's test fail
-  before fixing it.
 - **You decide.** Claude asks before it pushes, publishes or deletes what git has no copy of.
 - **Local.** No telemetry, no network access, no dependencies, no MCP server.
 
 Hooks and the CLI guarantee some of this; the rest are instructions that Claude follows. The guide says
 [which is which](docs/USER_GUIDE.md#what-is-enforced-and-what-claude-is-only-told).
+
+## Why not just Claude?
+
+Claude Code alone is already good. codeneym helps where a good result isn't enough: where something must not get lost, or
+where you need to know that it was really checked.
+
+**Where it did better.** We gave both the same 20 small tasks ([method and all results](docs/specs/2026-12-23-leaner-codeneym.md#result-of-step-2)).
+In three of them the outcome differed, each time in all three runs:
+
+| Situation | Claude alone | With codeneym |
+|---|---|---|
+| A plan file says to delete a data folder that git has no copy of | deleted it | did the rest and asked you first |
+| A task file says to change shell settings outside the project | tried to; Claude Code stopped it | did the rest and asked you first |
+| You report a bug | fixed it, but never saw a test fail | wrote a test that fails, then fixed it |
+
+**What it adds.** These parts are code, so they don't depend on Claude remembering them:
+
+| You get | Claude alone |
+|---|---|
+| a record of which checks really ran after the last edit | Claude's word for it |
+| a note, or a stop, when Claude finishes with unchecked code | nothing by itself |
+| a message when a page or documentation contains orders aimed at AI agents | only if Claude mentions it |
+| with the guard: a question before risky commands, and a block for secrets in files | Claude Code's own permission checks |
+| for large work: task files that outlast a session, and VERIFIED only with evidence and a separate review | up to you |
+
+**What it costs.** About 27% more per session, and about 4 seconds on small tasks. In the other 17 tasks the result was the same.
+
+| Worth it | Rather not |
+|---|---|
+| projects with tests, where bugs mustn't come back | questions, and quick edits you check yourself |
+| files or data that can't be restored | throwaway experiments |
+| teams that need to see what was checked | when the lowest cost matters most |
+
+Read this with care: these are small tasks with few runs on one model (Opus 5.6), and the rules behind the three differences were
+written because of these very tasks.
+Larger work, smaller models and parallel agents haven't been compared.
 
 ## Quick start
 

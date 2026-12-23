@@ -62,7 +62,8 @@ problems it ends with `No problems found.`
 
 ## First use
 
-Work as usual. There is nothing to learn first:
+Work as usual. There is nothing to learn first. What you gain over Claude alone, and what it costs, is in the
+[README](../README.md#why-not-just-claude).
 
 - **A request** is simply done, and the tests are run.
 - **A bug** is reproduced with a failing test before it's fixed.
