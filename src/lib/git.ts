@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdtempSync, rmSync, statSync, utimesSync } f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { CnError } from "./errors.ts";
+import { isBrowserOutput } from "./paths.ts";
 
 export function git(
   cwd: string,
@@ -58,7 +59,8 @@ export function untrackedFiles(cwd: string, pathArgs: string[] = []): string[] {
   return git(cwd, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs])
     .split("\0")
     .filter(Boolean)
-    .filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"));
+    .filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"))
+    .filter((f) => !isBrowserOutput(f));
 }
 
 /**

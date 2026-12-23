@@ -1,5 +1,5 @@
 {
-  "description": "codeneym-guard: PreToolUse checks that return ask or deny (never allow) for risky shell commands and file writes. Bundled Node scripts in exec form, no network.",
+  "description": "codeneym-guard: PreToolUse checks that return ask or deny (never allow) for risky shell commands, file writes and pages opened in a browser. Bundled Node scripts in exec form, no network.",
   "hooks": {
     "PreToolUse": [
       {
@@ -20,6 +20,17 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/write-guard.mjs"],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*playwright.*__browser_(navigate|tabs)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/browser-guard.mjs"],
             "timeout": 10
           }
         ]

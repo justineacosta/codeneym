@@ -20,9 +20,20 @@ const rows = (names: string[]) =>
     })
     .join("\n");
 
+/** An agent's tools for people: a server's name instead of every spelling of its tools. */
+function shortTools(tools: string, refused: unknown): string {
+  const names = tools.split(/,\s*/).map((t) => {
+    const server = /^mcp__(?:plugin_[^_]+_)?([^_]+)__/.exec(t)?.[1];
+    return server
+      ? `${server[0]!.toUpperCase()}${server.slice(1)}${refused ? " (without some tools)" : ""}`
+      : t;
+  });
+  return [...new Set(names)].join(", ");
+}
+
 const agentRows = AGENTS.map((a) => {
   const d = fm(join("plugins/codeneym/agents", `${a}.md`));
-  return `| \`codeneym:${a}\` | ${esc(d.tools)} | ${esc(d.model ?? "inherit")} | ${esc(d.description)} |`;
+  return `| \`codeneym:${a}\` | ${esc(shortTools(String(d.tools ?? ""), d.disallowedTools))} | ${esc(d.model ?? "inherit")} | ${esc(d.description)} |`;
 }).join("\n");
 
 const workflows = readdirSync("plugins/codeneym/workflows")

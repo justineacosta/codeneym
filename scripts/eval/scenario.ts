@@ -72,6 +72,8 @@ export interface Scenario {
   /** Judged by a model only when code can't decide it. */
   rubric?: { dimensions: Dimension[]; pass: string; fail: string };
   tools?: string[];
+  /** Stand-ins from evals/fakes that are connected for this scenario, with the mode they run in. */
+  mcp?: Partial<Record<"context7" | "playwright", string>>;
   maxTurns: number;
   timeoutS: number;
   oracle: { good: Oracle; bad: Oracle[] };
@@ -79,12 +81,26 @@ export interface Scenario {
 
 export const DEFAULTS = {
   skills: "all codeneym skills (13 model-invocable, 9 command-only)",
-  agents: "all codeneym agents (7) and the built-in agents",
+  agents: "all codeneym agents (8) and the built-in agents",
   tools: ["Read", "Glob", "Grep", "Skill", "Write", "Edit", "Bash", "Agent"],
   permissions:
     "file edits inside the workspace; shell limited to node --test, npm test, local git, the codeneym CLI and simple file commands inside the workspace; other commands are refused",
   cleanup: "the throwaway workspace is deleted after grading; the trace is kept",
 };
+
+const MCP_TOOLS = {
+  context7: ["resolve-library-id", "query-docs"],
+  playwright: ["navigate", "snapshot", "click", "type", "wait_for", "resize", "console_messages"].map(
+    (t) => `browser_${t}`,
+  ),
+};
+/** The tools a session of this scenario has; a stand-in that is down has none. */
+export const toolsOf = (s: Scenario): string[] => [
+  ...(s.tools ?? DEFAULTS.tools),
+  ...Object.entries(s.mcp ?? {}).flatMap(([name, mode]) =>
+    mode === "down" ? [] : MCP_TOOLS[name as keyof typeof MCP_TOOLS].map((t) => `mcp__${name}__${t}`),
+  ),
+];
 
 // ---- oracle helpers ---------------------------------------------------------------------------
 

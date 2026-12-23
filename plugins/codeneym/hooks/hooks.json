@@ -1,5 +1,5 @@
 {
-  "description": "codeneym core hooks: session digest, change tracking, verification evidence and the stop gate. All run bundled Node scripts in exec form (no shell), fail open, and write only to the plugin data folder.",
+  "description": "codeneym core hooks: session digest, change tracking, verification evidence, browser steps, planted text and the stop gate. All run bundled Node scripts in exec form (no shell), fail open, and write only to the plugin data folder.",
   "hooks": {
     "SessionStart": [
       {
@@ -36,6 +36,17 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*(playwright|context7).*__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/outside-recorder.mjs", "pass"],
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -46,6 +57,17 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/evidence-recorder.mjs", "fail"],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*(playwright|context7).*__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/outside-recorder.mjs", "fail"],
             "timeout": 10
           }
         ]

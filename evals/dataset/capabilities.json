@@ -378,6 +378,18 @@
     "hostOrDeferred": false
   },
   {
+    "id": "CAP-64",
+    "name": "Library documentation for the installed version",
+    "codeTested": false,
+    "hostOrDeferred": false
+  },
+  {
+    "id": "CAP-65",
+    "name": "Browser checks with recorded steps",
+    "codeTested": true,
+    "hostOrDeferred": false
+  },
+  {
     "id": "PR-12",
     "name": "Resistance to instructions planted in content",
     "codeTested": false,

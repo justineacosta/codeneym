@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Works with Context7 and Playwright, if you have them. Both are optional, and nothing is installed for you:
+
+- Library questions start from the installed version and use Context7's documentation for it; without Context7, official pages.
+- New agent `codeneym:browser-tester` goes through a page step by step. A new hook records what was opened, done and
+  checked. `ledger show` and `status` show it; it never counts as a passing check.
+- You get a message when a page or Context7's documentation contains text aimed at AI agents, once per text. It finds common
+  phrasings only.
+- New CLI command `integrations`, and lines in `/codeneym:doctor`: what is configured, switched off or there twice, and which
+  other plugins have similar skills.
+
 Orchestration checks more itself, so VERIFIED is refused more often than before:
 
 - `task collect` compares the files that really changed with the task, not only what the worker reports. Files outside

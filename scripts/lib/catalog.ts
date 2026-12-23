@@ -49,6 +49,7 @@ export const AGENTS = [
   "verifier",
   "researcher",
   "interrogator",
+  "browser-tester",
 ];
 
 // ---- Stage 3.1 orchestration (docs/archive/orchestration/ORCHESTRATION_PROJECT_STRUCTURE.md) ----------
@@ -79,5 +80,7 @@ export const MODULES = [
   "recover",
   "approvals",
   "report",
+  "integrations",
 ];
+export const INTEGRATIONS = ["context7", "playwright", "github"];
 export const PRINCIPLES = ["change", "design", "verification", "delegation", "meta"];

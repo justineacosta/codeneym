@@ -165,7 +165,9 @@ flowchart LR
   G --> R[One status per run] --> V[Results page and gates]
 ```
 
-In our own runner Claude starts without your settings, CLAUDE.md, memory, MCP servers and web tools. Only the plugin under
+In our own runner Claude starts without your settings, CLAUDE.md, memory, MCP servers and web tools. A scenario can ask for
+stand-ins of Context7 and Playwright (`mcp: { playwright: "broken" }`): small servers in `evals/fakes/` that work without
+network or browser and can fail on purpose. Only the plugin under
 test is loaded, and pushing and publishing are refused.
 
 **Free checks**
@@ -239,6 +241,7 @@ Rubric, pass marks, coverage and every scenario: [Evaluation reference](../evals
 |---|---|
 | `dev.ts` | WS-01 to WS-15 and SEC-01 to SEC-07: everyday work, recovery, safety |
 | `agents.ts` | WS-16: three modules built by separate agents |
+| `integrations.ts` | INT-01 to INT-11: library documentation and a browser, played by `evals/fakes/` |
 | `ui.ts` | UI and VIS: pages, tested in a real browser afterwards. It also holds the held-out UI scenarios |
 | `heldout.ts`, `heldout2.ts` | HO: kept for final checks |
 

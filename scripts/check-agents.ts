@@ -9,6 +9,26 @@ const DIR = "plugins/codeneym/agents";
 const errors: string[] = [];
 const err = (m: string) => errors.push(m);
 
+/** Both names a server's tools can have: from a plugin, or added by the user. */
+const both = (server: string, tools: string[]) =>
+  [`mcp__plugin_${server}_${server}__`, `mcp__${server}__`].flatMap((p) => tools.map((t) => p + t));
+/** Browser tools that run code in the page, read local files, or show logins and request details. */
+const REFUSED: Record<string, string[]> = {
+  "browser-tester": both(
+    "playwright",
+    [
+      "evaluate",
+      "run_code",
+      "run_code_unsafe",
+      "file_upload",
+      "drop",
+      "network_request",
+      "storage_state",
+      "set_storage_state",
+    ].map((t) => `browser_${t}`),
+  ),
+};
+
 /** Approved least-privilege allowlists (§9). */
 const TOOLS: Record<string, string[]> = {
   implementer: ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash", "PowerShell"],
@@ -16,7 +36,11 @@ const TOOLS: Record<string, string[]> = {
   "security-auditor": ["Read", "Grep", "Glob"],
   "plan-critic": ["Read", "Grep", "Glob"],
   verifier: ["Bash", "PowerShell", "Read", "Grep", "Glob"],
-  researcher: ["Read", "Grep", "Glob", "WebFetch", "WebSearch"],
+  researcher: [
+    ...["Read", "Grep", "Glob", "WebFetch", "WebSearch", "ToolSearch"],
+    ...both("context7", ["resolve-library-id", "query-docs"]),
+  ],
+  "browser-tester": ["Read", "Grep", "Glob", "ToolSearch", ...both("playwright", ["*"])],
   interrogator: ["Read", "Grep", "Glob", "Bash", "PowerShell"],
 };
 const MAX_TURNS: Record<string, number> = {
@@ -27,6 +51,7 @@ const MAX_TURNS: Record<string, number> = {
   verifier: 20,
   researcher: 25,
   interrogator: 30,
+  "browser-tester": 40,
 };
 const MODEL: Record<string, string> = { verifier: "haiku" };
 const ALLOWED = new Set(["name", "description", "tools", "disallowedTools", "model", "maxTurns", "color"]);
@@ -57,6 +82,12 @@ for (const f of files) {
   const want = TOOLS[name] ?? [];
   if (tools.join(",") !== want.join(","))
     err(`${where}: tools must be exactly ${want.join(", ")} (has ${tools.join(", ")})`);
+  const refused = String(fm.data.disallowedTools ?? "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (refused.join(",") !== (REFUSED[name] ?? []).join(","))
+    err(`${where}: disallowedTools must be exactly ${(REFUSED[name] ?? []).join(", ") || "absent"}`);
   if (tools.includes("Agent") || tools.includes("Task"))
     err(`${where}: agents must not have the Agent tool (depth 1)`);
   if (fm.data.maxTurns !== MAX_TURNS[name]) err(`${where}: maxTurns must be ${MAX_TURNS[name]}`);
@@ -68,7 +99,9 @@ for (const f of files) {
     err(`${where}: must define its status token output`);
   if (!/## Output/.test(fm.body)) err(`${where}: needs an "## Output" section (fixed report contract)`);
   if (
-    ["reviewer", "security-auditor", "researcher", "plan-critic", "interrogator"].includes(name) &&
+    ["reviewer", "security-auditor", "researcher", "plan-critic", "interrogator", "browser-tester"].includes(
+      name,
+    ) &&
     !/untrusted|as data/i.test(fm.body)
   )
     err(`${where}: must treat input as untrusted data`);

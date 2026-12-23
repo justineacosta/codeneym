@@ -102,7 +102,8 @@ stricter for everyone, never looser. The most useful setting is the list of your
 Without it, any one well-known test, lint or type-check command counts as a check. All settings:
 [Configuration](USER_GUIDE.md#configuration).
 
-codeneym ships no MCP server, so there's none to configure. It can use the ones you already have:
+codeneym ships no MCP server, so there's none to configure. Two plugins make it better and are optional: **Context7** for
+library documentation and **Playwright** for trying out pages. How to get them, and what happens without them:
 [Integrations](USER_GUIDE.md#integrations-and-mcp).
 
 ## Common setup problems

@@ -1,7 +1,7 @@
 # codeneym-guard
 
-Optional safety guardrails for Claude Code. Before a risky shell command or file write, it asks
-you (or blocks), with a plain-language reason. It never auto-approves anything, so it can't widen
+Optional safety guardrails for Claude Code. Before a risky shell command, a file write or a page outside
+your computer, it asks you (or blocks), with a plain-language reason. It never auto-approves anything, so it can't widen
 what Claude Code would otherwise allow. It works with or without the core `codeneym` plugin.
 
 ## Checks
@@ -14,6 +14,7 @@ what Claude Code would otherwise allow. It works with or without the core `coden
   (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
 - **Writes:** blocks content that looks like a real secret (cloud keys, tokens, private keys),
   asking instead inside test fixtures; always asks before editing `.env`, key and certificate files.
+- **Pages:** asks before Playwright opens an address that isn't on this computer.
 
 ## Requirements and install
 
@@ -31,6 +32,7 @@ Claude Code 2.1.346 or newer and Node.js 22+ on PATH.
 | Destructive commands | `ask`, `deny` | `ask` |
 | Secrets in written files | `deny`, `ask` | `deny` |
 | Fail closed on internal errors | on/off | off |
+| Hosts the browser may open | `host`, `host:port`, `*.host` | none |
 
 A project's `.codeneym/config.json` can tighten these (`guard.destructive`, extra
 `protectedBranches` and `protectedPaths`) but never loosen them.

@@ -126,4 +126,5 @@ in a full-track run.
   `research`, `document`; commands `/codeneym:arena`, `/codeneym:interrogate`,
   `/codeneym:autopilot`, `/codeneym:pickup`, `/codeneym:release`.
 - Agents: `codeneym:implementer`, `codeneym:reviewer`, `codeneym:interrogator`,
-  `codeneym:verifier`, `codeneym:researcher`, `codeneym:plan-critic`, `codeneym:security-auditor`.
+  `codeneym:verifier`, `codeneym:researcher`, `codeneym:plan-critic`, `codeneym:security-auditor`,
+  `codeneym:browser-tester`.

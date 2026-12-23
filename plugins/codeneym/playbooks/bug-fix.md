@@ -6,8 +6,8 @@ anti_triggers: [just explain why, add a feature]
 min_level: 1
 default_track: standard
 skills: [debug, test-first, verify, review]
-agents: [reviewer]
-modules: [verify, report]
+agents: [reviewer, researcher, browser-tester]
+modules: [integrations, verify, report]
 parallel: none
 next: [ship]
 ---
@@ -27,7 +27,7 @@ The symptom and how to reproduce it (or what is known).
 1. `debug`: reproduce, form hypotheses, find the root cause (`principles/change.md`).
 2. `test-first`: a regression test that fails for the right reason.
 3. Fix the cause with the smallest change.
-4. `verify`: the regression test and the project checks pass.
+4. `verify`: the regression test and the project checks pass; a bug seen in a page is gone there too.
 5. `review` when the fix isn't trivial or touches a risky area.
 
 ## Parallelism

@@ -35,6 +35,7 @@ The restated goal, the level, the active run and, from L2, the capability index 
    the rest prefer the highest `min_level` that is at or below the chosen level. Read
    `playbooks/<name>.md` and copy its steps into the todo list. A different result than you announced:
    say so in a new `ROUTE:` line.
+   Library documentation, a browser or another plugin involved → `orchestration/integrations.md`.
 5. **Tie that matters** (the rows below): ask one short question, then route.
 6. **No fit:** write custom phases from existing skills with `orchestration/decompose.md` and say
    so: `ROUTE: L3 · custom phases (<why no playbook fits>)`.

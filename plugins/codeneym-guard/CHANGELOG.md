@@ -1,5 +1,10 @@
 # Changelog: codeneym-guard
 
+## Unreleased
+
+- New: asks before Playwright opens a page that isn't on this computer. Name hosts that shouldn't ask in the new option
+  "Hosts the browser may open"; a project can't set it.
+
 ## 0.2.0-rc.1 (release candidate, not published)
 
 - The rules also apply inside `bash -c "…"`, `cmd /c …`, `powershell -Command …` and `eval`, and follow a `cd`

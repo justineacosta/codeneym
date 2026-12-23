@@ -89,7 +89,7 @@ or an existing plan file has unchecked tasks and would be replaced.
 
 ## Failure and recovery
 
-- **Unknown facts block a decision:** run `research`, or mark the task as a spike with its own
+- **Unknown facts block a decision** (also: does the installed version of a library do this?): run `research`, or mark the task as a spike with its own
   question and time box.
 - **A task is too big to verify on its own:** split it until each part has a check.
 - **No test harness:** add a first task that sets up the minimal harness, or name the alternative

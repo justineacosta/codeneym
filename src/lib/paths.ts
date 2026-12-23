@@ -41,6 +41,14 @@ function below(absRoot: string, absTarget: string): string | null {
   return toPosix(rel);
 }
 
+/**
+ * A picture, snapshot or log that Playwright wrote. Newer versions keep git from seeing them, older ones don't.
+ * By name and type, so that code put into that folder still counts as a change.
+ */
+export function isBrowserOutput(file: string): boolean {
+  return /^\.playwright-mcp\/[\w.-]+\.(?:ya?ml|log|png|jpe?g|webp|pdf|webm)$/i.test(file);
+}
+
 /** Session ids come from Claude Code; keep only safe file-name characters. */
 export function safeSessionId(id: string): string | null {
   const clean = id.trim();

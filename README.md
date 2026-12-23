@@ -11,7 +11,7 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
 
 | Plugin | Contents |
 |---|---|
-| [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses by itself, 9 commands), 7 agents, 13 playbooks, 4 hooks, a review workflow and a helper CLI |
+| [`codeneym`](plugins/codeneym/README.md) | 22 skills (13 Claude uses by itself, 9 commands), 8 agents, 13 playbooks, 5 hooks, a review workflow and a helper CLI |
 | [`codeneym-guard`](plugins/codeneym-guard/README.md), optional | asks or blocks before destructive commands, secrets in files and changes to protected files |
 
 - **Effort that fits.** A rename is just done. A feature gets a plan, tests and a review. Risky, large work gets a spec

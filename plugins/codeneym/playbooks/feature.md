@@ -6,8 +6,8 @@ anti_triggers: [rename only, no behaviour change, just explain]
 min_level: 2
 default_track: standard
 skills: [define, plan, build, test-first, verify, review, document]
-agents: [implementer, reviewer]
-modules: [decompose, delegate, parallel, integrate, verify, approvals, report]
+agents: [implementer, reviewer, researcher, browser-tester]
+modules: [decompose, delegate, parallel, integrate, integrations, verify, approvals, report]
 parallel: optional
 next: [ship, harden]
 ---
@@ -25,7 +25,7 @@ A request or spec. Verification commands known (otherwise run `orient` first).
 ## Steps
 
 1. `define`: acceptance criteria (full track: spec and approval A1).
-2. `plan`: tasks with `Files:`; at L3 add `Depends on:` and `Owner:` and follow
+2. `research` if it rests on a library API not yet confirmed for the installed version. `plan`: tasks with `Files:`; at L3 add `Depends on:` and `Owner:` and follow
    `orchestration/decompose.md` (contracts, graph, throughput checkpoint).
 3. Approval gate (`orchestration/approvals.md`): full track plan approval (A2); L3 task plan.
 4. Build:
@@ -33,7 +33,7 @@ A request or spec. Verification commands known (otherwise run `orient` first).
    - L3: `orchestration/delegate.md`, one implementer per task; parallel only when
      `orchestration/parallel.md` allows it.
 5. L3: `orchestration/integrate.md`.
-6. `verify` (evidence table) and `orchestration/verify.md` (bar check, verdicts, VERIFIED).
+6. `verify` (evidence table; a page that changed is used in a browser if there is one) and `orchestration/verify.md` (bar check, verdicts, VERIFIED).
 7. `review`: author is never the verifier. Standard and full track: by `codeneym:reviewer`, before the
    final reply; green tests don't replace it.
 8. `document` when user-facing docs or the changelog drift.

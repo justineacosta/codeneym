@@ -82,7 +82,11 @@ folder in `.codeneym/run/`, or mark it with `workspace update --work <id> --stat
 | `review-package` ends with 3 | the reference doesn't exist | `git fetch`, or use a commit id |
 | "diff truncated" | the change is larger than 400,000 characters | review it in parts with `--paths` |
 | no pull request features | `gh` missing or not logged in | `gh auth login`, or paste the comments |
-| UI marked as not checked | no browser tool in the session | look yourself, or connect one |
+| UI marked as not checked | no browser tool in the session | look yourself, or switch on Playwright (`/plugin`) and start a new session |
+| `doctor` says "configured", but Claude has no such tool | the server doesn't answer, or needs a login | `/mcp` shows its state |
+| `integrations` says "there 2 times" | the same server comes from a plugin and from your own configuration | remove one, so that its tools aren't loaded twice |
+| "used only before the latest edit; look again" | the page was tried before the code changed | try it again |
+| the guard asks at every page of your test site | only pages on your computer are free | name the host in the guard's options |
 | an MCP server doesn't respond | codeneym ships none; it's one of yours | `/mcp` in Claude Code |
 
 ## Compatibility

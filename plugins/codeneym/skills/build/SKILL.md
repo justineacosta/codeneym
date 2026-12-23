@@ -51,7 +51,8 @@ Don't use when:
    it and ask whether to proceed.
 3. **For each slice/task:**
    1. If behaviour changes, follow the `test-first` skill (failing test, right reason, then code).
-   2. Make the smallest change that satisfies the slice.
+   2. Make the smallest change that satisfies the slice. It rests on a library call or option you haven't seen
+      documented for the installed version → `research` first; never guess one.
    3. Run the focused test, then the relevant project check, directly (no pipes or `;` after it).
    4. Unexpected failure → the `debug` skill. Obvious slip you just made → fix and re-run.
    5. Emit a status line: `TASK <i>/<n> DONE — <what> (<command>: pass, gen <g>)` or

@@ -339,6 +339,9 @@ function below(absRoot, absTarget) {
   if (rel.startsWith("..") || isAbsolute(rel)) return null;
   return toPosix(rel);
 }
+function isBrowserOutput(file) {
+  return /^\.playwright-mcp\/[\w.-]+\.(?:ya?ml|log|png|jpe?g|webp|pdf|webm)$/i.test(file);
+}
 function safeSessionId(id) {
   const clean = id.trim();
   if (!/^[A-Za-z0-9_.-]{1,128}$/.test(clean) || clean.includes("..")) return null;
@@ -666,7 +669,7 @@ function readStatus(cwd) {
 function treeState(cwd, keep) {
   try {
     const { head, files: all } = readStatus(cwd);
-    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && keep(f));
+    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && !isBrowserOutput(f) && keep(f));
     if (files.length > MAX_FILES) return null;
     const dirty = {};
     const toHash = [];

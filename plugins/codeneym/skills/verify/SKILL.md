@@ -62,8 +62,10 @@ Don't use when:
 2. **List the claims** you intend to make (each acceptance criterion, "tests pass", "types
    check", "the bug no longer reproduces").
 3. **Pick a check per claim.** Prefer the project's own commands. For a fixed bug, the
-   reproduction test or command is mandatory. UI changes: say whether you could look at the
-   result (a browser tool, screenshot) or mark it `NOT CHECKED`.
+   reproduction test or command is mandatory. UI changes: the project's browser tests, or
+   use the page as `${CLAUDE_PLUGIN_ROOT}/integrations/playwright.md` describes (more than a glance:
+   `codeneym:browser-tester`). A page that opened isn't a page that works: only an expectation that was checked counts,
+   and it doesn't replace the tests. No browser tool → `NOT CHECKED`.
 4. **Run the checks in the foreground, directly**, e.g. `pnpm test`, `cd api && go test ./...`.
    Don't pipe into `tail`/`head`/`grep`, don't append `; echo` or `|| true`. If the output is huge,
    delegate to `codeneym:verifier` with the command list instead.
@@ -132,5 +134,5 @@ Stop and ask the user when:
 
 - `test-first` (red/green evidence while building), `debug` (when a check fails), `review`
   (independent judgment after verification), `release` (requires current verification).
-- Agent: `codeneym:verifier` for long suites.
+- Agents: `codeneym:verifier` for long suites, `codeneym:browser-tester` for pages.
 - Shared: `${CLAUDE_PLUGIN_ROOT}/references/definition-of-done.md`.

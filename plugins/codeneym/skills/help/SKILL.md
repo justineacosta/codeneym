@@ -57,6 +57,8 @@ Files
   docs/specs, docs/plans, docs/adr   full-track artifacts (configurable)
   evidence ledger         in the plugin data folder, outside the repo
 
+Outside tools (optional): Context7 for library docs, Playwright for pages; /codeneym:doctor shows what is there
+
 Turn off: /plugin → disable codeneym (or set enforcement to off).
 Safety guardrails: install codeneym-guard from the same marketplace.
 ```

@@ -24,7 +24,7 @@ A validated contract, the run state, the ledger flags.
 1. **Choose the agent** from the index: implementer (code for one task), reviewer (independent
    review, never the author), interrogator (adversarial proof, no edits), security-auditor
    (security depth), plan-critic (plan or phase critique), verifier (long or noisy checks),
-   researcher (external facts). The contract's `owner` must match.
+   researcher (external facts), browser-tester (a running page; one at a time). The contract's `owner` must match.
 2. **Dispatch in the CLI first:** `cli task dispatch --work <id> --id <T> <ledger>`. It refuses
    duplicates, unmet dependencies, overlapping files and parallel work without a passing
    throughput checkpoint. Don't work around a refusal; fix the cause.

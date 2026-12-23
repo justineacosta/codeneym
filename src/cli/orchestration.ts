@@ -856,6 +856,10 @@ function taskDispatch(p: Parsed, root: string, work: string): Result {
         `project limit orchestration.maxParallel = ${maxParallel}; in progress: ${running.map(([k]) => k).join(", ")}`,
         8,
       );
+    // Playwright has one browser per server: two journeys at once would click in each other's page.
+    const browsing = running.filter(([, o]) => sameActor(o.owner, "browser-tester")).map(([k]) => k);
+    if (browsing.length && sameActor(c.task.owner, "browser-tester"))
+      throw new CnError("CN_TASK_SERIAL", `${browsing[0]} is using the browser`, 8);
     // Tasks that can't change files may run beside anything.
     const writers = readOnly(c.task) ? [] : running.filter(([, o]) => !readOnly(o));
     if (writers.length) {

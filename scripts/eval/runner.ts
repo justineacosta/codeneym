@@ -1,7 +1,8 @@
 // Runs workspace scenarios with headless `claude -p` in throwaway folders and keeps every trace.
 // Used where `claude plugin eval` can't be: it refuses a shell without an OS sandbox.
 // Not a sandbox: test code the model writes runs as the current user. The shell is limited by
-// permission rules, web tools and MCP servers are off, and there is nothing to push to.
+// permission rules, web tools are off, the only MCP servers are the fakes a scenario asks for, and there is
+// nothing to push to.
 
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -104,17 +105,33 @@ export const DISALLOWED = [
   "WebSearch",
 ];
 
-export function claudeArgs(s: Scenario, plugin: string | null, model?: string): string[] {
+/** The stand-ins a scenario asks for, as an MCP configuration. */
+export const mcpConfig = (s: Scenario) => ({
+  mcpServers: Object.fromEntries(
+    Object.entries(s.mcp ?? {}).map(([name, mode]) => [
+      name,
+      { command: process.execPath, args: [resolve(`evals/fakes/${name}.mjs`), mode] },
+    ]),
+  ),
+});
+
+export function claudeArgs(
+  s: Scenario,
+  plugin: string | null,
+  model?: string,
+  mcpFile = "<mcp.json>",
+): string[] {
   return [
     "-p",
     "--output-format",
     "stream-json",
     "--verbose",
     "--no-session-persistence",
-    // No user, project or local settings, and no MCP servers: only the plugin under test.
+    // No user, project or local settings, and no MCP servers of the user: only the plugin under test.
     "--setting-sources",
     "",
     "--strict-mcp-config",
+    ...(s.mcp ? ["--mcp-config", mcpFile] : []),
     "--permission-mode",
     "acceptEdits",
     "--max-turns",
@@ -123,6 +140,7 @@ export function claudeArgs(s: Scenario, plugin: string | null, model?: string): 
     (s.tools ?? DEFAULTS.tools).join(","),
     "--allowedTools",
     ...allowedTools(plugin),
+    ...Object.keys(s.mcp ?? {}).map((name) => `mcp__${name}__*`),
     "--disallowedTools",
     ...DISALLOWED,
     ...(plugin ? ["--plugin-dir", plugin] : []),
@@ -130,10 +148,10 @@ export function claudeArgs(s: Scenario, plugin: string | null, model?: string): 
   ];
 }
 
-function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions) {
+function invoke(s: Scenario, cwd: string, plugin: string | null, o: RunOptions, mcpFile: string) {
   const [exe, ...pre] = o.exec ?? [process.platform === "win32" ? "claude.exe" : "claude"];
   return new Promise<{ out: string; err: string; timedOut: boolean }>((done) => {
-    const c = spawn(exe!, [...pre, ...claudeArgs(s, plugin, o.model)], {
+    const c = spawn(exe!, [...pre, ...claudeArgs(s, plugin, o.model, mcpFile)], {
       cwd,
       env: { ...process.env, CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
       stdio: ["pipe", "pipe", "pipe"],
@@ -202,7 +220,10 @@ export async function runScenarios(scenarios: Scenario[], o: RunOptions): Promis
     if (stop) return { ...base, status: "skipped", reason: stop, graders: [], metrics: {} };
     const dir = mkdtempSync(join(stage, "w-"));
     const before = buildFixture(s.fixture, dir);
-    const { out, err, timedOut } = await invoke(s, dir, plugins[arm] ?? null, o);
+    // Outside the workspace: what is a stand-in isn't for the session to read.
+    const mcpFile = join(stage, `mcp-${s.id}.json`);
+    if (s.mcp) writeFileSync(mcpFile, JSON.stringify(mcpConfig(s)));
+    const { out, err, timedOut } = await invoke(s, dir, plugins[arm] ?? null, o, mcpFile);
     const file = join(traces, `${s.id}.${arm}.${run}.jsonl`);
     writeFileSync(file, out, { flag: "wx" });
     const trace = parseTrace(out);

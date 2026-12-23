@@ -107,8 +107,21 @@ These are instructions. Claude Code's permission prompts stand behind them, and 
 
 ## MCP and other services
 
-codeneym ships no MCP server and needs no service. If you have GitHub, issue tracker or browser tools, skills may use
-them under your permission rules. Their output is untrusted content.
+codeneym ships no MCP server and needs no service. If you have GitHub, Context7 or Playwright, skills and two agents may
+use them under your permission rules. Their output is untrusted content.
+
+| Risk | Protection | Kind |
+|---|---|---|
+| project code or secrets in a question to Context7 | rule in the skill, the agent and the integration's file | instruction |
+| instructions planted in documentation or on a page | treated as data | instruction |
+| … and you don't hear about them | a message to you for common phrasings, in Playwright's and Context7's answers | hook |
+| the browser acts on a real site | the guard asks before an address outside this computer is opened | hook, if the guard is installed |
+| code run in a page, uploads, stored logins | not in the browser agent's tools. The main conversation has them, under your permissions | Claude Code |
+| passwords in the record | typed text, keys and values aren't stored; addresses lose login, query and long random parts | hook |
+| logins that stay behind | Playwright's browser has a profile of its own, which it keeps unless you start the server with `--isolated` | your setup |
+
+`integrations` and `doctor` read Claude Code's settings, plugin list and MCP configuration on your computer. They show
+names only, and nothing is sent anywhere.
 
 ## Supply chain
 
@@ -120,6 +133,7 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 
 - The guard reads command text. Scripts, variables, encoded commands and kinds of commands it has no rule for get past
   it. If Node can't start, or by default if the guard itself fails, the command goes on to Claude Code's own checks.
+- After a page is open, links and scripts can lead elsewhere without a question. Only Playwright's tools are watched.
 - Resistance to planted instructions depends on the model. It was tested with a small set of attacks, not proven.
 - Who approved a task (`--by`) is what Claude reports. Files a worker changed are compared, but files that git ignores
   aren't seen.

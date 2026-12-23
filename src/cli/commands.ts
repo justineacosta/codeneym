@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { browserSummary } from "../lib/browser.ts";
 import {
   ENFORCEMENT_LEVELS,
   type Enforcement,
@@ -28,6 +29,7 @@ import {
 import { CnError } from "../lib/errors.ts";
 import { readJson, writeFileAtomic } from "../lib/fsx.ts";
 import { git, gitRoot, resolveRef, untrackedFiles } from "../lib/git.ts";
+import { describeIntegrations } from "../lib/integrations.ts";
 import { appendJournal } from "../lib/journal.ts";
 import { currentLedger, evidence, readLedger, recordWaiver, updateLedger } from "../lib/ledger.ts";
 import { ledgerPath, relativeInside, toPosix, WORK_ID_RE, workDir } from "../lib/paths.ts";
@@ -47,7 +49,8 @@ import {
 } from "../lib/workspace.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
 import { dataDir, ok, project, type Result, requireWork, sessionId, workId } from "./common.ts";
-import { capabilities, checkBar, journal, run, task, verdict } from "./orchestration.ts";
+import { integrations } from "./integrations.ts";
+import { capabilities, checkBar, journal, pluginRoot, run, task, verdict } from "./orchestration.ts";
 
 export type { Result };
 export { project, sessionId };
@@ -400,6 +403,7 @@ export function ledger(p: Parsed): Result {
       l.lastEdit ? `Last edit: ${l.lastEdit.path} at gen ${l.lastEdit.gen}` : "Last edit: none",
       `Records (latest ${Math.min(8, l.records.length)} of ${l.records.length}):`,
       recent || "  none",
+      browserSummary(l) ? `Browser (never counts as a check): ${browserSummary(l)}` : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -439,6 +443,8 @@ export function status(p: Parsed): Result {
         if (l.enforcement && ENFORCEMENT_LEVELS.includes(l.enforcement)) own = l.enforcement;
         ev = evidence(l, requiredChecks(cfg.config));
         evNote = `Evidence: ${ev.state} (${ev.editsSinceLastPass} edit(s) since last pass${ev.lastPass ? `; last pass: ${ev.lastPass.runner}` : ""})`;
+        const seen = browserSummary(l);
+        if (seen) evNote += `\nBrowser: ${seen}`;
       }
     } catch {
       // keep the unknown note
@@ -577,6 +583,15 @@ export function doctor(p: Parsed): Result {
     add("gh", "info", "GitHub CLI not found (optional; PR features fall back to local branches)");
   }
 
+  for (const x of describeIntegrations(pluginRoot(p), root).integrations)
+    add(
+      x.name,
+      "info",
+      x.state === "configured"
+        ? `configured (${x.sources.map((s) => s.from).join("; ")})`
+        : `${x.state === "off" ? "switched off" : "not found"} (optional): ${x.fallback}`,
+    );
+
   const problems = checks.filter((c) => c.status === "fail" || c.status === "warn").length;
   const icon = { ok: "OK  ", warn: "WARN", fail: "FAIL", info: "INFO" } as const;
   const text = [
@@ -626,6 +641,7 @@ export const COMMANDS: Record<string, (p: Parsed) => Result> = {
   verdict,
   "check-bar": checkBar,
   capabilities,
+  integrations,
 };
 
 export function helpText(): string {
@@ -669,6 +685,7 @@ Orchestration (Stage 3.1):
   verdict check --work <id> --base <ref> [--head <ref>] [--kind <k>] [--task T<n>]
   check-bar --base <ref> [--head <ref>]
   capabilities --level 0-4 --playbook <name> --reason <text> [--track <t>] [--plugin-root <dir>]   (prints the ROUTE line and the routing index; --unrouted prints the index alone)
+  integrations   (outside tools codeneym can use here, and other plugins with similar skills; changes nothing)
 
 Common: --project <dir> (default: git root of the current directory), --json
 Exit codes: 0 ok · 1 not found/empty · 2 usage or environment · 3 invalid git range · 4 no ledger · 5 doctor problems · 6 invalid config · 7 stale verdict or bar lowered · 8 refused by orchestration rules · 9 invalid contract, result or autonomy file`;

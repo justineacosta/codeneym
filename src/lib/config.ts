@@ -292,6 +292,8 @@ export interface GuardOptions {
   destructive: GuardDecision;
   secrets: GuardDecision;
   failClosed: boolean;
+  /** Hosts the browser may open without a question; only the user can name them. */
+  browserHosts: string[];
 }
 
 function opt(env: NodeJS.ProcessEnv, key: string): string | undefined {
@@ -318,6 +320,7 @@ export function readGuardOptions(env: NodeJS.ProcessEnv = process.env): GuardOpt
   const d = opt(env, "destructive");
   const s = opt(env, "secrets");
   return {
+    browserHosts: (opt(env, "browserHosts") ?? "").split(/[\s,;]+/).filter(Boolean),
     destructive: d === "deny" ? "deny" : "ask",
     secrets: s === "ask" ? "ask" : "deny",
     failClosed: bool(opt(env, "failClosed"), false),

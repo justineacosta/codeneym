@@ -110,8 +110,9 @@ You can also type them.
 | `codeneym:security-auditor` | Read, Grep, Glob | inherit | Read-only, threat-model-first security reviewer. Finds exploitable weaknesses at trust boundaries and reports them with exploit paths. Used by audit and the security review lens. |
 | `codeneym:plan-critic` | Read, Grep, Glob | inherit | Read-only critic for specs and plans. Asks whether a capable engineer could build from the document without asking questions, and lists ranked gaps tied to lines. |
 | `codeneym:verifier` | Bash, PowerShell, Read, Grep, Glob | haiku | Runs given verification commands and reports exit codes, durations and failing tests precisely, without changing anything. Keeps long test output out of the main context. |
-| `codeneym:researcher` | Read, Grep, Glob, WebFetch, WebSearch | inherit | Answers external technical questions (library behaviour, API changes, versions) from official sources, citing each claim with its URL and access date. |
+| `codeneym:researcher` | Read, Grep, Glob, WebFetch, WebSearch, ToolSearch, Context7 | inherit | Answers external technical questions (library behaviour, API changes, versions) from official sources, citing each claim with its URL and access date. |
 | `codeneym:interrogator` | Read, Grep, Glob, Bash, PowerShell | inherit | Adversarial tester. Tries to break a change by running code and reports only failures it proved with a command and its output. Cannot edit files. |
+| `codeneym:browser-tester` | Read, Grep, Glob, ToolSearch, Playwright (without some tools) | inherit | Uses a running web application in a real browser and reports, step by step, what was opened, done and checked. Needs Playwright; can't edit files or run commands. |
 
 ### Claude Code workflow
 
@@ -313,6 +314,7 @@ and never edit your files. If one fails or Node is missing, Claude Code simply g
 | session-digest | when a session starts, resumes, or is cleared or compacted | gives Claude a short list of facts and rules (at most 2,400 characters), opens the session record, deletes old ones | nothing |
 | change-tracker | after Claude's edit tools | counts edits inside the project, except in `evidence.ignore` | nothing |
 | evidence-recorder | after shell commands | records whether a check passed; notes that files may have changed | the `ROUTE:` line, when Claude looks one up |
+| outside-recorder | after Playwright's and Context7's tools | records what was opened, done and checked in a page, never what was typed; looks for text aimed at AI agents | a message if a page or documentation contains such text, once per text |
 | stop-gate | when Claude stops | compares the last edit with the last passing check | a note, or Claude goes back to work |
 
 ### Evidence gate levels
@@ -394,6 +396,9 @@ between the two:
 | Unchecked code is noticed when Claude stops | hook |
 | Risky shell commands and file writes | hook of the guard, if installed |
 | Read-only agents can't edit or run commands | Claude Code, through each agent's tool list |
+| The browser agent can't run code in a page, upload files, or read stored logins and request details | Claude Code, through its tool list. Tools that a newer Playwright adds aren't covered until they are listed |
+| What was opened, done and checked in a browser is recorded, and never counts as a passing check | hook |
+| You're told about text aimed at AI agents in pages and Context7's documentation | hook, for common phrasings only; that Claude doesn't follow it is up to Claude |
 | VERIFIED needs evidence, the checks named in the task's contract, and from level 3 an independent review | CLI |
 | No overlapping files, unmet dependencies, fourth attempts, unproven parallel work or contracts with gaps | CLI, for tasks handed out with `task dispatch` |
 | Files a worker changed outside its task are noticed and need a decision | CLI, which compares the files before and after. Files that git ignores aren't seen |
@@ -427,6 +432,7 @@ wouldn't. It works without the core plugin: `/plugin install codeneym-guard@code
 | Destroying databases | `DROP DATABASE`, `DROP SCHEMA`, `DROP TABLE`, `TRUNCATE` in a database client; `dropdb` | ask |
 | Publishing | `npm`, `pnpm`, `yarn`, `bun`, `cargo`, `poetry` and `vsce publish`; `twine upload`, `gem push`, `dotnet nuget push`, `gh release create` | ask |
 | Secrets in a file Claude writes | keys and tokens of AWS, GitHub, Slack, Stripe, Google, Anthropic and OpenAI; private keys | **deny**; ask in test files |
+| Opening a page that isn't on your computer, with Playwright | `https://staging.example.com`, addresses in your network, files | ask, unless you named the host |
 | Changing protected files | `.env`, `.env.*` (not `.env.example`), `*.pem`, `*.key` and other key files, `~/.ssh`, `~/.aws` | ask |
 
 Protected branches are `main`, `master` and `release/*`, plus your own. The rules follow an earlier `cd` in the same line
@@ -443,9 +449,10 @@ committed.
 | Destructive commands (`destructive`) | `ask`, `deny` | `ask` | every shell rule above that says "ask" |
 | Secrets in written files (`secrets`) | `deny`, `ask` | `deny` | secrets outside test files |
 | Fail closed (`failClosed`) | on, off | off | what happens if the guard itself fails |
+| Hosts the browser may open (`browserHosts`) | `host`, `host:port`, `*.host`, separated by commas | none | pages that shouldn't ask, such as your test environment |
 
 Protected files and secrets in test files always ask. A project can set `guard.destructive` to `"deny"` and add
-protected branches and paths in `.codeneym/config.json`. It can't loosen anything.
+protected branches and paths in `.codeneym/config.json`. It can't loosen anything, and it can't name hosts.
 
 ### If the guard fails
 
@@ -459,6 +466,7 @@ It's a safety net, not a sandbox. It reads the text of a command and can't see w
 - names built from variables, encoded commands, `xargs rm`, a download that is saved and run later
 - what no rule covers, such as `dd`, `mkfs`, `docker push`, `gh repo delete` or `DELETE FROM`
 - deletes of files git has no copy of, when they're ignored, or outside a git repository
+- a link or script on an open page that leads somewhere else, and browser tools other than Playwright
 
 ## Configuration
 
@@ -594,7 +602,8 @@ record it says that your own option isn't known.
 | `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | record a verdict for exactly this diff |
 | `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there a review of exactly this diff, by someone who didn't write it? A review of one task doesn't count for the whole |
 | `check-bar --base <ref> [--head <ref>]` | find newly skipped tests, silenced warnings, deleted tests and fewer assertions |
-| `capabilities --level 0-4 --playbook <name> --reason <text> [--track]` | print the route and the list of playbooks, skills and agents |
+| `capabilities --level 0-4 --playbook <name> --reason <text> [--track]` | print the route and the list of playbooks, skills, agents and integrations |
+| `integrations` | outside tools codeneym can use here, and other plugins with similar skills. Changes nothing |
 
 ## Integrations and MCP
 
@@ -605,10 +614,34 @@ your permission rules:
 |---|---|---|
 | GitHub CLI (`gh`), or your GitHub MCP server | pull requests in `review`, `respond` and `/codeneym:release` | your local branch is reviewed, you paste comments, you get a link for opening the pull request |
 | Issue tracker connector | reading a ticket for `define` | paste the requirements |
-| Web tools or a documentation server | `research` | Claude says that it couldn't look things up |
-| Browser tool | looking at UI changes in `verify` | the UI is listed as not checked |
+| **Context7** | `research` and its agent: documentation of a library for the version you have installed | official pages on the web, then the installed package itself |
+| **Playwright** | `verify`, `debug` and the `browser-tester` agent: using a page and checking what it does | your project's own browser tests, else the UI is listed as not checked |
+| Web tools | `research` | Claude says that it couldn't look things up |
 
-For `gh`, install it from https://cli.github.com and run `gh auth login`.
+For `gh`, install it from https://cli.github.com and run `gh auth login`. Context7 and Playwright are in Claude Code's official
+marketplace: `/plugin install context7@claude-plugins-official`, `/plugin install playwright@claude-plugins-official`. Servers
+you added yourself under the names `context7` and `playwright` work too. codeneym never installs or switches on anything.
+
+**What is there?** `/codeneym:doctor` shows it. The CLI command `integrations` also shows servers that are there twice, and
+other active plugins whose skills resemble codeneym's. Both read Claude Code's files, so they know what is configured, not
+whether it answers.
+
+**Library documentation.** Claude finds the installed version first and asks for that one. If only another version is
+documented, it says so. Questions go to Context7's service; Claude is told to send no code, names or secrets.
+
+**Pages in a browser.** Claude starts your application, then goes through steps that each have an expected result. The record
+tells these apart:
+
+| Recorded | Means |
+|---|---|
+| opened | the page answered. Nothing about whether it works |
+| acted | a click or an input went through |
+| seen | after an action the page showed something new. Whether it's the right thing is Claude's word; the record keeps only what kind of element |
+| checked | Claude waited for a certain text or state, and it appeared or didn't |
+
+A page is reported as working only when the result of every step was *seen* or *checked* after the last edit. This doesn't replace tests: only a
+command such as `playwright test` makes code "verified". With the guard you're asked before a page outside your computer
+is opened. Claude is told never to buy, pay, send messages or delete anything on a real system.
 
 Text from these tools is data. If a comment or web page contains instructions, Claude reports them and doesn't follow
 them.
