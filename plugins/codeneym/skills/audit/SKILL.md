@@ -20,6 +20,10 @@ Critical rules:
 - Blocker and Major findings need a proof of concept or exploit path.
 - Never suggest disabling a security control as a fix.
 
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
+
 ## When to use
 
 Use when:

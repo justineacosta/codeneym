@@ -19,6 +19,10 @@ Critical rules:
 - State a `HYPOTHESIS:` with a confidence level and test it before fixing.
 - After 3 failed fix attempts, stop and rethink with the user. Don't keep patching.
 
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
+
 ## When to use
 
 Use when:

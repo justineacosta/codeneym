@@ -2,6 +2,7 @@
 name: review
 description: Use for an independent, evidence-based review of a change, branch, pull request or path, and after verify in the standard and full tracks.
 when_to_use: Also for "is this ready to merge?" and pasted diffs.
+disable-model-invocation: true
 argument-hint: "[diff | branch <name> | pr <n> | <path>] [--base <ref>]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules:
 - Every finding needs a concrete case (input/state → wrong result at file:line); zero findings is valid.
 - At most 3 fix rounds per scope; re-review only the fix diff. Accepting an open Blocker or Major
   needs the user's explicit yes.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

@@ -2,6 +2,7 @@
 name: verify
 description: Use before saying work is done, fixed or passing; before commits, PRs or releases; and when codeneym reports unverified changes.
 when_to_use: Also for "does it work?". Applies to pasted code.
+disable-model-invocation: true
 argument-hint: "[what to verify: blank for the current change]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules (keep these even if the rest of this skill is cut short):
   explicit `NOT CHECKED:` line.
 - Run checks directly (no pipes, no `;` or `||` after them) so their exit code is recorded.
 - Never round up: "should work" is `NOT CHECKED`.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

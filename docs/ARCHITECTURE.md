@@ -31,7 +31,7 @@ not depend on judgement goes into a hook or the CLI, not into a skill's text.
 flowchart TB
   U([You]) --> CC["Claude Code: tools, permissions, agent loop"]
   subgraph core["Plugin codeneym"]
-    SK["22 skills<br/>13 used by Claude, 9 commands"]
+    SK["22 skills<br/>2 start by themselves, 20 when typed"]
     OR["Orchestration files<br/>12 modules, 13 playbooks, 5 principles"]
     AG["8 agents"]
     WF["review-lenses workflow"]
@@ -91,16 +91,18 @@ most 150 KB, the CLI 180 KB. The main modules in `src/lib/`:
 
 ## Skills
 
-The 13 skills that Claude can start itself describe **when** to use them; their text says how. The 9 command-only skills
-(`disable-model-invocation`) stay out of Claude's skill list, so they cost no context and can't start by accident. What
-has effects outside the project, such as `release`, is one of those.
+Claude can start two skills itself: `debug` and `audit` (`AUTO_START` in `scripts/lib/catalog.ts`). The other 20 have
+`disable-model-invocation`: they stay out of Claude's skill list, so they cost no context and can't start by accident. Why
+so few: [the evidence](specs/2026-12-23-leaner-codeneym.md).
 
-A skill that Claude can start always has the same parts: when to use it, preconditions, behaviour per track, procedure,
+The 13 skills that are ways of working always have the same parts: when to use it, preconditions, behaviour per track, procedure,
 output, evidence and stop conditions, failure and recovery. The most important rules come first, because Claude Code
 keeps only the first 5,000 tokens of a skill when it compacts a conversation.
 
-A skill hands over by naming the next one, and Claude Code starts it. The exception is a command-only skill that a
-playbook needs: Claude can't start it, so it reads the file and follows it.
+A skill hands over by naming the next one. Claude can't start most of them, so it reads the file and follows it. Claude Code
+fills in `${CLAUDE_PLUGIN_ROOT}` and similar names only in a skill that was started, not in a file that is read. So every skill
+that names others carries a paragraph with the real values; `check:skills` looks for it. For the same reason `/loop` can't run
+such a command: `autopilot` prints a line of text for it.
 
 ## Agents
 
@@ -296,16 +298,16 @@ seconds is taken over. A ledger that can't be read is started again. A ledger ke
 
 | What | Limit | Now | Checked by |
 |---|---|---|---|
-| descriptions of the skills Claude can start | 2,400 characters together | 2,378 | `check:context` |
-| session digest, longest case | 2,400 characters, about 600 tokens | 2,395 | `check:context` |
-| capability index | about 2,000 tokens | 1,993 | `check:capabilities` |
+| descriptions of the skills Claude can start | 500 characters together | 391 | `check:context` |
+| session digest, longest case | 2,400 characters, about 600 tokens | 2,060 | `check:context` |
+| capability index | about 2,000 tokens | 1,996 | `check:capabilities` |
 | a skill's text | 5,000 tokens | – | `check:skills` |
 | an agent's text | 1,200 tokens | – | `check:agents` |
 | a playbook, a module | 1,600 and 2,000 tokens | – | `check:playbooks` |
 | one bundle | 150 KB; the CLI 180 KB | CLI: 173 KB | `build` |
 | one hook | 150 ms at the 95th percentile on Windows | 44 to 104 ms | measured for each release |
 
-The first three are nearly used up: a new skill or digest line needs something else to go.
+The capability index is nearly used up: something new needs something else to go.
 
 ## When something is missing
 
@@ -371,6 +373,14 @@ Integrations (2026-12-23; [design](specs/2026-12-23-integrations.md)):
 | IN-5 | the guard asks before a page outside this computer; only the user can name exceptions | Playwright's own origin lists aren't a security boundary |
 | IN-6 | the index shows an agent's rights instead of its tools | shorter and clearer; it stays within 2,000 tokens |
 | IN-7 | a hook tells the user about planted text | Claude never followed it in live runs, but often didn't mention it, and a line in the digest didn't change that |
+
+Leaner (2026-12-23; [evidence and steps](specs/2026-12-23-leaner-codeneym.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| LC-1 | only `debug` and `audit` start by themselves | `debug` has a measured effect; `audit` guards subjects where a mistake is expensive. The others showed none and cost 30% to 56% more |
+| LC-2 | the digest no longer explains routing and tracks; it lets Claude suggest `orchestrate` in one line | the user decides when the process is worth it |
+| LC-3 | nothing is removed until a comparison has been run | few runs so far, and larger, longer or shared work wasn't compared |
 
 ## History
 

@@ -17,6 +17,10 @@ never bypasses permissions, the guard, approvals or the evidence gate.
 
 Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`.
 
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
+
 ## Procedure
 
 1. **Project policy:** `cli config validate --json`; if `effective.orchestration.autonomy` is `off`,
@@ -43,8 +47,9 @@ Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`.
    push, publish, install, delete outside scope, change settings) and ask for **one clear yes**.
    A hedged answer is not a yes.
 5. On yes: `cli run autonomy arm --work <id>`. Then run iterations with
-   `/codeneym:orchestrate continue` (the orchestrate skill follows the autonomy loop step). For
-   unattended pacing the user can start `/loop /codeneym:orchestrate continue` themselves.
+   the orchestrate skill's step "Continue" (it follows the autonomy loop step). For unattended pacing the user can
+   start the line under Pacing below themselves. `/loop` runs only skills that Claude may start, so it needs this text and
+   not the command.
 6. **Stop** when `cli run autonomy tick` prints STOP, when the predicate passes, or when an
    always-human action is needed. The user can stop any time: `cli run autonomy disarm --work <id>`.
 
@@ -54,7 +59,8 @@ Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`.
 AUTOPILOT armed · goal: <goal>
 Predicate: `<command>` (expect exit 0) · Scope: <paths> · Limits: <n> iterations, <m> consecutive failures
 Never: push, publish, install, network, settings, deletes outside scope
-Pacing: /codeneym:orchestrate continue (or /loop /codeneym:orchestrate continue)
+Pacing: /codeneym:orchestrate continue, or unattended:
+/loop Continue the armed codeneym run: read ${CLAUDE_PLUGIN_ROOT}/skills/orchestrate/SKILL.md and do its step "Continue" (CLAUDE_PLUGIN_ROOT is ${CLAUDE_PLUGIN_ROOT}, CLAUDE_PLUGIN_DATA is ${CLAUDE_PLUGIN_DATA})
 ```
 
 At the end: predicate state (shown by running it), iterations, units kept and discarded, evidence,

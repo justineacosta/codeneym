@@ -2,6 +2,7 @@
 name: plan
 description: Use when a change needs more than one step; to choose an approach and break agreed requirements into small, verifiable tasks before coding.
 when_to_use: Also when asked for a design or task list.
+disable-model-invocation: true
 argument-hint: "[spec path or feature] [--track=full]"
 license: MIT
 metadata:
@@ -19,6 +20,10 @@ Critical rules:
 - Consequential choices list at least two options and end in a `DECISION:` line.
 - Full track: write the plan, run the plan critic, end the turn for approval. Never overwrite a
   plan that still has unchecked tasks without asking.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

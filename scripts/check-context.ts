@@ -1,4 +1,4 @@
-// Context budgets (SKILL_ARCHITECTURE §7, ARCHITECTURE §8): listing ≤ 2,400 chars for model-invocable
+// Context budgets (SKILL_ARCHITECTURE §7, ARCHITECTURE §8): listing ≤ 500 chars for model-invocable
 // descriptions, agent descriptions, digest ≤ 600 tokens (worst case built from a maximal config).
 
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -6,12 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeContext } from "../src/hooks/common.ts";
 import { buildDigest } from "../src/hooks/session-digest.ts";
-import { AGENTS, METHODOLOGY } from "./lib/catalog.ts";
+import { AGENTS, AUTO_START } from "./lib/catalog.ts";
 import { estimateTokens, parseFrontmatter } from "./lib/frontmatter.ts";
 
 const errors: string[] = [];
 let listing = 0;
-for (const s of METHODOLOGY) {
+for (const s of AUTO_START) {
   try {
     const fm = parseFrontmatter(readFileSync(`plugins/codeneym/skills/${s}/SKILL.md`, "utf8"));
     listing += String(fm.data.description ?? "").length + String(fm.data.when_to_use ?? "").length;
@@ -29,7 +29,7 @@ for (const a of AGENTS) {
     errors.push(`cannot read agent ${a}`);
   }
 }
-if (listing > 2400) errors.push(`model-invocable skill listing ${listing} chars > 2,400`);
+if (listing > 500) errors.push(`listing of the skills Claude may start: ${listing} chars > 500`);
 
 // Worst-case digest: maximal valid config + an active work item with long strings.
 const project = mkdtempSync(join(tmpdir(), "cn-ctx-"));
@@ -95,10 +95,10 @@ const digestTokens = Math.ceil(digest.length / 4);
 if (digestTokens > 600) errors.push(`digest ~${digestTokens} tokens > 600`);
 // The digest cuts itself off at its cap, so the size alone can never fail: look for what must be in it.
 if (digest.endsWith("…")) errors.push("the worst-case digest is cut off");
-for (const part of ["Minimum tracks", "Active run", "- Tracks:"])
+for (const part of ["Minimum tracks", "Active run", "/codeneym:orchestrate`, once"])
   if (!digest.includes(part)) errors.push(`the worst-case digest lacks "${part}"`);
 
-const summary = `listing ${listing}/2400 chars · agent descriptions ${agentChars} chars · worst-case digest ${digest.length} chars (~${digestTokens} tokens, ~${estimateTokens(digest)} conservative)`;
+const summary = `listing ${listing}/500 chars · agent descriptions ${agentChars} chars · worst-case digest ${digest.length} chars (~${digestTokens} tokens, ~${estimateTokens(digest)} conservative)`;
 if (errors.length) {
   console.error(`check-context: ${errors.length} error(s)\n  ${errors.join("\n  ")}\n  ${summary}`);
   process.exitCode = 1;

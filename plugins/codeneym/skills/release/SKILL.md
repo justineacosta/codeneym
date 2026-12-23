@@ -20,6 +20,10 @@ Critical rules:
 - Unverified or failing work needs an explicit override from the user before any side effect.
 - A hedged answer ("looks fine I guess") is not a choice: ask once for a clear one.
 
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
+
 ## Inputs and preconditions
 
 - Optional choice in `$ARGUMENTS`; otherwise ask.

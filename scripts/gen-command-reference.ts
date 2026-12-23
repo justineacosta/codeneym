@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENTS, COMMAND_ONLY, METHODOLOGY } from "./lib/catalog.ts";
+import { AGENTS, AUTO_START, COMMAND_ONLY, METHODOLOGY } from "./lib/catalog.ts";
 import { parseFrontmatter } from "./lib/frontmatter.ts";
 
 const SK = "plugins/codeneym/skills";
@@ -51,15 +51,21 @@ if (tail === undefined) throw new Error(`${target} lost its generated markers`);
 const out = `${head}${START}
 <!-- From skill and agent frontmatter: change it there, then run pnpm gen:commands. -->
 
-### Skills Claude uses on its own
+### Skills Claude starts by itself
 
 You can also type them.
 
 | Skill | Phase | When it's used |
 |---|---|---|
-${rows(METHODOLOGY)}
+${rows(AUTO_START)}
 
-### Commands: only when you type them
+### Ways of working: when you type them
+
+| Command | Phase | When to use it |
+|---|---|---|
+${rows(METHODOLOGY.filter((s) => !AUTO_START.includes(s)))}
+
+### Other commands
 
 | Command | Phase | What it does |
 |---|---|---|
@@ -73,7 +79,7 @@ ${agentRows}
 
 ### Claude Code workflow
 
-${workflows}: four review lenses side by side, started by the \`review\` skill in the full track.
+${workflows}: four review lenses side by side, started by \`/codeneym:review\` in the full track.
 
 ${END}${tail}`;
 

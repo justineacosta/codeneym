@@ -2,6 +2,7 @@
 name: build
 description: Use before writing code for a feature, fix or planned task, also in a new or empty project; small verified slices, scope under control.
 when_to_use: Also for executing a plan; --delegate for big plans.
+disable-model-invocation: true
 argument-hint: "[request or plan path] [--task <n>] [--delegate]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules:
   checks. A slice isn't done without a passing check.
 - Stay in scope. Anything else you notice goes under `NOTICED, NOT TOUCHING:`.
 - Commit only if the user asked. Stop on a red baseline, ambiguity or anything irreversible.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

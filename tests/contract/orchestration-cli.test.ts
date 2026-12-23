@@ -494,10 +494,12 @@ describe("capabilities", () => {
     assert.deepEqual(j.index.problems, []);
     assert.equal(j.index.playbooks.length, 13);
     assert.ok(j.tokens <= j.budget);
-    assert.ok(
-      j.index.skills.some(
-        (s: { name: string; modelInvocable: boolean }) => s.name === "orchestrate" && s.modelInvocable,
-      ),
+    // The others wait for the user: docs/specs/2026-12-23-leaner-codeneym.md.
+    assert.deepEqual(
+      j.index.skills
+        .filter((s: { modelInvocable: boolean }) => s.modelInvocable)
+        .map((s: { name: string }) => s.name),
+      ["audit", "debug"],
     );
   });
 });

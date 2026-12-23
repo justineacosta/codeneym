@@ -2,7 +2,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { AGENTS, COMMAND_ONLY, DISCIPLINE, METHODOLOGY, READS_UNTRUSTED } from "./lib/catalog.ts";
+import { AGENTS, AUTO_START, COMMAND_ONLY, DISCIPLINE, METHODOLOGY, READS_UNTRUSTED } from "./lib/catalog.ts";
 import { estimateTokens, parseFrontmatter, yamlProblems } from "./lib/frontmatter.ts";
 
 const ROOT = "plugins/codeneym";
@@ -84,12 +84,14 @@ for (const d of dirs) {
   const wtu = typeof fm.data.when_to_use === "string" ? fm.data.when_to_use : "";
   const isCommand = COMMAND_ONLY.includes(d);
   if (!desc) err(`${where}: description required`);
-  if (isCommand) {
+  if (!AUTO_START.includes(d)) {
     if (fm.data["disable-model-invocation"] !== true)
-      err(`${where}: command-only skills need disable-model-invocation: true`);
+      err(
+        `${where}: only ${AUTO_START.join(" and ")} start by themselves; set disable-model-invocation: true`,
+      );
     if (desc.length + wtu.length > 1536) err(`${where}: description + when_to_use over 1,536 chars`);
   } else {
-    if ("disable-model-invocation" in fm.data) err(`${where}: methodology skills must stay model-invocable`);
+    if ("disable-model-invocation" in fm.data) err(`${where}: must be able to start by itself`);
     if (desc.length > 200) err(`${where}: description ${desc.length} chars > 200`);
     if (wtu.length > 200) err(`${where}: when_to_use ${wtu.length} chars > 200`);
     if (/^\s*(1\.|first,|step 1)/i.test(desc)) err(`${where}: description must state triggers, not steps`);
@@ -133,6 +135,14 @@ for (const d of dirs) {
   for (const m of body.matchAll(/\(\s*(references\/[A-Za-z0-9_.-]+\.md)\s*\)/g)) {
     if (!existsSync(join(SKILLS, d, m[1]!))) err(`${where}: local reference ${m[1]} missing`);
   }
+  // Claude can't start most skills, so whoever names one has to say how to use it.
+  const named = expected.filter((n) => n !== d && !AUTO_START.includes(n) && body.includes(`\`${n}\``));
+  if (
+    named.length &&
+    !body.includes("/skills/<name>/SKILL.md") &&
+    !["help", "status", "doctor", "setup"].includes(d)
+  )
+    err(`${where}: names ${named.join(", ")} without saying how to use a skill Claude can't start`);
   // cross-skill / agent references
   for (const m of body.matchAll(/(?:\/codeneym:|codeneym:)([a-z-]+)/g)) {
     const n = m[1]!;

@@ -5,10 +5,12 @@ hooks that record whether code changes were actually verified, and independent r
 
 ## What's inside
 
-- **13 skills Claude uses when relevant** (you can also type them): `orient`, `define`,
-  `research`, `plan`, `build`, `test-first`, `debug`, `verify`, `review`, `respond`, `audit`,
-  `document`, and `orchestrate` (coordinates multi-step and multi-agent work).
-- **9 commands** that run only when you type them: `/codeneym:status`, `/codeneym:doctor`,
+- **2 skills Claude starts by itself**: `debug` for bugs and failures, `audit` for sign-in, payments, personal data and
+  secrets.
+- **11 ways of working** that start when you type them, such as `/codeneym:review`: `orient`, `define`, `research`,
+  `plan`, `build`, `test-first`, `verify`, `review`, `respond`, `document`, and `orchestrate` (coordinates multi-step
+  and multi-agent work).
+- **9 other commands**: `/codeneym:status`, `/codeneym:doctor`,
   `/codeneym:help`, `/codeneym:setup`, `/codeneym:release`, `/codeneym:arena`,
   `/codeneym:interrogate`, `/codeneym:autopilot`, `/codeneym:pickup`.
 - **8 agents**: `codeneym:implementer`, `codeneym:reviewer` (read-only), `codeneym:security-auditor`

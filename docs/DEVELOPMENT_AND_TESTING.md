@@ -102,7 +102,8 @@ Most run without `pnpm install`. Lint, types, bundles and the results page of th
 - Header: `name` (the folder's name), `description`, `when_to_use`, `argument-hint`, `disable-model-invocation`,
   `allowed-tools`, `license`, and `metadata` with `category`, `phase`, `since`.
 - The description says when to use the skill, not what it does: "Use when …", at most 200 characters. All
-  descriptions of skills Claude can start stay within 2,400 characters together.
+  descriptions of skills Claude can start stay within 500 characters together. Those are `AUTO_START` in `scripts/lib/catalog.ts`; every other skill needs
+  `disable-model-invocation: true`, and a skill that names others needs the paragraph on how to use them.
 - Parts, in this order: When to use · Inputs and preconditions · Track behaviour · Procedure · Output contract ·
   Evidence and stop conditions · Failure and recovery · Related. Commands need only Procedure and Output contract.
 - `build`, `test-first`, `debug`, `verify` and `review` also have a table "Rationalisations and reality", because they're
@@ -111,6 +112,9 @@ Most run without `pnpm install`. Lint, types, bundles and the results page of th
 - Use `$ARGUMENTS`. Never write `$` and a digit: Claude Code replaces it.
 - Link shared files as `${CLAUDE_PLUGIN_ROOT}/references/<file>.md` instead of copying them.
 - A skill that reads repository, web or tool text points to `references/untrusted-content.md`.
+- **For now**, eval cases and checks that expect one of the 11 skills typed since 2026-12-23 to start by itself don't apply, nor do the
+  gates for routing and skill selection. They are kept until the comparison in
+  [the proposal](specs/2026-12-23-leaner-codeneym.md) decides; don't count them, and don't delete them.
 - Each skill Claude can start has at least 3 eval cases where it should start, 2 where it shouldn't, and 1 for behaviour.
 - No eval requests inside `skills/`; Claude could take them as instructions.
 

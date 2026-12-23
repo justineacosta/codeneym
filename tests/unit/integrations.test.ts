@@ -60,6 +60,8 @@ describe("registry", () => {
     assert.match(text, /- researcher \[read, web, docs\]/);
     assert.match(text, /- implementer \[edit, shell\]/);
     assert.doesNotMatch(text, /mcp__/);
+    assert.match(text, /Model-invocable [^\n]*: audit, debug\n/);
+    assert.match(text, /Ways of working [^\n]*: build, define, .*orchestrate, .*verify\n/);
     assert.deepEqual(buildIndex(ROOT).problems, []);
   });
 });

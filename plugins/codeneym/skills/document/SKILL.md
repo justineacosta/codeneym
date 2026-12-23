@@ -2,6 +2,7 @@
 name: document
 description: Use when behaviour, configuration or a public interface changed, or a consequential decision was made; update docs and record decisions as ADRs.
 when_to_use: Also for ADRs and changelog entries.
+disable-model-invocation: true
 argument-hint: "[what changed or decision]"
 license: MIT
 metadata:
@@ -18,6 +19,10 @@ Critical rules:
 - Document what exists, not what's planned. No invented claims.
 - Only touch docs related to the change; keep edits concise.
 - An ADR records context, options, decision and consequences.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

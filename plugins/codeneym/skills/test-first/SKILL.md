@@ -2,6 +2,7 @@
 name: test-first
 description: Use when changing behaviour or fixing a bug where tests exist or are cheap to add; prove the change with a test that fails first, then passes.
 when_to_use: Also for TDD and regression tests.
+disable-model-invocation: true
 argument-hint: "[behaviour to change]"
 license: MIT
 metadata:
@@ -20,6 +21,10 @@ Critical rules:
   typo, import error or wrong path).
 - Bugs get a reproduction test before the fix.
 - Never weaken, skip or delete an existing test to get green.
+
+**Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
+`${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
+and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_SESSION_ID}`.
 
 ## When to use
 

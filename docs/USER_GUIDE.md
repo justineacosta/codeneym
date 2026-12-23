@@ -29,14 +29,15 @@ codeneym adds four things to Claude Code:
 A typical request goes like this:
 
 1. A new session starts. A hook gives Claude a few facts: the evidence level, your check commands, open work.
-2. You ask for something. Claude picks a [track](#tracks-how-much-process-a-change-gets), and for larger work a
-   [route](#how-it-decides-levels). A small request gets neither; it's just done.
-3. Claude works, with tests first when behaviour changes. Hooks count every edit and note the result of every check.
+2. You ask for something, and Claude does it. Two skills start by themselves: `debug` for bugs, `audit` for risky subjects. For
+   more process you type a command, which picks a [track](#tracks-how-much-process-a-change-gets) and, with
+   `/codeneym:orchestrate`, a [route](#how-it-decides-levels). For a large request Claude may suggest that once.
+3. Hooks count every edit and note the result of every check.
 4. Claude stops. If no check has passed since the last edit, you see a note, or Claude is sent back to run the checks.
 
 ## Tracks: how much process a change gets
 
-A track says how much care a change needs. Claude picks one at the start and says so, for example
+A track says how much care a change needs. It applies once one of codeneym's skills runs. Claude picks one at the start and says so, for example
 `TRACK: quick (one file, clear fix)`. You can change it at any time: "do this quickly", "treat this as full".
 
 | Track | For | What happens | Files in your repository |
@@ -67,11 +68,18 @@ Every skill is also a command named `/codeneym:<name>`.
 <!-- generated:commands -->
 <!-- From skill and agent frontmatter: change it there, then run pnpm gen:commands. -->
 
-### Skills Claude uses on its own
+### Skills Claude starts by itself
 
 You can also type them.
 
 | Skill | Phase | When it's used |
+|---|---|---|
+| `/codeneym:audit` `[scope: diff \| path \| area]` | audit | Use when a change touches auth, payments, personal data, crypto, trust boundaries, dependencies or secrets, or an audit is asked for. |
+| `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky; reproduce it and find the root cause before changing code. |
+
+### Ways of working: when you type them
+
+| Command | Phase | When to use it |
 |---|---|---|
 | `/codeneym:orient` `[task or area]` | orient | Use when starting work in an unfamiliar part of a codebase or when a request doesn't say where the change belongs. |
 | `/codeneym:define` `[what to define] [--track=full]` | define | Use when a request adds or changes behaviour and the expected result, scope or acceptance criteria aren't yet clear or agreed. |
@@ -79,15 +87,13 @@ You can also type them.
 | `/codeneym:plan` `[spec path or feature] [--track=full]` | plan | Use when a change needs more than one step; to choose an approach and break agreed requirements into small, verifiable tasks before coding. |
 | `/codeneym:build` `[request or plan path] [--task <n>] [--delegate]` | build | Use before writing code for a feature, fix or planned task, also in a new or empty project; small verified slices, scope under control. |
 | `/codeneym:test-first` `[behaviour to change]` | build | Use when changing behaviour or fixing a bug where tests exist or are cheap to add; prove the change with a test that fails first, then passes. |
-| `/codeneym:debug` `[symptom, error or failing test]` | debug | Use when a bug or wrong result is reported (even if the cause looks obvious), a test fails unexpectedly or is flaky; reproduce it and find the root cause before changing code. |
 | `/codeneym:verify` `[what to verify: blank for the current change]` | verify | Use before saying work is done, fixed or passing; before commits, PRs or releases; and when codeneym reports unverified changes. |
 | `/codeneym:review` `[diff \| branch <name> \| pr <n> \| <path>] [--base <ref>]` | review | Use for an independent, evidence-based review of a change, branch, pull request or path, and after verify in the standard and full tracks. |
 | `/codeneym:respond` `[comments, file, or pr <n>]` | review | Use when acting on review feedback from people, bots or the review skill; verify each comment against the code before accepting or declining it. |
-| `/codeneym:audit` `[scope: diff \| path \| area]` | audit | Use when a change touches auth, payments, personal data, crypto, trust boundaries, dependencies or secrets, or an audit is asked for. |
 | `/codeneym:document` `[what changed or decision]` | document | Use when behaviour, configuration or a public interface changed, or a consequential decision was made; update docs and record decisions as ADRs. |
 | `/codeneym:orchestrate` `[request \| continue]` | any | Use when a request needs several coordinated steps or agents (multi-part features, plans with independent tasks, phased work) or continues an active codeneym run. |
 
-### Commands: only when you type them
+### Other commands
 
 | Command | Phase | What it does |
 |---|---|---|
@@ -116,13 +122,15 @@ You can also type them.
 
 ### Claude Code workflow
 
-- `/codeneym:review-lenses`: four review lenses side by side, started by the `review` skill in the full track.
+- `/codeneym:review-lenses`: four review lenses side by side, started by `/codeneym:review` in the full track.
 
 <!-- /generated:commands -->
 
 ## Workflows
 
-How the parts combine. The skills drive each workflow; you rarely type a command yourself.
+How the parts combine once a workflow has started. **Debug** and **Audit** start by themselves. The others start when you type
+a command: `/codeneym:orchestrate` for a whole workflow, or a single skill such as `/codeneym:review`. The names below are skills;
+inside a workflow Claude goes from one to the next.
 
 | Workflow | Starts when | Steps | You decide | Done when |
 |---|---|---|---|---|
@@ -171,7 +179,8 @@ Workflows can be switched off in Claude Code and are off by default on some plan
 ## Orchestration
 
 For work that needs several skills or several agents: features with parts, plans with independent tasks, work over
-several sessions, adversarial review, autonomous runs. Small requests don't use it.
+several sessions, adversarial review, autonomous runs. It starts when you type `/codeneym:orchestrate`; Claude may suggest it once
+for a large request.
 
 ### How it decides: levels
 

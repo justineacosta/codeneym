@@ -26,7 +26,7 @@ CLI and armed after the user's clear yes.
 ## Steps
 
 1. `autopilot`: show the contract, get one clear yes, `cli run autonomy arm`.
-2. Each iteration (`orchestrate continue`, or `/loop /codeneym:orchestrate continue` if the user
+2. Each iteration (`orchestrate continue`, or the `/loop` line that `autopilot` printed if the user
    started a loop): the autonomy loop step in `orchestration/recover.md` (smallest next unit →
    its playbook steps → `verify` → checkpoint → evaluate the predicate by running it → tick).
 3. Stop when the predicate passes, a limit or stop condition fires, or an always-human action is

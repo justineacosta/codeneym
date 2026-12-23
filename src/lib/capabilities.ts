@@ -225,12 +225,19 @@ export function renderIndex(ix: CapabilityIndex): string {
       `- ${p.name} (L${p.minLevel}+, ${p.defaultTrack || "standard"}, parallel ${p.parallel}): ${p.summary} Triggers: ${p.triggers.join("; ")}.${p.antiTriggers.length ? ` Not for: ${p.antiTriggers.join("; ")}.` : ""}`,
     );
   const model = ix.skills.filter((k) => k.modelInvocable);
-  const command = ix.skills.filter((k) => !k.modelInvocable);
+  // Ways of working say when to use them; their names are enough here, the playbooks name them step by step.
+  const working = ix.skills.filter((k) => !k.modelInvocable && k.whenToUse);
+  const command = ix.skills.filter((k) => !k.modelInvocable && !k.whenToUse);
   lines.push(
     "",
     "## Skills",
-    `- Model-invocable (Skill tool; descriptions are in your skill listing): ${model.map((k) => k.name).join(", ")}`,
-    "- Command-only (read skills/<name>/SKILL.md and follow it, or ask the user to run /codeneym:<name>):",
+    `- Model-invocable (Skill tool; see your skill list): ${model.map((k) => k.name).join(", ")}`,
+    ...(working.length
+      ? [
+          `- Ways of working (read skills/<name>/SKILL.md and follow it): ${working.map((k) => k.name).join(", ")}`,
+        ]
+      : []),
+    "- Command-only (the same, or ask the user to run /codeneym:<name>):",
   );
   for (const k of command) lines.push(`  - ${k.name}: ${trimTo(k.description, 52)}`);
   lines.push("", "## Agents (subagent_type codeneym:<name>)");

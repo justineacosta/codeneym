@@ -64,12 +64,12 @@ problems it ends with `No problems found.`
 
 Work as usual. There is nothing to learn first:
 
-- **A small request** is simply done, and the tests are run.
-- **A larger one** gets a track. Claude says which, for example `TRACK: standard (3 files, new endpoint)`, agrees with you
-  on what "done" means, writes tests first, runs them, and has the change reviewed by a separate agent.
-- **A big one** also gets a route, for example `ROUTE: L2 · playbook feature · track standard (…)`.
-
-You can always overrule it: "just do it quickly", or "treat this as full".
+- **A request** is simply done, and the tests are run.
+- **A bug** is reproduced with a failing test before it's fixed.
+- **A change to sign-in, payments, personal data or secrets** gets a security audit.
+- **A large request**: Claude may suggest `/codeneym:orchestrate` in one line. It plans the parts, has the result reviewed by a
+  separate agent and reports what was checked. It costs more, and in our tests so far it made no visible difference for work that
+  fits into one session. So you decide.
 
 If Claude stops while code is unchecked, you see a note like
 `codeneym: 2 code edits since the last passing check. Not verified: run pnpm test, or ask Claude to verify`.
@@ -77,6 +77,8 @@ If Claude stops while code is unchecked, you see a note like
 | Command | For |
 |---|---|
 | `/codeneym:help` | a reference card |
+| `/codeneym:review` | a review of your change by a separate agent |
+| `/codeneym:orchestrate` | a large request with several parts |
 | `/codeneym:status` | where the work stands |
 | `/codeneym:release` | finishing a branch: pull request, merge, keep or tag |
 

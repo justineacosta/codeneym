@@ -16,6 +16,9 @@ export const METHODOLOGY = [
   "document",
   "orchestrate",
 ];
+/** The skills Claude may start by itself (docs/specs/2026-12-23-leaner-codeneym.md). All others wait for the user. */
+export const AUTO_START = ["audit", "debug"];
+/** Commands with a short form: no fixed sections. */
 export const COMMAND_ONLY = [
   "release",
   "status",
