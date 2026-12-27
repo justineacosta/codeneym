@@ -1,5 +1,5 @@
 ---
 type: tool_used
-tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?test-first"'
+tool: Read
+input_match: 'skills[\\/]+test-first[\\/]+SKILL\.md'
 ---

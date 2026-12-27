@@ -88,7 +88,7 @@ var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
     version: 1,
-    verify: { commands: [], required: "any" },
+    verify: { commands: [], required: "any", areas: [] },
     enforcement: { floor: "off" },
     evidence: { ignore: [...DEFAULT_EVIDENCE_IGNORE] },
     tracks: { minimum: [] },
@@ -128,6 +128,34 @@ function strList(v, where, errors) {
 function checkKeys(o, allowed, where, errors) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errors.push(`${where}: unknown key "${k}"`);
 }
+function readAreas(v, errors) {
+  if (v === void 0) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST) {
+    errors.push(`verify.areas must be an array of at most ${MAX_LIST} areas`);
+    return [];
+  }
+  const out = [];
+  v.forEach((a, i) => {
+    const where = `verify.areas[${i}]`;
+    const before = errors.length;
+    if (!isObj(a)) {
+      errors.push(`${where} must be an object`);
+      return;
+    }
+    checkKeys(a, ["paths", "commands"], where, errors);
+    const paths = strList(a.paths, `${where}.paths`, errors) ?? [];
+    const commands = strList(a.commands, `${where}.commands`, errors) ?? [];
+    if (paths.length === 0 || commands.length === 0)
+      errors.push(`${where} needs at least one path and one command`);
+    if (paths.some((g) => BROAD_GLOB_RE.test(g.trim())))
+      errors.push(`${where}: pattern too broad; use verify.commands for the whole project`);
+    if (commands.some((c) => NOOP_COMMAND_RE.test(c.trim())))
+      errors.push(`${where} contains a no-op command`);
+    if (commands.some((c) => /[;&|]/.test(c))) errors.push(`${where}: list each command separately`);
+    if (errors.length === before) out.push({ paths, commands });
+  });
+  return out;
+}
 function validateConfig(raw) {
   const errors = [];
   const cfg = defaultConfig();
@@ -137,7 +165,8 @@ function validateConfig(raw) {
   if (raw.verify !== void 0) {
     if (!isObj(raw.verify)) errors.push(`"verify" must be an object`);
     else {
-      checkKeys(raw.verify, ["commands", "required"], "verify", errors);
+      checkKeys(raw.verify, ["commands", "required", "areas"], "verify", errors);
+      cfg.verify.areas = readAreas(raw.verify.areas, errors);
       const c = strList(raw.verify.commands, "verify.commands", errors);
       if (c) {
         const noop2 = c.filter((x) => NOOP_COMMAND_RE.test(x.trim()));
@@ -320,6 +349,14 @@ function effectiveEnforcement(user, project) {
 function requiredChecks(project) {
   return project.verify.required === "all" ? project.verify.commands.map((c) => c.trim().replace(/\s+/g, " ")) : [];
 }
+var tidy = (c) => c.trim().replace(/\s+/g, " ");
+function checkRules(project) {
+  return {
+    required: requiredChecks(project),
+    areas: project.verify.areas.map((a) => ({ paths: a.paths, commands: a.commands.map(tidy) })),
+    whole: project.verify.commands.map(tidy)
+  };
+}
 
 // src/lib/log.ts
 import { appendFileSync, mkdirSync, renameSync, statSync } from "node:fs";
@@ -439,6 +476,17 @@ function makeContext(input, component, env = process.env) {
 function signIn(l, ctx) {
   l.lastHookAt = ctx.now.toISOString();
   l.enforcement = ctx.options.enforcement;
+}
+
+// src/lib/evidence-text.ts
+function openText(ev) {
+  if (ev.state === "failed")
+    return `${ev.lastFail.runner || "verification"} failed (exit ${ev.lastFail.exit}) and hasn't passed since`;
+  if (ev.state !== "unverified") return "";
+  if (ev.missing) return `not run yet on this code: ${ev.missing.join(", ")}`;
+  if (ev.untested) return `${ev.untested} passed, but no test has run on this code`;
+  const n = ev.editsSinceLastPass || 1;
+  return `${n} code edit${n === 1 ? "" : "s"} since the last passing check`;
 }
 
 // src/lib/fsx.ts
@@ -728,6 +776,8 @@ function changedBetween(cwd, a, b, keep) {
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";
 var MAX_RECORDS = 200;
+var MAX_FILES2 = 500;
+var EVERY_FILE = "*";
 function newLedger(sessionId, cwd, now = /* @__PURE__ */ new Date()) {
   return {
     schema: LEDGER_SCHEMA,
@@ -764,9 +814,15 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   });
 }
 function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
+  const paths = typeof path === "string" ? [path] : path;
   l.gen += 1;
   l.editsSinceLastPass += 1;
-  l.lastEdit = { gen: l.gen, path, agentType, at: now.toISOString() };
+  l.lastEdit = { gen: l.gen, path: paths[0] ?? "", agentType, at: now.toISOString() };
+  if (l.gen === 1) l.files = {};
+  if (l.files) {
+    for (const p of paths) l.files[p] = l.gen;
+    if (Object.keys(l.files).length > MAX_FILES2) l.files = { [EVERY_FILE]: l.gen };
+  }
   l.edited = true;
 }
 function lookAtTree(cwd) {
@@ -781,14 +837,70 @@ function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
       changed = changedBetween(l.cwd, l.tree, tree, keep);
     } catch {
     }
-    if (changed.length > 0) recordEdit(l, changed[0], null, now);
+    if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
   l.shell = false;
   l.edited = false;
 }
-function evidence(l, required = []) {
-  const atGen = l.records.filter((r) => r.gen === l.gen);
+function evidence(l, rules = []) {
+  if (!("areas" in rules)) return judge(l, l.gen, rules);
+  if (rules.areas.length === 0 || !l.files) return judge(l, l.gen, rules.required);
+  return judgeAreas(l, l.files, rules);
+}
+var ranBy = (r) => r.outcome === "pass" ? r.runners ?? [r.runner] : [r.runner];
+function judgeAreas(l, files, rules) {
+  const { areas, whole, required } = rules;
+  const edited = areas.map(() => 0);
+  let elsewhere = 0;
+  for (const [file, gen] of Object.entries(files)) {
+    const hit = areas.map((a) => file === EVERY_FILE || matchesAny(file, a.paths));
+    hit.forEach((h, i) => {
+      if (h) edited[i] = Math.max(edited[i], gen);
+    });
+    if (file === EVERY_FILE || !hit.includes(true)) elsewhere = Math.max(elsewhere, gen);
+  }
+  const base = {
+    gen: l.gen,
+    editsSinceLastPass: l.editsSinceLastPass,
+    lastPass: l.records.findLast(
+      (r) => r.kind === "verify" && r.outcome === "pass" && !r.static
+    )
+  };
+  const waivedAt = l.records.findLastIndex((r) => r.kind === "waiver" && r.gen === l.gen);
+  const missing = [];
+  let lastFail;
+  let waived = false;
+  const verifies = (since) => l.records.flatMap((r, at) => r.kind === "verify" && r.gen >= since ? [{ r, at }] : []);
+  areas.forEach((a, i) => {
+    if (!edited[i]) return;
+    const seen = verifies(edited[i]);
+    const covered = seen.some(
+      ({ r }) => r.outcome === "pass" && !r.static && ranBy(r).some((x) => whole.includes(x))
+    );
+    for (const command of a.commands) {
+      const last = seen.findLast(({ r }) => ranBy(r).includes(command));
+      if (last?.r.outcome === "pass" || !last && covered) continue;
+      if (last ? last.at < waivedAt : waivedAt >= 0) waived = true;
+      else if (last) lastFail = last.r;
+      else if (!missing.includes(command)) missing.push(command);
+    }
+  });
+  const own = new Set(areas.flatMap((a) => a.commands).filter((c) => !whole.includes(c)));
+  const rest = elsewhere || required.length ? judge(l, required.length ? l.gen : elsewhere, required, own) : void 0;
+  if (rest?.state === "failed") return rest;
+  if (lastFail) return { state: "failed", ...base, lastFail };
+  const open = [...rest?.missing ?? [], ...missing];
+  if (open.length > 0) return { state: "unverified", ...base, missing: open };
+  if (rest?.state === "unverified") return rest;
+  if (waived || rest?.state === "waived")
+    return { state: "waived", ...base, waiver: l.records[waivedAt] };
+  return { state: l.gen === 0 ? "no-changes" : "verified", ...base };
+}
+function judge(l, since, required, skip) {
+  const atGen = l.records.filter(
+    (r) => r.gen >= since && (r.kind === "waiver" ? r.gen === l.gen : !ranBy(r).every((x) => skip?.has(x)))
+  );
   const verifies = l.records.filter((r) => r.kind === "verify");
   const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass" && !r.static);
   const last = atGen[atGen.length - 1];
@@ -830,9 +942,6 @@ function evidence(l, required = []) {
 }
 
 // src/hooks/stop-gate.ts
-function plural(n, word) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
 function suggestedCommands(ctx, lastRunner) {
   const configured = ctx.config.config.verify.commands;
   if (configured.length > 0) return configured.slice(0, 3).join(", ");
@@ -857,7 +966,7 @@ function handleStop(input, ctx) {
   return updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     signIn(l, ctx);
     if (look) observeTree(l, look, ctx.now);
-    const ev = evidence(l, requiredChecks(ctx.config.config));
+    const ev = evidence(l, checkRules(ctx.config.config));
     if (l.stopGate.gen !== l.gen) l.stopGate = { gen: l.gen, blocks: 0, advisedGen: l.stopGate.advisedGen };
     if (ev.state === "no-changes" || ev.state === "verified") return void 0;
     if (ev.state === "waived") {
@@ -869,7 +978,7 @@ function handleStop(input, ctx) {
       };
     }
     const runner = ev.lastFail?.runner || ev.lastPass?.runner;
-    const what = ev.state === "failed" ? `${ev.lastFail.runner || "verification"} failed (exit ${ev.lastFail.exit}) and hasn't passed since` : ev.missing ? `not run yet on this code: ${ev.missing.join(", ")}` : ev.untested ? `${ev.untested} passed, but no test has run on this code` : `${plural(ev.editsSinceLastPass || 1, "code edit")} since the last passing check`;
+    const what = openText(ev);
     const cmds = ev.missing ? ev.missing.slice(0, 3).join(", ") : suggestedCommands(ctx, runner);
     const advise = () => {
       if (l.stopGate.advisedGen === l.gen) return void 0;

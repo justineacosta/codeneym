@@ -18,6 +18,8 @@ Start with `/codeneym:doctor`.
 | Tests passed but still "unverified" | piped, `;`, `\|\|`, background, or unknown runner | run the command directly |
 | "passed, but no test has run on this code" | only a linter or type checker ran | run the tests; without tests, list your checks in `verify.commands` |
 | Tests passed but aren't recorded | the output says no test ran, or a flag such as `--passWithNoTests` allows that | run them without the flag, and check the filter |
+| "not run yet on this code" names a package's check | that package is an area and was edited | run it, or a check of the whole project |
+| Not sure why something doesn't count | | `cli explain --command "…"` |
 | Your command is never recorded | not on the built-in list, or `verify.commands` is set and doesn't include it | add it to `verify.commands` |
 | Built-in runners stopped counting | `verify.commands` replaces the list | list every check |
 | Verified, then stale | a later edit, including by a formatter or script | run the check again |
@@ -35,7 +37,8 @@ Start with `/codeneym:doctor`.
 | `CN_TASK_ATTEMPTS` | three attempts used | decide: new task or change the plan |
 | `CN_TASK_SCOPE` | files outside the task changed | `task scope --decision accept\|drop` |
 | `CN_TASK_UNVERIFIED` | no current passing check | run the named checks |
-| `CN_TASK_REVIEW_REQUIRED` | no current independent approval | get a review of the current files |
+| `CN_TASK_REVIEW_REQUIRED` | no current independent approval, or the named agent never finished | get a review of the current files |
+| `STOP: changed outside the scope` | an autopilot run changed files its contract doesn't name | look at them; undo them, or arm a new contract |
 | `CN_INTEGRATE_CONFLICT` | main tree changed the same files | merge by hand or re-dispatch |
 | `CN_VERDICT_STALE` | code changed since the review | review again |
 | `CN_BAR_LOWERED` | new skips, suppressions or deleted tests | justify or undo |

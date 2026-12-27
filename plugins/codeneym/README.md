@@ -22,7 +22,7 @@ bug with a failing test before fixing it, and records which checks really ran.
   `codeneym:interrogator` (runs code, can't edit), `codeneym:browser-tester` (uses a page, needs Playwright).
 - **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/04-orchestration.md)): 13 playbooks, 12 coordinator
   modules and 5 principle files, read only when needed (no always-loaded cost).
-- **6 hooks**: session digest, change tracker, evidence recorder, outside recorder (browser steps, planted text), waiver gate, stop gate (bundled Node scripts in
+- **8 hooks**: session digest, change tracker, evidence recorder, outside recorder (browser steps, planted text), agent recorder, commit gate, waiver gate, stop gate (bundled Node scripts in
   `dist/hooks/`, started without a shell, fail-open, no network).
 - **1 workflow**: `/codeneym:review-lenses` (parallel review lenses for the full track).
 - **Optional integrations**: Context7 for library documentation and Playwright for trying out pages, if you have

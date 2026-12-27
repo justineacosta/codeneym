@@ -27,6 +27,7 @@
 |---|---|---|
 | `version` | — | must be 1 |
 | `verify.commands` | `[]` | replaces the built-in list; no-op commands rejected. If it names tests too, a linter alone isn't enough |
+| `verify.areas` | `[]` | folders with checks of their own: `{ paths, commands }`; no pattern for the whole project |
 | `verify.required` | `any` | `all` requires each command separately; no chained entries |
 | `enforcement.floor` | `off` | off, advise, enforce |
 | `evidence.ignore` | `**/*.md`, `docs/**`, `.codeneym/**` | yours replaces the default (`.codeneym/**` stays); match-everything patterns rejected |

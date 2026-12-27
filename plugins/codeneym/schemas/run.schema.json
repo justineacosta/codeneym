@@ -125,7 +125,11 @@
         "armed": { "type": "boolean" },
         "iterations": { "type": "integer" },
         "consecutiveFailures": { "type": "integer" },
-        "stopped": { "type": ["string", "null"] }
+        "stopped": { "type": ["string", "null"] },
+        "tree": {
+          "type": ["object", "null"],
+          "description": "Hashes of the files when it was armed, to see what changed outside the scope."
+        }
       }
     },
     "verdicts": {
@@ -146,7 +150,11 @@
           "head": { "type": ["string", "null"] },
           "task": { "type": ["string", "null"] },
           "by": { "type": "string" },
-          "at": { "type": "string" }
+          "at": { "type": "string" },
+          "seen": {
+            "type": "boolean",
+            "description": "Did the hooks see this agent finish? Absent when that isn't known."
+          }
         }
       }
     },

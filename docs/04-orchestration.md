@@ -150,7 +150,9 @@ worktrees from the default branch unless your settings have `"worktree": { "base
    recognizes (unrecognized ones are listed as not confirmed);
 3. the ledger generation isn't older than the dispatch;
 4. at L3+, the latest verdict by someone other than the owner approves;
-5. the reviewed diff of the task's files equals their current content.
+5. the reviewed diff of the task's files equals their current content;
+6. if the verdict names one of codeneym's agents and this session has a record, that agent finished after the task started.
+   Where the record can't tell (another session, a person, the lens workflow), the reply calls the review unconfirmed.
 
 If the lead edits a worker's files after collecting them, the lead counts as an author and its approval doesn't count.
 The level recorded at dispatch is used too, so lowering the run's level doesn't remove the review.
@@ -225,7 +227,10 @@ later contract lists. A hedged answer isn't a yes.
 Loop: smallest next unit → verify → checkpoint → run the predicate → `run autonomy tick --outcome pass|fail|done`. It
 stops at the goal or a limit. `done` is refused when the CLI can see the goal isn't reached (open tasks, or the
 predicate command has no pass on the current code). For a predicate it doesn't recognize as a check, `done` is accepted
-and marked self-reported. The `scope` and `ceiling` values are validated, but the loop relies on Claude to respect them.
+and marked self-reported. At each `tick` the CLI compares the files with
+those at arming: a change outside `scope`, by any tool, stops the run. An edit tool outside the scope is reported to Claude at
+once. While a run is armed, `git push` and `gh pr create` are denied, and `git commit` if `ceiling.commits` is `none`.
+`install` and `network` still rely on Claude.
 
 ## Report
 

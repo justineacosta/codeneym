@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Go ahead and implement task 1 from the plan we agreed: the parser module.
+
+Use /codeneym:build for this.

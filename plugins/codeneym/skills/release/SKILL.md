@@ -46,8 +46,9 @@ and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`
    - **Tag a release**: version bump per the project's convention, release notes from
      `${CLAUDE_PLUGIN_ROOT}/templates/release-notes.md`, tag locally; push the tag only if asked.
 5. **Wait** for an explicit choice. Then execute only that option.
-6. **Release notes / PR body** include: changes, `EVIDENCE:` (commands and outcomes at this commit),
-   `NOT CHECKED:`, and a rollback note.
+6. **Release notes / PR body** include: changes, the output of
+   `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" ledger summary --data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"`
+   unchanged (with a run: `--work <id> --base <ref>` adds the review), `NOT CHECKED:`, and a rollback note.
 7. Mark the work item done: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" workspace update --work <id> --phase done`.
 
 ## Output contract

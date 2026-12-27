@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Add 'notifications' to the app. I'm not sure exactly what that should include yet.
+
+Use /codeneym:define for this.

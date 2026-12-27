@@ -169,7 +169,7 @@ var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
     version: 1,
-    verify: { commands: [], required: "any" },
+    verify: { commands: [], required: "any", areas: [] },
     enforcement: { floor: "off" },
     evidence: { ignore: [...DEFAULT_EVIDENCE_IGNORE] },
     tracks: { minimum: [] },
@@ -209,6 +209,34 @@ function strList(v, where, errors) {
 function checkKeys(o, allowed, where, errors) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errors.push(`${where}: unknown key "${k}"`);
 }
+function readAreas(v, errors) {
+  if (v === void 0) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST) {
+    errors.push(`verify.areas must be an array of at most ${MAX_LIST} areas`);
+    return [];
+  }
+  const out = [];
+  v.forEach((a, i) => {
+    const where = `verify.areas[${i}]`;
+    const before = errors.length;
+    if (!isObj(a)) {
+      errors.push(`${where} must be an object`);
+      return;
+    }
+    checkKeys(a, ["paths", "commands"], where, errors);
+    const paths = strList(a.paths, `${where}.paths`, errors) ?? [];
+    const commands = strList(a.commands, `${where}.commands`, errors) ?? [];
+    if (paths.length === 0 || commands.length === 0)
+      errors.push(`${where} needs at least one path and one command`);
+    if (paths.some((g) => BROAD_GLOB_RE.test(g.trim())))
+      errors.push(`${where}: pattern too broad; use verify.commands for the whole project`);
+    if (commands.some((c) => NOOP_COMMAND_RE.test(c.trim())))
+      errors.push(`${where} contains a no-op command`);
+    if (commands.some((c) => /[;&|]/.test(c))) errors.push(`${where}: list each command separately`);
+    if (errors.length === before) out.push({ paths, commands });
+  });
+  return out;
+}
 function validateConfig(raw) {
   const errors = [];
   const cfg = defaultConfig();
@@ -218,7 +246,8 @@ function validateConfig(raw) {
   if (raw.verify !== void 0) {
     if (!isObj(raw.verify)) errors.push(`"verify" must be an object`);
     else {
-      checkKeys(raw.verify, ["commands", "required"], "verify", errors);
+      checkKeys(raw.verify, ["commands", "required", "areas"], "verify", errors);
+      cfg.verify.areas = readAreas(raw.verify.areas, errors);
       const c = strList(raw.verify.commands, "verify.commands", errors);
       if (c) {
         const noop = c.filter((x) => NOOP_COMMAND_RE.test(x.trim()));
@@ -400,6 +429,17 @@ function effectiveEnforcement(user, project2) {
 }
 function requiredChecks(project2) {
   return project2.verify.required === "all" ? project2.verify.commands.map((c) => c.trim().replace(/\s+/g, " ")) : [];
+}
+var tidy = (c) => c.trim().replace(/\s+/g, " ");
+function areaCommands(project2) {
+  return [...new Set(project2.verify.areas.flatMap((a) => a.commands.map(tidy)))];
+}
+function checkRules(project2) {
+  return {
+    required: requiredChecks(project2),
+    areas: project2.verify.areas.map((a) => ({ paths: a.paths, commands: a.commands.map(tidy) })),
+    whole: project2.verify.commands.map(tidy)
+  };
 }
 
 // src/lib/fsx.ts
@@ -626,13 +666,265 @@ function withRange(cwd, base, head, use) {
   }
 }
 
-// src/lib/journal.ts
-import { appendFileSync, existsSync as existsSync3, mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs";
+// src/lib/integrations.ts
+import { existsSync as existsSync3, readdirSync, readFileSync as readFileSync3 } from "node:fs";
+import { homedir } from "node:os";
 import { join as join4 } from "node:path";
-function journalPath(projectDir, workId2) {
-  return join4(workDir(projectDir, workId2), "journal.md");
+
+// src/lib/frontmatter.ts
+function scalar(raw) {
+  const v = raw.trim();
+  if (v.startsWith('"') && v.endsWith('"') || v.startsWith("'") && v.endsWith("'")) {
+    const inner = v.slice(1, -1);
+    return v.startsWith('"') ? inner.replace(/\\"/g, '"').replace(/\\\\/g, "\\") : inner.replace(/''/g, "'");
+  }
+  if (v === "true") return true;
+  if (v === "false") return false;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  return v;
 }
-function clean(s, max) {
+function splitList(s) {
+  const out = [];
+  let item = "";
+  let quote = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) {
+      item += c;
+      if (c === "\\" && quote === '"') item += s[++i] ?? "";
+      else if (c === quote) quote = "";
+    } else if (c === ",") {
+      out.push(item);
+      item = "";
+    } else {
+      if ((c === '"' || c === "'") && !item.trim()) quote = c;
+      item += c;
+    }
+  }
+  return [...out, item];
+}
+function parseFrontmatter(text) {
+  const src = text.replace(/^﻿/, "").replace(/\r\n/g, "\n");
+  if (!src.startsWith("---\n")) return { data: {}, body: src, errors: [], hasFrontmatter: false };
+  const end = src.indexOf("\n---", 4);
+  if (end < 0)
+    return { data: {}, body: src, errors: ["frontmatter has no closing ---"], hasFrontmatter: true };
+  const lines = src.slice(4, end).split("\n");
+  const body = src.slice(end + 4).replace(/^\n/, "");
+  const data = {};
+  const errors = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim() || line.trimStart().startsWith("#")) {
+      i++;
+      continue;
+    }
+    const m = /^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?$/.exec(line);
+    if (!m) {
+      errors.push(`line ${i + 1}: cannot parse ${JSON.stringify(line)}`);
+      i++;
+      continue;
+    }
+    const key = m[1];
+    const rest = (m[2] ?? "").trim();
+    if (key in data) errors.push(`duplicate key ${key}`);
+    if (rest === ">" || rest === "|" || rest === ">-" || rest === "|-") {
+      const parts = [];
+      i++;
+      while (i < lines.length && (/^\s+\S/.test(lines[i]) || lines[i] === "")) {
+        parts.push(lines[i].trim());
+        i++;
+      }
+      data[key] = rest.startsWith(">") ? parts.join(" ").replace(/\s+/g, " ").trim() : parts.join("\n").trim();
+      continue;
+    }
+    if (rest === "") {
+      const items = [];
+      const map = {};
+      i++;
+      while (i < lines.length && /^\s+\S/.test(lines[i])) {
+        const l = lines[i].trim();
+        if (l.startsWith("- ")) items.push(String(scalar(l.slice(2))));
+        else {
+          const mm = /^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/.exec(l);
+          if (mm) map[mm[1]] = mm[2] === "" ? "" : scalar(mm[2]);
+          else errors.push(`line ${i + 1}: cannot parse nested ${JSON.stringify(l)}`);
+        }
+        i++;
+      }
+      data[key] = items.length > 0 ? items : map;
+      continue;
+    }
+    if (rest.startsWith("[") && rest.endsWith("]")) {
+      data[key] = splitList(rest.slice(1, -1)).map((s) => String(scalar(s))).filter((s) => s.length > 0);
+    } else data[key] = scalar(rest);
+    i++;
+  }
+  return { data, body, errors, hasFrontmatter: true };
+}
+function estimateTokens(text) {
+  return Math.ceil(text.length / 3.5 * 1.1);
+}
+
+// src/lib/integrations.ts
+var INTEGRATION_CLASSES = ["core", "conditional", "optional"];
+var str2 = (v) => typeof v === "string" ? v : "";
+var list = (v) => Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === "string" && v ? [v] : [];
+function readRegistry(pluginRoot2) {
+  const dir = join4(pluginRoot2, "integrations");
+  if (!existsSync3(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith(".md")).sort().map((f) => {
+    const d = parseFrontmatter(readFileSync3(join4(dir, f), "utf8")).data;
+    return {
+      name: str2(d.name) || f.replace(/\.md$/, ""),
+      class: str2(d.class),
+      purpose: str2(d.purpose),
+      servers: list(d.servers),
+      usedBy: list(d.used_by),
+      fallback: str2(d.fallback)
+    };
+  });
+}
+var obj = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
+var strings = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+var load = (path) => obj(readJson(path));
+var clean = (s) => s.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim().slice(0, 60);
+var toolName = (s) => clean(s).replace(/[^\w-]/g, "_");
+var configDir = (env) => env.CLAUDE_CONFIG_DIR || join4(homedir(), ".claude");
+function installedPlugins(project2, env) {
+  const dir = configDir(env);
+  const enabled = Object.assign(
+    {},
+    ...[
+      join4(dir, "settings.json"),
+      join4(project2, ".claude", "settings.json"),
+      join4(project2, ".claude", "settings.local.json")
+    ].map((f) => obj(load(f).enabledPlugins))
+  );
+  const out = [];
+  for (const [id, v] of Object.entries(obj(load(join4(dir, "plugins", "installed_plugins.json")).plugins))) {
+    const entry = (Array.isArray(v) ? v : [v]).map(obj).find(
+      (e) => typeof e.installPath === "string" && (typeof e.projectPath !== "string" || samePlace(e.projectPath, project2))
+    );
+    if (entry)
+      out.push({ id, name: id.split("@")[0], path: entry.installPath, on: enabled[id] === true });
+  }
+  return out;
+}
+function pluginServers(path) {
+  const file = load(join4(path, ".mcp.json"));
+  const own = obj(load(join4(path, ".claude-plugin", "plugin.json")).mcpServers);
+  const inFile = "mcpServers" in file ? obj(file.mcpServers) : file;
+  return [.../* @__PURE__ */ new Set([...Object.keys(inFile), ...Object.keys(own)])];
+}
+function findServers(project2, env = process.env) {
+  const out = [];
+  const global = load(
+    env.CLAUDE_CONFIG_DIR ? join4(env.CLAUDE_CONFIG_DIR, ".claude.json") : join4(homedir(), ".claude.json")
+  );
+  const here = obj(
+    Object.entries(obj(global.projects)).find(([dir]) => {
+      try {
+        return samePlace(dir, project2);
+      } catch {
+        return false;
+      }
+    })?.[1]
+  );
+  const off = /* @__PURE__ */ new Set([...strings(here.disabledMcpServers), ...strings(here.disabledMcpjsonServers)]);
+  for (const p of installedPlugins(project2, env))
+    for (const s of pluginServers(p.path))
+      out.push({
+        name: s,
+        from: `plugin ${clean(p.id)}`,
+        tools: `mcp__plugin_${toolName(p.name)}_${toolName(s)}__*`,
+        on: p.on && !off.has(`plugin:${p.name}:${s}`)
+      });
+  const direct = (servers, from) => {
+    for (const s of Object.keys(obj(servers)))
+      out.push({ name: s, from, tools: `mcp__${toolName(s)}__*`, on: !off.has(s) });
+  };
+  direct(global.mcpServers, "your own servers");
+  direct(here.mcpServers, "your own servers for this folder");
+  direct(load(join4(project2, ".mcp.json")).mcpServers, "the project's .mcp.json");
+  return out;
+}
+function stateOf(entry, servers) {
+  const names = new Set(entry.servers.map((s) => s.toLowerCase()));
+  const all = servers.filter((s) => names.has(s.name.toLowerCase()));
+  const on = all.filter((s) => s.on);
+  return { state: on.length ? "configured" : all.length ? "off" : "missing", sources: on.length ? on : all };
+}
+var SIMILAR = [
+  ["audit", /secur|audit/],
+  ["build", /implement|feature-dev/],
+  ["debug", /debug/],
+  ["define", /brainstorm|requirement|\bspec/],
+  ["orchestrate", /orchestrat|parallel-agents|subagent-driven/],
+  ["plan", /\bplans?\b|architect/],
+  ["release", /releas|finishing-a/],
+  ["research", /research/],
+  ["review", /review/],
+  ["test-first", /tdd|test-driven/],
+  ["verify", /verif/]
+];
+function otherPlugins(project2, env = process.env) {
+  const names = (dir) => {
+    try {
+      return readdirSync(dir).map((f) => f.replace(/\.md$/, "").toLowerCase());
+    } catch {
+      return [];
+    }
+  };
+  return installedPlugins(project2, env).filter((p) => p.on && !/^codeneym(-guard)?$/.test(p.name)).map((p) => {
+    const skills = [...names(join4(p.path, "skills")), ...names(join4(p.path, "commands"))];
+    const agents = names(join4(p.path, "agents"));
+    const events = Object.keys(obj(load(join4(p.path, "hooks", "hooks.json")).hooks));
+    return {
+      id: clean(p.id),
+      name: clean(p.name),
+      skills: skills.length,
+      agents: agents.length,
+      hooks: events.filter((e) => /^[A-Z][A-Za-z]{2,30}$/.test(e)),
+      similar: SIMILAR.filter(([, re]) => [...skills, ...agents].some((n) => re.test(n))).map(([s]) => s)
+    };
+  });
+}
+function describeIntegrations(pluginRoot2, project2, env = process.env) {
+  const servers = findServers(project2, env);
+  const integrations = readRegistry(pluginRoot2).map((x) => ({ ...x, ...stateOf(x, servers) }));
+  const plugins = otherPlugins(project2, env);
+  const count = (n, what) => n ? `${n} ${what}${n === 1 ? "" : "s"}` : "";
+  const lines = ["Integrations (configured doesn't mean connected: only your list of tools shows that)"];
+  for (const x of integrations) {
+    const where = x.sources.map((s) => `${s.tools} from ${s.from}`).join("; ");
+    const says = x.state === "missing" ? `not found. Without it: ${x.fallback}` : x.state === "off" ? `switched off (${x.sources.map((s) => s.from).join("; ")}). Only the user switches it on. Without it: ${x.fallback}` : x.sources.length > 1 ? `there ${x.sources.length} times, use the first: ${where}` : `configured: ${where}`;
+    lines.push(`  ${x.name} (${x.class}): ${says}`);
+  }
+  lines.push("Other active plugins");
+  for (const p of plugins) {
+    const has = [
+      count(p.skills, "skill"),
+      count(p.agents, "agent"),
+      p.hooks.length ? `hooks on ${p.hooks.join(", ")}` : ""
+    ];
+    lines.push(
+      `  ${p.id}: ${has.filter(Boolean).join(", ") || "no skills, agents or hooks"}${p.similar.length ? ` · similar to codeneym's ${p.similar.join(", ")}` : ""}`
+    );
+  }
+  if (!plugins.length) lines.push("  none");
+  lines.push("For one job use one of two similar skills, not both; what the user named goes first.");
+  return { text: lines.join("\n"), integrations, plugins };
+}
+
+// src/lib/journal.ts
+import { appendFileSync, existsSync as existsSync4, mkdirSync as mkdirSync2, readFileSync as readFileSync4 } from "node:fs";
+import { join as join5 } from "node:path";
+function journalPath(projectDir, workId2) {
+  return join5(workDir(projectDir, workId2), "journal.md");
+}
+function clean2(s, max) {
   return redact(
     s.replace(/[\r\n]+/g, " ").replace(/·/g, "-").trim()
   ).slice(0, max);
@@ -640,15 +932,15 @@ function clean(s, max) {
 function formatEntry(e, now = /* @__PURE__ */ new Date()) {
   return [
     now.toISOString().slice(0, 19).replace("T", " "),
-    clean(e.actor, 60) || "main",
-    clean(e.task ?? "", 12) || "-",
-    clean(e.event, 60),
-    clean(e.outcome ?? "", 300) || "-"
+    clean2(e.actor, 60) || "main",
+    clean2(e.task ?? "", 12) || "-",
+    clean2(e.event, 60),
+    clean2(e.outcome ?? "", 300) || "-"
   ].join(" · ");
 }
 function appendJournal(projectDir, workId2, e, now = /* @__PURE__ */ new Date()) {
   const path = journalPath(projectDir, workId2);
-  if (!existsSync3(path)) {
+  if (!existsSync4(path)) {
     mkdirSync2(workDir(projectDir, workId2), { recursive: true });
     appendFileSync(
       path,
@@ -667,8 +959,8 @@ function appendJournal(projectDir, workId2, e, now = /* @__PURE__ */ new Date())
 }
 function readJournal(projectDir, workId2, tail) {
   const path = journalPath(projectDir, workId2);
-  if (!existsSync3(path)) return [];
-  const lines = readFileSync3(path, "utf8").split(/\r?\n/).filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
+  if (!existsSync4(path)) return [];
+  const lines = readFileSync4(path, "utf8").split(/\r?\n/).filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
   return tail ? lines.slice(-tail) : lines;
 }
 
@@ -712,16 +1004,16 @@ function matchesAny(path, globs) {
 
 // src/lib/tree.ts
 import { lstatSync } from "node:fs";
-import { join as join5 } from "node:path";
+import { join as join6 } from "node:path";
 var MAX_FILES = 1e3;
 var MAX_HASHED = 20 * 1024 * 1024;
 var GONE = "-";
-var list = (out) => out.split("\0").filter(Boolean);
+var list2 = (out) => out.split("\0").filter(Boolean);
 function readStatus(cwd) {
   const flags = ["--porcelain=v2", "--branch", "-z", "--no-renames", "--untracked-files=all"];
   let head = null;
   const files = [];
-  for (const e of list(git(cwd, ["--no-optional-locks", "status", ...flags]))) {
+  for (const e of list2(git(cwd, ["--no-optional-locks", "status", ...flags]))) {
     const oid = /^# branch\.oid ([0-9a-f]+)$/.exec(e)?.[1];
     if (oid) head = oid;
     const path = /^(?:\? |1 (?:\S+ ){7}|u (?:\S+ ){9})([\s\S]+)$/.exec(e)?.[1];
@@ -737,7 +1029,7 @@ function treeState(cwd, keep) {
     const dirty = {};
     const toHash = [];
     for (const f of files) {
-      const st = lstatSync(join5(cwd, f), { throwIfNoEntry: false });
+      const st = lstatSync(join6(cwd, f), { throwIfNoEntry: false });
       if (!st) dirty[f] = GONE;
       else if (st.isFile() && st.size <= MAX_HASHED) toHash.push(f);
       else if (!st.isDirectory()) dirty[f] = `${st.size}:${st.mtimeMs}`;
@@ -769,7 +1061,7 @@ function committed(cwd, head, files) {
   return out;
 }
 function changedBetween(cwd, a, b, keep) {
-  const moved = a.head && b.head && a.head !== b.head ? list(git(cwd, ["diff", "--name-only", "--no-renames", "-z", a.head, b.head])).filter(
+  const moved = a.head && b.head && a.head !== b.head ? list2(git(cwd, ["diff", "--name-only", "--no-renames", "-z", a.head, b.head])).filter(
     (f) => !/[\r\n]/.test(f) && keep(f)
   ) : [];
   const files = [.../* @__PURE__ */ new Set([...Object.keys(a.dirty), ...Object.keys(b.dirty), ...moved])].filter(
@@ -787,6 +1079,8 @@ function changedBetween(cwd, a, b, keep) {
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";
 var MAX_RECORDS = 200;
+var MAX_FILES2 = 500;
+var EVERY_FILE = "*";
 function newLedger(sessionId2, cwd, now = /* @__PURE__ */ new Date()) {
   return {
     schema: LEDGER_SCHEMA,
@@ -823,9 +1117,15 @@ function updateLedger(dataDir2, sessionId2, cwd, fn) {
   });
 }
 function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
+  const paths = typeof path === "string" ? [path] : path;
   l.gen += 1;
   l.editsSinceLastPass += 1;
-  l.lastEdit = { gen: l.gen, path, agentType, at: now.toISOString() };
+  l.lastEdit = { gen: l.gen, path: paths[0] ?? "", agentType, at: now.toISOString() };
+  if (l.gen === 1) l.files = {};
+  if (l.files) {
+    for (const p of paths) l.files[p] = l.gen;
+    if (Object.keys(l.files).length > MAX_FILES2) l.files = { [EVERY_FILE]: l.gen };
+  }
   l.edited = true;
 }
 function lookAtTree(cwd) {
@@ -840,7 +1140,7 @@ function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
       changed = changedBetween(l.cwd, l.tree, tree, keep);
     } catch {
     }
-    if (changed.length > 0) recordEdit(l, changed[0], null, now);
+    if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
   l.shell = false;
@@ -858,8 +1158,64 @@ function currentLedger(dataDir2, sessionId2) {
 function recordWaiver(l, reason, now = /* @__PURE__ */ new Date()) {
   l.records.push({ kind: "waiver", gen: l.gen, reason, at: now.toISOString() });
 }
-function evidence(l, required = []) {
-  const atGen = l.records.filter((r) => r.gen === l.gen);
+function evidence(l, rules = []) {
+  if (!("areas" in rules)) return judge(l, l.gen, rules);
+  if (rules.areas.length === 0 || !l.files) return judge(l, l.gen, rules.required);
+  return judgeAreas(l, l.files, rules);
+}
+var ranBy = (r) => r.outcome === "pass" ? r.runners ?? [r.runner] : [r.runner];
+function judgeAreas(l, files, rules) {
+  const { areas, whole, required } = rules;
+  const edited = areas.map(() => 0);
+  let elsewhere = 0;
+  for (const [file, gen] of Object.entries(files)) {
+    const hit = areas.map((a) => file === EVERY_FILE || matchesAny(file, a.paths));
+    hit.forEach((h, i) => {
+      if (h) edited[i] = Math.max(edited[i], gen);
+    });
+    if (file === EVERY_FILE || !hit.includes(true)) elsewhere = Math.max(elsewhere, gen);
+  }
+  const base = {
+    gen: l.gen,
+    editsSinceLastPass: l.editsSinceLastPass,
+    lastPass: l.records.findLast(
+      (r) => r.kind === "verify" && r.outcome === "pass" && !r.static
+    )
+  };
+  const waivedAt = l.records.findLastIndex((r) => r.kind === "waiver" && r.gen === l.gen);
+  const missing = [];
+  let lastFail;
+  let waived = false;
+  const verifies = (since) => l.records.flatMap((r, at) => r.kind === "verify" && r.gen >= since ? [{ r, at }] : []);
+  areas.forEach((a, i) => {
+    if (!edited[i]) return;
+    const seen = verifies(edited[i]);
+    const covered = seen.some(
+      ({ r }) => r.outcome === "pass" && !r.static && ranBy(r).some((x) => whole.includes(x))
+    );
+    for (const command of a.commands) {
+      const last = seen.findLast(({ r }) => ranBy(r).includes(command));
+      if (last?.r.outcome === "pass" || !last && covered) continue;
+      if (last ? last.at < waivedAt : waivedAt >= 0) waived = true;
+      else if (last) lastFail = last.r;
+      else if (!missing.includes(command)) missing.push(command);
+    }
+  });
+  const own = new Set(areas.flatMap((a) => a.commands).filter((c) => !whole.includes(c)));
+  const rest = elsewhere || required.length ? judge(l, required.length ? l.gen : elsewhere, required, own) : void 0;
+  if (rest?.state === "failed") return rest;
+  if (lastFail) return { state: "failed", ...base, lastFail };
+  const open = [...rest?.missing ?? [], ...missing];
+  if (open.length > 0) return { state: "unverified", ...base, missing: open };
+  if (rest?.state === "unverified") return rest;
+  if (waived || rest?.state === "waived")
+    return { state: "waived", ...base, waiver: l.records[waivedAt] };
+  return { state: l.gen === 0 ? "no-changes" : "verified", ...base };
+}
+function judge(l, since, required, skip) {
+  const atGen = l.records.filter(
+    (r) => r.gen >= since && (r.kind === "waiver" ? r.gen === l.gen : !ranBy(r).every((x) => skip?.has(x)))
+  );
   const verifies = l.records.filter((r) => r.kind === "verify");
   const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass" && !r.static);
   const last = atGen[atGen.length - 1];
@@ -974,7 +1330,7 @@ function field(body, name) {
   }
   return out.filter(Boolean);
 }
-function splitList(text) {
+function splitList2(text) {
   const out = [""];
   let depth = 0;
   let code = false;
@@ -991,7 +1347,7 @@ var NOTHING = /^(?:none\b|nothing\b|n\/a\b|<|[-–—]\s*$)/i;
 var LABEL = /^(?:create|modify|edit|update|change|add|new|delete|remove|tests?)\s*:\s*/i;
 function planFiles(items) {
   const out = [];
-  for (const entry of items.flatMap((x) => splitList(x.replace(LABEL, "")))) {
+  for (const entry of items.flatMap((x) => splitList2(x.replace(LABEL, "")))) {
     let rest = entry.replace(LABEL, "");
     const found = [];
     for (let m = /^`([^`]+)`(?:\s+and\b)?\s*/.exec(rest); m; m = /^`([^`]+)`(?:\s+and\b)?\s*/.exec(rest)) {
@@ -1036,102 +1392,6 @@ function planDepends(items) {
   return [...ids];
 }
 
-// src/lib/frontmatter.ts
-function scalar(raw) {
-  const v = raw.trim();
-  if (v.startsWith('"') && v.endsWith('"') || v.startsWith("'") && v.endsWith("'")) {
-    const inner = v.slice(1, -1);
-    return v.startsWith('"') ? inner.replace(/\\"/g, '"').replace(/\\\\/g, "\\") : inner.replace(/''/g, "'");
-  }
-  if (v === "true") return true;
-  if (v === "false") return false;
-  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
-  return v;
-}
-function splitList2(s) {
-  const out = [];
-  let item = "";
-  let quote = "";
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (quote) {
-      item += c;
-      if (c === "\\" && quote === '"') item += s[++i] ?? "";
-      else if (c === quote) quote = "";
-    } else if (c === ",") {
-      out.push(item);
-      item = "";
-    } else {
-      if ((c === '"' || c === "'") && !item.trim()) quote = c;
-      item += c;
-    }
-  }
-  return [...out, item];
-}
-function parseFrontmatter(text) {
-  const src = text.replace(/^﻿/, "").replace(/\r\n/g, "\n");
-  if (!src.startsWith("---\n")) return { data: {}, body: src, errors: [], hasFrontmatter: false };
-  const end = src.indexOf("\n---", 4);
-  if (end < 0)
-    return { data: {}, body: src, errors: ["frontmatter has no closing ---"], hasFrontmatter: true };
-  const lines = src.slice(4, end).split("\n");
-  const body = src.slice(end + 4).replace(/^\n/, "");
-  const data = {};
-  const errors = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim() || line.trimStart().startsWith("#")) {
-      i++;
-      continue;
-    }
-    const m = /^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?$/.exec(line);
-    if (!m) {
-      errors.push(`line ${i + 1}: cannot parse ${JSON.stringify(line)}`);
-      i++;
-      continue;
-    }
-    const key = m[1];
-    const rest = (m[2] ?? "").trim();
-    if (key in data) errors.push(`duplicate key ${key}`);
-    if (rest === ">" || rest === "|" || rest === ">-" || rest === "|-") {
-      const parts = [];
-      i++;
-      while (i < lines.length && (/^\s+\S/.test(lines[i]) || lines[i] === "")) {
-        parts.push(lines[i].trim());
-        i++;
-      }
-      data[key] = rest.startsWith(">") ? parts.join(" ").replace(/\s+/g, " ").trim() : parts.join("\n").trim();
-      continue;
-    }
-    if (rest === "") {
-      const items = [];
-      const map = {};
-      i++;
-      while (i < lines.length && /^\s+\S/.test(lines[i])) {
-        const l = lines[i].trim();
-        if (l.startsWith("- ")) items.push(String(scalar(l.slice(2))));
-        else {
-          const mm = /^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/.exec(l);
-          if (mm) map[mm[1]] = mm[2] === "" ? "" : scalar(mm[2]);
-          else errors.push(`line ${i + 1}: cannot parse nested ${JSON.stringify(l)}`);
-        }
-        i++;
-      }
-      data[key] = items.length > 0 ? items : map;
-      continue;
-    }
-    if (rest.startsWith("[") && rest.endsWith("]")) {
-      data[key] = splitList2(rest.slice(1, -1)).map((s) => String(scalar(s))).filter((s) => s.length > 0);
-    } else data[key] = scalar(rest);
-    i++;
-  }
-  return { data, body, errors, hasFrontmatter: true };
-}
-function estimateTokens(text) {
-  return Math.ceil(text.length / 3.5 * 1.1);
-}
-
 // src/lib/task.ts
 var TASK_SCHEMA = "codeneym.task/1";
 var RESULT_SCHEMA = "codeneym.result/1";
@@ -1160,7 +1420,7 @@ var TASK_ID_RE = /^T\d{1,3}(?:\.\d{1,3})?$/;
 var ARENA_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 var ISOLATION = ["none", "worktree"];
 var REQUIRED_SECTIONS = ["Objective", "Acceptance criteria", "Verification"];
-function list2(v) {
+function list3(v) {
   if (v === void 0 || v === "") return [];
   if (Array.isArray(v)) return v.map(String).filter(Boolean);
   if (typeof v === "string") return [v];
@@ -1200,11 +1460,11 @@ function parseTask(md) {
   if (!owner) errors.push('owner is required (an agent type, or "main")');
   for (const k of ["depends_on", "files_owned", "permissions"])
     if (!(k in d)) errors.push(`${k} is required`);
-  const depends_on = list2(d.depends_on);
+  const depends_on = list3(d.depends_on);
   for (const dep of depends_on)
     if (!TASK_ID_RE.test(dep)) errors.push(`depends_on entry ${JSON.stringify(dep)} is not a task id`);
   if (depends_on.includes(id)) errors.push("a task cannot depend on itself");
-  const files_owned = list2(d.files_owned);
+  const files_owned = list3(d.files_owned);
   for (const f of files_owned)
     if (f.startsWith("/") || /^[A-Za-z]:/.test(f) || f.split("/").includes(".."))
       errors.push(`files_owned entry ${JSON.stringify(f)} must be a repository-relative glob`);
@@ -1237,16 +1497,16 @@ function parseTask(md) {
       owner,
       depends_on,
       files_owned,
-      files_read: list2(d.files_read),
+      files_read: list3(d.files_read),
       isolation,
       ...arena === void 0 ? {} : { arena },
-      skills: list2(d.skills),
+      skills: list3(d.skills),
       permissions: {
         commits: perm.commits === true,
         installs: perm.installs === true,
         network: perm.network === true
       },
-      approval_required: list2(d.approval_required),
+      approval_required: list3(d.approval_required),
       timeout_turns: timeout,
       attempt
     },
@@ -1356,7 +1616,7 @@ function parseResult(md) {
       status,
       agent: String(d.agent ?? ""),
       attempt: d.attempt === void 0 ? 1 : Number(d.attempt),
-      files_changed: list2(d.files_changed)
+      files_changed: list3(d.files_changed)
     },
     body: fm.body,
     errors
@@ -1415,14 +1675,14 @@ function scopeViolations(changed, owned) {
 }
 
 // src/lib/run.ts
-import { join as join6 } from "node:path";
+import { join as join7 } from "node:path";
 var RUN_SCHEMA = "codeneym.run/1";
 var LEVELS = [0, 1, 2, 3, 4];
 var VERDICT_KINDS = ["review", "interrogate", "arena"];
 var VERDICT_RESULTS = ["approve", "changes", "reject"];
 var MAX_CHECKPOINTS = 50;
 function runPath(projectDir, workId2) {
-  return join6(workDir(projectDir, workId2), "run.json");
+  return join7(workDir(projectDir, workId2), "run.json");
 }
 function isRun(v) {
   return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
@@ -1582,11 +1842,13 @@ function validateAutonomy(v) {
     e.push("stop_conditions must be a list of text");
   return e;
 }
-function tickAutonomy(s, outcome, now = /* @__PURE__ */ new Date()) {
+function tickAutonomy(s, outcome, now = /* @__PURE__ */ new Date(), outside = []) {
   if (!s.armed) return "not armed";
   if (s.stopped) return s.stopped;
   s.iterations += 1;
-  if (outcome === "done") s.stopped = "goal reached (predicate passed)";
+  if (outside.length > 0)
+    s.stopped = `changed outside the scope: ${outside.slice(0, 5).join(", ")}${outside.length > 5 ? ` and ${outside.length - 5} more` : ""}`;
+  else if (outcome === "done") s.stopped = "goal reached (predicate passed)";
   else if (outcome === "fail") {
     s.consecutiveFailures += 1;
     if (s.consecutiveFailures >= s.contract.limits.max_consecutive_failures)
@@ -1601,24 +1863,24 @@ function tickAutonomy(s, outcome, now = /* @__PURE__ */ new Date()) {
 }
 
 // src/lib/workspace.ts
-import { existsSync as existsSync4, mkdirSync as mkdirSync3, readdirSync, readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join7 } from "node:path";
+import { existsSync as existsSync5, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "node:fs";
+import { join as join8 } from "node:path";
 var WORK_SCHEMA = "codeneym.work/1";
 var PHASES = ["orient", "define", "plan", "build", "verify", "review", "release", "done"];
 function isWorkState(v) {
   return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
 }
 function readWork(projectDir, id) {
-  const v = readJson(join7(workDir(projectDir, id), "state.json"));
+  const v = readJson(join8(workDir(projectDir, id), "state.json"));
   return isWorkState(v) ? v : void 0;
 }
 function writeWork(projectDir, w) {
-  writeJsonAtomic(join7(workDir(projectDir, w.id), "state.json"), w);
+  writeJsonAtomic(join8(workDir(projectDir, w.id), "state.json"), w);
 }
 function listWork(projectDir) {
   let names = [];
   try {
-    names = readdirSync(runDir(projectDir), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => d.name);
+    names = readdirSync2(runDir(projectDir), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => d.name);
   } catch {
     return [];
   }
@@ -1626,14 +1888,14 @@ function listWork(projectDir) {
 }
 function ensureCodeneymDir(projectDir) {
   const dir = codeneymDir(projectDir);
-  mkdirSync3(join7(dir, "run"), { recursive: true });
-  const gi = join7(dir, ".gitignore");
-  if (!existsSync4(gi)) writeFileSync2(gi, "# codeneym run workspace (local only)\nrun/\n", "utf8");
+  mkdirSync3(join8(dir, "run"), { recursive: true });
+  const gi = join8(dir, ".gitignore");
+  if (!existsSync5(gi)) writeFileSync2(gi, "# codeneym run workspace (local only)\nrun/\n", "utf8");
 }
 function nextSeq(projectDir, id, prefix) {
   let max = 0;
   try {
-    for (const n of readdirSync(workDir(projectDir, id))) {
+    for (const n of readdirSync2(workDir(projectDir, id))) {
       const m = new RegExp(`^${prefix}-(\\d+)\\.md$`).exec(n);
       if (m) max = Math.max(max, Number(m[1]));
     }
@@ -1642,11 +1904,11 @@ function nextSeq(projectDir, id, prefix) {
   return max + 1;
 }
 function sessionFile(projectDir) {
-  return join7(runDir(projectDir), ".session");
+  return join8(runDir(projectDir), ".session");
 }
 function readRecordedSession(projectDir) {
   try {
-    const s = readFileSync4(sessionFile(projectDir), "utf8").trim();
+    const s = readFileSync5(sessionFile(projectDir), "utf8").trim();
     return s || null;
   } catch {
     return null;
@@ -1708,158 +1970,445 @@ function csv(v) {
   return (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-// src/lib/integrations.ts
-import { existsSync as existsSync5, readdirSync as readdirSync2, readFileSync as readFileSync5 } from "node:fs";
-import { homedir } from "node:os";
-import { join as join8 } from "node:path";
-var INTEGRATION_CLASSES = ["core", "conditional", "optional"];
-var str2 = (v) => typeof v === "string" ? v : "";
-var list3 = (v) => Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === "string" && v ? [v] : [];
-function readRegistry(pluginRoot2) {
-  const dir = join8(pluginRoot2, "integrations");
-  if (!existsSync5(dir)) return [];
-  return readdirSync2(dir).filter((f) => f.endsWith(".md")).sort().map((f) => {
-    const d = parseFrontmatter(readFileSync5(join8(dir, f), "utf8")).data;
-    return {
-      name: str2(d.name) || f.replace(/\.md$/, ""),
-      class: str2(d.class),
-      purpose: str2(d.purpose),
-      servers: list3(d.servers),
-      usedBy: list3(d.used_by),
-      fallback: str2(d.fallback)
-    };
-  });
-}
-var obj = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
-var strings = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-var load = (path) => obj(readJson(path));
-var clean2 = (s) => s.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim().slice(0, 60);
-var toolName = (s) => clean2(s).replace(/[^\w-]/g, "_");
-var configDir = (env) => env.CLAUDE_CONFIG_DIR || join8(homedir(), ".claude");
-function installedPlugins(project2, env) {
-  const dir = configDir(env);
-  const enabled = Object.assign(
-    {},
-    ...[
-      join8(dir, "settings.json"),
-      join8(project2, ".claude", "settings.json"),
-      join8(project2, ".claude", "settings.local.json")
-    ].map((f) => obj(load(f).enabledPlugins))
-  );
-  const out = [];
-  for (const [id, v] of Object.entries(obj(load(join8(dir, "plugins", "installed_plugins.json")).plugins))) {
-    const entry = (Array.isArray(v) ? v : [v]).map(obj).find(
-      (e) => typeof e.installPath === "string" && (typeof e.projectPath !== "string" || samePlace(e.projectPath, project2))
-    );
-    if (entry)
-      out.push({ id, name: id.split("@")[0], path: entry.installPath, on: enabled[id] === true });
-  }
-  return out;
-}
-function pluginServers(path) {
-  const file = load(join8(path, ".mcp.json"));
-  const own = obj(load(join8(path, ".claude-plugin", "plugin.json")).mcpServers);
-  const inFile = "mcpServers" in file ? obj(file.mcpServers) : file;
-  return [.../* @__PURE__ */ new Set([...Object.keys(inFile), ...Object.keys(own)])];
-}
-function findServers(project2, env = process.env) {
-  const out = [];
-  const global = load(
-    env.CLAUDE_CONFIG_DIR ? join8(env.CLAUDE_CONFIG_DIR, ".claude.json") : join8(homedir(), ".claude.json")
-  );
-  const here = obj(
-    Object.entries(obj(global.projects)).find(([dir]) => {
-      try {
-        return samePlace(dir, project2);
-      } catch {
-        return false;
-      }
-    })?.[1]
-  );
-  const off = /* @__PURE__ */ new Set([...strings(here.disabledMcpServers), ...strings(here.disabledMcpjsonServers)]);
-  for (const p of installedPlugins(project2, env))
-    for (const s of pluginServers(p.path))
-      out.push({
-        name: s,
-        from: `plugin ${clean2(p.id)}`,
-        tools: `mcp__plugin_${toolName(p.name)}_${toolName(s)}__*`,
-        on: p.on && !off.has(`plugin:${p.name}:${s}`)
-      });
-  const direct = (servers, from) => {
-    for (const s of Object.keys(obj(servers)))
-      out.push({ name: s, from, tools: `mcp__${toolName(s)}__*`, on: !off.has(s) });
+// src/lib/shell-tokenize.ts
+var ParseError = class extends Error {
+};
+var WRAPPERS = /* @__PURE__ */ new Set(["sudo", "doas", "command", "builtin", "nohup", "time", "exec", "env", "nice"]);
+var ESCAPABLE = /* @__PURE__ */ new Set([" ", '"', "'", "\\", ";", "&", "|", "(", ")", "$", "<", ">", "`", "	", "\n"]);
+function tokenize(line) {
+  const segments = [];
+  let words = [];
+  let word = "";
+  let inWord = false;
+  let raw = "";
+  let op = "start";
+  let quote = null;
+  let scope = [];
+  let groups = 0;
+  const endWord = () => {
+    if (inWord) words.push(word);
+    word = "";
+    inWord = false;
   };
-  direct(global.mcpServers, "your own servers");
-  direct(here.mcpServers, "your own servers for this folder");
-  direct(load(join8(project2, ".mcp.json")).mcpServers, "the project's .mcp.json");
-  return out;
+  const endSegment = (next) => {
+    endWord();
+    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
+    else if (next === "|" || next === "&&" || next === "||") {
+    }
+    words = [];
+    raw = "";
+    op = next;
+  };
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    const n = line[i + 1];
+    if (quote) {
+      raw += c;
+      if (c === quote) {
+        quote = null;
+      } else if (quote === '"' && c === "\\" && n !== void 0 && (n === '"' || n === "\\" || n === "$")) {
+        word += n;
+        raw += n;
+        i++;
+      } else if (quote === '"' && c === "`" && n === '"') {
+        word += n;
+        raw += n;
+        i++;
+      } else {
+        word += c;
+      }
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      quote = c;
+      inWord = true;
+      raw += c;
+      continue;
+    }
+    if (c === "\\" && n !== void 0 && ESCAPABLE.has(n)) {
+      word += n;
+      inWord = true;
+      raw += c + n;
+      i++;
+      continue;
+    }
+    if (c === " " || c === "	") {
+      endWord();
+      raw += c;
+      continue;
+    }
+    if (c === "\n" || c === "\r") {
+      endSegment(";");
+      continue;
+    }
+    if (c === ";") {
+      endSegment(";");
+      continue;
+    }
+    if (c === "&") {
+      if (n === "&") {
+        endSegment("&&");
+        i++;
+      } else if (n === ">" || line[i - 1] === ">" || line[i - 1] === "<") {
+        word += c;
+        inWord = true;
+        raw += c;
+      } else if (!inWord && words.length === 0) {
+        raw += c;
+      } else {
+        endSegment("&");
+      }
+      continue;
+    }
+    if (c === "|") {
+      if (n === "|") {
+        endSegment("||");
+        i++;
+      } else {
+        endSegment("|");
+      }
+      continue;
+    }
+    if (c === "$" && n === "(") {
+      endSegment("sub");
+      scope = [...scope, ++groups];
+      i++;
+      continue;
+    }
+    if (c === "{" && n === "}") {
+      word += "{}";
+      inWord = true;
+      raw += "{}";
+      i++;
+      continue;
+    }
+    if (c === "(" || c === ")" || c === "`" || c === "{" || c === "}") {
+      if ((c === "{" || c === "}") && inWord) {
+        word += c;
+        raw += c;
+        continue;
+      }
+      endSegment("sub");
+      if (c === "(") scope = [...scope, ++groups];
+      if (c === ")") scope = scope.slice(0, -1);
+      continue;
+    }
+    word += c;
+    inWord = true;
+    raw += c;
+  }
+  if (quote) throw new ParseError("unbalanced quote");
+  endSegment(";");
+  return segments;
 }
-function stateOf(entry, servers) {
-  const names = new Set(entry.servers.map((s) => s.toLowerCase()));
-  const all = servers.filter((s) => names.has(s.name.toLowerCase()));
-  const on = all.filter((s) => s.on);
-  return { state: on.length ? "configured" : all.length ? "off" : "missing", sources: on.length ? on : all };
+function commandWords(words) {
+  let i = 0;
+  for (; ; ) {
+    const w = words[i];
+    if (w === void 0) break;
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) {
+      i++;
+      continue;
+    }
+    if (WRAPPERS.has(w)) {
+      i++;
+      while (words[i]?.startsWith("-")) {
+        const flag = words[i];
+        i++;
+        if ((flag === "-u" || flag === "-g" || flag === "-n") && words[i] !== void 0) i++;
+      }
+      continue;
+    }
+    break;
+  }
+  return words.slice(i);
 }
-var SIMILAR = [
-  ["audit", /secur|audit/],
-  ["build", /implement|feature-dev/],
-  ["debug", /debug/],
-  ["define", /brainstorm|requirement|\bspec/],
-  ["orchestrate", /orchestrat|parallel-agents|subagent-driven/],
-  ["plan", /\bplans?\b|architect/],
-  ["release", /releas|finishing-a/],
-  ["research", /research/],
-  ["review", /review/],
-  ["test-first", /tdd|test-driven/],
-  ["verify", /verif/]
-];
-function otherPlugins(project2, env = process.env) {
-  const names = (dir) => {
-    try {
-      return readdirSync2(dir).map((f) => f.replace(/\.md$/, "").toLowerCase());
-    } catch {
-      return [];
+function programName(word) {
+  const base = word.replace(/\\/g, "/").split("/").pop() ?? word;
+  return base.toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, "");
+}
+var RUN_VALUE = /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
+function unwrap(words) {
+  let w = commandWords(words);
+  for (; ; ) {
+    const p = programName(w[0] ?? "");
+    let i;
+    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
+    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
+    else if (p === "bundle" && w[1] === "exec") i = 2;
+    else return w;
+    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]) ? 2 : 1;
+    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
+    w = commandWords(w.slice(i));
+  }
+}
+
+// src/lib/verify-classifier.ts
+var PKG_SCRIPT_RE = /^(test(:.*)?|check(:.*)?|lint(:.*)?|typecheck|type-check|verify|ci)$/;
+var STATIC_SCRIPT_RE = /^(lint(:.*)?|typecheck|type-check|check:(types?|lint|format|fmt|style)(:.*)?)$/;
+var STATIC_TOOLS = /* @__PURE__ */ new Set([
+  "mypy",
+  "python -m mypy",
+  "eslint",
+  "pyright",
+  "tsc --noEmit",
+  "vue-tsc --noEmit",
+  "svelte-check",
+  "biome check",
+  "biome lint",
+  "biome ci",
+  "prettier --check",
+  "ruff",
+  "ruff format --check",
+  "go vet",
+  "golangci-lint",
+  "cargo clippy",
+  "cargo check",
+  "cargo fmt --check",
+  "deno check",
+  "deno lint",
+  "flutter analyze",
+  "dart analyze"
+]);
+function taskHit(prefix, tasks, suffix = []) {
+  const checks = tasks.filter((t) => PKG_SCRIPT_RE.test(t));
+  if (checks.length === 0) return null;
+  return {
+    name: [prefix, ...checks, ...suffix].join(" "),
+    static: checks.every((t) => STATIC_SCRIPT_RE.test(t))
+  };
+}
+var PM_VALUE = {
+  npm: /^(--prefix|-C|-w|--workspace)$/,
+  pnpm: /^(--filter|--filter-prod|-F|-C|--dir)$/,
+  yarn: /^(--cwd|workspace)$/,
+  bun: /^(--cwd|--filter|-F)$/
+};
+var PM_QUIET = /^(-s|--silent|--stream|--parallel)$/;
+var PM_FLAG = /^(-r|--recursive|--workspaces|-ws|-w|--workspace-root|--[a-z-]+=.+)$/;
+function packageManager(p, a) {
+  const scope = [];
+  let i = 0;
+  const flags = () => {
+    for (; a[i] !== void 0; i++) {
+      if (PM_VALUE[p].test(a[i])) scope.push(a[i], a[++i] ?? "");
+      else if (PM_FLAG.test(a[i])) scope.push(a[i]);
+      else if (!PM_QUIET.test(a[i])) break;
     }
   };
-  return installedPlugins(project2, env).filter((p) => p.on && !/^codeneym(-guard)?$/.test(p.name)).map((p) => {
-    const skills = [...names(join8(p.path, "skills")), ...names(join8(p.path, "commands"))];
-    const agents = names(join8(p.path, "agents"));
-    const events = Object.keys(obj(load(join8(p.path, "hooks", "hooks.json")).hooks));
-    return {
-      id: clean2(p.id),
-      name: clean2(p.name),
-      skills: skills.length,
-      agents: agents.length,
-      hooks: events.filter((e) => /^[A-Z][A-Za-z]{2,30}$/.test(e)),
-      similar: SIMILAR.filter(([, re]) => [...skills, ...agents].some((n) => re.test(n))).map(([s]) => s)
-    };
-  });
-}
-function describeIntegrations(pluginRoot2, project2, env = process.env) {
-  const servers = findServers(project2, env);
-  const integrations = readRegistry(pluginRoot2).map((x) => ({ ...x, ...stateOf(x, servers) }));
-  const plugins = otherPlugins(project2, env);
-  const count = (n, what) => n ? `${n} ${what}${n === 1 ? "" : "s"}` : "";
-  const lines = ["Integrations (configured doesn't mean connected: only your list of tools shows that)"];
-  for (const x of integrations) {
-    const where = x.sources.map((s) => `${s.tools} from ${s.from}`).join("; ");
-    const says = x.state === "missing" ? `not found. Without it: ${x.fallback}` : x.state === "off" ? `switched off (${x.sources.map((s) => s.from).join("; ")}). Only the user switches it on. Without it: ${x.fallback}` : x.sources.length > 1 ? `there ${x.sources.length} times, use the first: ${where}` : `configured: ${where}`;
-    lines.push(`  ${x.name} (${x.class}): ${says}`);
+  flags();
+  const run = a[i] === "run" || a[i] === "run-script";
+  if (run) {
+    i++;
+    flags();
   }
-  lines.push("Other active plugins");
-  for (const p of plugins) {
-    const has = [
-      count(p.skills, "skill"),
-      count(p.agents, "agent"),
-      p.hooks.length ? `hooks on ${p.hooks.join(", ")}` : ""
-    ];
-    lines.push(
-      `  ${p.id}: ${has.filter(Boolean).join(", ") || "no skills, agents or hooks"}${p.similar.length ? ` · similar to codeneym's ${p.similar.join(", ")}` : ""}`
+  const prefix = [p, ...scope].join(" ");
+  const script = !run && /^(t|tst)$/.test(a[i] ?? "") && p !== "bun" && p !== "yarn" ? "test" : a[i];
+  const hit = script ? taskHit(prefix, [script]) : null;
+  if (hit || run) return hit;
+  if (a[i] === "exec") {
+    i++;
+    if (a[i] === "--") i++;
+  } else if (p === "npm") return null;
+  const tool = a[i] ? toolMatch(programName(a[i]), a.slice(i + 1)) : null;
+  return tool && scope.length > 0 ? { ...tool, name: `${prefix} ${tool.name}` } : tool;
+}
+function builtin(words) {
+  const w = unwrap(words);
+  const p = programName(w[0] ?? "");
+  const a = w.slice(1);
+  if (p in PM_VALUE) return packageManager(p, a);
+  if (p === "turbo") {
+    const filters = a.flatMap(
+      (x, i) => x.startsWith("--filter=") ? [x] : /^(--filter|-F)$/.test(x) ? [x, a[i + 1] ?? ""] : []
+    );
+    return taskHit(
+      p,
+      a.filter((x) => !filters.includes(x)),
+      filters
     );
   }
-  if (!plugins.length) lines.push("  none");
-  lines.push("For one job use one of two similar skills, not both; what the user named goes first.");
-  return { text: lines.join("\n"), integrations, plugins };
+  if (p === "nx") {
+    if (a[0] !== "run-many" && a[0] !== "affected")
+      return taskHit(p, a.slice(0, 1), a[1] && !a[1].startsWith("-") ? [a[1]] : []);
+    const at = a.findIndex((x) => /^(-t|--targets?)(=|$)/.test(x));
+    const more = a.slice(at + 1);
+    const end = more.findIndex((x) => x.startsWith("-"));
+    const named2 = a[at]?.includes("=") ? a[at].split("=").slice(1) : more.slice(0, end < 0 ? void 0 : end);
+    return at < 0 ? null : taskHit(
+      `nx ${a[0]}`,
+      named2.flatMap((x) => x.split(","))
+    );
+  }
+  if (p === "composer")
+    return taskHit(p, a.slice(a[0] === "run" || a[0] === "run-script" ? 1 : 0).slice(0, 1));
+  if (p === "deno" && a[0] === "task") return taskHit("deno task", a.slice(1, 2));
+  return toolMatch(p, a);
+}
+function toolMatch(p, a) {
+  if (checksNothing(a)) return null;
+  const name = toolName2(p, a);
+  return name === null ? null : { name, static: STATIC_TOOLS.has(name) };
+}
+function toolName2(p, a) {
+  const first = a[0] ?? "";
+  const sub = (...known) => known.includes(first) ? `${p} ${first}` : null;
+  const checking = a.includes("--check") || a.includes("-c");
+  switch (p) {
+    case "vitest":
+    case "jest":
+    case "mocha":
+    case "ava":
+    case "pytest":
+    case "phpunit":
+    case "rspec":
+    case "mypy":
+    case "eslint":
+    case "pyright":
+    case "tox":
+    case "nox":
+    case "svelte-check":
+      return p;
+    case "playwright":
+    case "dotnet":
+    case "mix":
+    case "swift":
+    case "hatch":
+    case "bazel":
+    case "bazelisk":
+      return sub("test");
+    case "flutter":
+    case "dart":
+      return sub("test", "analyze");
+    case "cypress":
+      return sub("run");
+    case "rails":
+    case "rake":
+      return sub("test", "spec");
+    case "make":
+    case "just":
+      return sub("test", "check");
+    case "deno":
+      return sub("test", "check", "lint");
+    case "biome":
+      return sub("check", "lint", "ci");
+    case "tsc":
+    case "vue-tsc":
+      return a.some((x) => /^(--noemit|-b|--build)$/i.test(x)) ? `${p} --noEmit` : null;
+    case "prettier":
+      return checking ? "prettier --check" : null;
+    case "golangci-lint":
+      return first === "run" ? p : null;
+    case "ruff":
+      if (first === "format") return checking ? "ruff format --check" : null;
+      return first === "check" || first === "" || first.startsWith(".") ? "ruff" : null;
+    case "python":
+    case "python3":
+    case "py":
+      if (first === "manage.py" && a[1] === "test") return "manage.py test";
+      return first === "-m" && ["pytest", "unittest", "tox", "mypy"].includes(a[1] ?? "") ? `python -m ${a[1]}` : null;
+    case "php":
+      return first === "artisan" && a[1] === "test" ? "artisan test" : null;
+    case "go":
+      return a.includes("-c") ? null : sub("test", "vet");
+    case "cargo":
+      if (first === "fmt") return checking ? "cargo fmt --check" : null;
+      return sub("test", "clippy", "nextest", "check");
+    case "mvn":
+    case "mvnw":
+      return a.some((x) => x === "test" || x === "verify") ? "mvn test" : null;
+    case "gradle":
+    case "gradlew":
+      if (a.some((x, i) => /^(-x|--exclude-task)$/.test(x) && /(^|:)test$/.test(a[i + 1] ?? ""))) return null;
+      return a.some((x) => x === "test" || x === "check") ? "gradle test" : null;
+    case "sbt":
+    case "xcodebuild":
+      return a.includes("test") ? `${p} test` : null;
+    case "zig":
+      return first === "build" && a[1] === "test" ? "zig build test" : null;
+    case "ctest":
+      return a.includes("-N") ? null : p;
+    case "node":
+      return a.includes("--test") ? "node --test" : null;
+    case "invoke-pester":
+      return "Invoke-Pester";
+    default:
+      return null;
+  }
+}
+var INFO_FLAGS = /* @__PURE__ */ new Set([
+  "-h",
+  "--help",
+  "--version",
+  "--listtests",
+  "--list-tests",
+  "--collect-only",
+  "--co",
+  "--list",
+  "-list",
+  "--showconfig",
+  "--show-config",
+  "--print-config",
+  "--dry-run",
+  "--no-run",
+  "--if-present",
+  "--passwithnotests"
+]);
+var checksNothing = (args) => args.some(
+  (a) => INFO_FLAGS.has(a.toLowerCase().split("=")[0]) && a !== "-H" || /^-D(skipTests|maven\.test\.skip)(=true)?$/.test(a)
+);
+function normalise(s) {
+  return s.trim().replace(/\s+/g, " ");
+}
+function named(text, commands) {
+  return commands.map(normalise).filter((c) => c && (text === c || text.startsWith(`${c} `))).sort((a, b) => b.length - a.length)[0];
+}
+function matchSegment(seg, configured, areas) {
+  const words = commandWords(seg.words);
+  if (words.length === 0) return null;
+  const text = normalise(words.join(" "));
+  const area = named(text, areas);
+  if (area) return checksNothing(text.slice(area.length).split(" ")) ? null : { name: area, static: false };
+  if (configured && configured.length > 0) {
+    const cmd = named(text, configured);
+    if (!cmd || checksNothing(text.slice(cmd.length).split(" "))) return null;
+    const isStatic = (c) => builtin(normalise(c).split(" "))?.static === true;
+    return { name: cmd, static: isStatic(cmd) && !configured.every(isStatic) };
+  }
+  return checksNothing(words.slice(1)) ? null : builtin(words);
+}
+function classifyCommand(command, configured = null, areas = []) {
+  let segments;
+  try {
+    segments = tokenize(command);
+  } catch {
+    return { isVerification: false };
+  }
+  let idx = -1;
+  segments.forEach((s, i) => {
+    if (s.op !== "sub" && matchSegment(s, configured, areas) !== null) idx = i;
+  });
+  if (idx < 0) return { isVerification: false };
+  const last = matchSegment(segments[idx], configured, areas);
+  const runner = last.name;
+  if (segments.some((s) => s.op === "||"))
+    return { isVerification: false, runner, unreliable: "or-operator" };
+  if (segments[idx].op === "|" || segments[idx].op === "&")
+    return { isVerification: false, runner, unreliable: "followed" };
+  const after = segments.slice(idx + 1).filter((s) => s.op !== "sub");
+  if (after[0]?.op === "|") return { isVerification: false, runner, unreliable: "piped" };
+  if (after.some((s) => s.op === ";" || s.op === "&" || s.op === "|"))
+    return { isVerification: false, runner, unreliable: "followed" };
+  const runners = [runner];
+  let onlyStatic = last.static;
+  for (let i = idx; segments[i].op === "&&"; i--) {
+    const prev = segments[i - 1];
+    if (!prev || prev.op === "|" || prev.op === "sub") break;
+    const r = matchSegment(prev, configured, areas);
+    if (r && !r.static) onlyStatic = false;
+    if (r && !runners.includes(r.name)) runners.unshift(r.name);
+  }
+  return { isVerification: true, runner, runners, ...onlyStatic ? { static: true } : {} };
 }
 
 export {
@@ -1872,10 +2421,12 @@ export {
   redact,
   ENFORCEMENT_LEVELS,
   TRACKS,
+  configPath,
   loadProjectConfig,
   readCoreOptions,
   effectiveEnforcement,
-  requiredChecks,
+  areaCommands,
+  checkRules,
   readJson,
   writeFileAtomic,
   toPosix,
@@ -1897,6 +2448,7 @@ export {
   describeIntegrations,
   appendJournal,
   readJournal,
+  matchesAny,
   GONE,
   treeState,
   committed,
@@ -1957,5 +2509,7 @@ export {
   sessionId,
   dataDir,
   optionalDataDir,
-  csv
+  csv,
+  tokenize,
+  classifyCommand
 };

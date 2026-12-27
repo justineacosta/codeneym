@@ -33,7 +33,7 @@ The change (branch or diff range) and its intent (spec or criteria).
 5. Fix accepted findings with `build`.
 6. Re-verify and do a scoped re-review of the fixes.
 7. Record the verdict bound to the patch:
-   `cli verdict add --work <id> --kind review --result approve --base <ref> --by <reviewer>`.
+   `cli verdict add --work <id> --kind review --result approve --base <ref> --by <reviewer> <ledger>`.
 
 ## Parallelism
 

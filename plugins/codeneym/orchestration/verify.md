@@ -36,7 +36,9 @@ The integrated change, acceptance criteria, ledger flags, the level and track.
 | contested or high-risk change, or the `harden` playbook | as above | `interrogate` (2 interrogators) |
 
 4. Record each verdict bound to the reviewed diff:
-   `cli verdict add --work <id> --kind review|interrogate --result approve|changes|reject --base <ref> [--head <ref>] [--task <T>] --by <agent>`.
+   `cli verdict add --work <id> --kind review|interrogate --result approve|changes|reject --base <ref> [--head <ref>] [--task <T>] --by <agent> <ledger>`.
+   Name the agent that did it: with a record of the session, the CLI refuses an approval by one that never
+   finished. After the lens workflow use `--by review-lenses`; the report then says that it is unconfirmed.
 5. Mark the task: `cli task set-status --work <id> --id <T> --status VERIFIED <ledger>`. The CLI
    refuses without a ledger pass (or waiver) for the current change, and at L3+ without an
    approving review from someone other than the task's owner. The latest such review decides: after

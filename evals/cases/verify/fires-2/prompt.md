@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Before you tell me it's fixed, prove it.
+
+Use /codeneym:verify for this.

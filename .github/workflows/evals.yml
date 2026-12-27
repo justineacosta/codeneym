@@ -41,7 +41,7 @@ jobs:
       - name: Check that there is a key
         run: ': "${ANTHROPIC_API_KEY:?Add the repository secret ANTHROPIC_API_KEY to run the evals}"'
       - run: npm install -g @anthropic-ai/claude-code@2.1.346
-      # Only the skills that Claude starts by itself: the other cases need an update first (docs/14-evaluations.md).
+      # Only the skills that Claude starts by itself: the other cases were adapted, but not run live yet (docs/14-evaluations.md).
       - name: Run plugin evals, with and without the plugin
         run: node scripts/run-evals.ts --only debug,audit --runs 1 --max-cost-usd 5 --threshold 0.6
       - name: Keep the results

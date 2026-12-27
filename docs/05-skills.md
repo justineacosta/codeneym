@@ -90,7 +90,7 @@ flowchart LR
 ### review
 - **Arguments:** `[diff | branch <name> | pr <n> | <path>] [--base <ref>]`
 - **Does:** builds a review package, sends it to `reviewer` without the author's reasoning, judges each finding as real, false positive or intended, fixes and re-reviews.
-- **Full track:** four lenses through the `review-lenses` workflow.
+- **Full track:** four lenses through the `review-lenses` workflow, run as agents that can only read.
 - **Limits:** 3 fix rounds; accepting an open Blocker or Major needs your yes.
 
 ### audit

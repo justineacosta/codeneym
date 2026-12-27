@@ -66,10 +66,10 @@ Don't use when:
 3. **Dispatch** (Agent tool, `subagent_type: "codeneym:reviewer"`), prompt: package path, contract
    path or criteria, `.codeneym/run/<id>/decisions.md`, lens if any. No author reasoning.
    Full track: run the codeneym review-lenses workflow (Workflow tool) with args
-   `{ package, contract, decisions, pluginRoot: "${CLAUDE_PLUGIN_ROOT}" }`. Its lens agents follow the
-   reviewer contract but aren't tool-restricted like `codeneym:reviewer`; when the user wants strict
-   read-only review, or the Workflow tool is unavailable or denied, run the lenses one after another
-   with the agents instead.
+   `{ package, contract, decisions, pluginRoot: "${CLAUDE_PLUGIN_ROOT}" }`. Its lenses run as
+   `codeneym:reviewer` and `codeneym:security-auditor`; lenses it names in `unrestricted` had more than
+   reading tools: say so. Workflow tool unavailable or denied → run the lenses one after another with
+   the agents instead.
 4. **Merge** lens results by location + defect; keep the highest severity; number continuously.
 5. **Judge each finding** in the main thread: *real* (fix), *false positive* (write the
    counter-case), or *intended* (cite the requirement). Record non-real ones:

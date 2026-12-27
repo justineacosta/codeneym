@@ -42,6 +42,13 @@ jobs:
       - name: Known vulnerabilities in development dependencies (the plugins ship none)
         run: pnpm audit --audit-level high
   plugin:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest supported version, and the newest one: a change in Claude Code shows up here first. The
+        # newest may fail without blocking anything, because the cause can be on its side.
+        claude: ["2.1.346", latest]
+    continue-on-error: ${{ matrix.claude == 'latest' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,8 +56,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Install the pinned Claude Code CLI
-        run: npm install -g @anthropic-ai/claude-code@2.1.346
+      - name: Install the Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code@${{ matrix.claude }} && claude --version
       - name: Validate and smoke-install from the local marketplace (isolated config dir, no model calls)
         run: node scripts/smoke-install.ts
       - name: Build the release archive and install exactly that file (nothing is published)

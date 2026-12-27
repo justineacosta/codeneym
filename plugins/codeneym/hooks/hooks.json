@@ -1,5 +1,5 @@
 {
-  "description": "codeneym core hooks: session digest, change tracking, verification evidence, browser steps, planted text, waivers and the stop gate. All run bundled Node scripts in exec form (no shell), fail open, and write only to the plugin data folder.",
+  "description": "codeneym core hooks: session digest, change tracking, verification evidence, browser steps, planted text, agents that ran, commits, waivers and the stop gate. All run bundled Node scripts in exec form (no shell), fail open, and write only to the plugin data folder.",
   "hooks": {
     "SessionStart": [
       {
@@ -30,6 +30,34 @@
             "if": "PowerShell(node *)",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/waiver-gate.mjs"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Bash(git *)",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/commit-gate.mjs"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/commit-gate.mjs"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/commit-gate.mjs"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(gh *)",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/commit-gate.mjs"],
             "timeout": 10
           }
         ]
@@ -101,6 +129,19 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/stop-gate.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^codeneym:",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/agent-recorder.mjs"],
             "timeout": 10
           }
         ]

@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
 ---
 
 Migrate our storage layer from JSON files to SQLite over several pull requests. Plan it first.
+
+Use /codeneym:orchestrate for this.

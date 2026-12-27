@@ -15,6 +15,16 @@ Format of an entry:
 
 ## 2026-12-28
 
+- hooks: `commit-gate`, `agent-recorder` and a status line; `change-tracker` reports edits outside an armed run's scope (documents:
+  `01-overview.md`, `02-getting-started.md`, `03-architecture.md`, `09-hooks-and-evidence.md`, `SECURITY.md`, the READMEs)
+- CLI: `ledger summary`, `explain`, `config detect`, `statusline`; areas; reviews are compared with the agents that ran; autopilot's
+  scope is checked; the orchestration commands are a folder (documents: `03-architecture.md`, `04-orchestration.md`,
+  `09-hooks-and-evidence.md`, `11-cli-reference.md`, `12-configuration-and-state.md`, `15-troubleshooting.md`)
+- workflow, skills, orchestration, playbooks: review lenses run as reading agents; `setup`, `release`, `review`, `help`, `autopilot`,
+  `verify.md` and `harden.md` name the new commands (documents: `05-skills.md`, `06-agents.md`)
+- guard: `explain.mjs` (documents: `10-guard.md`)
+- evaluations: the cases for skills that wait for the user name the command, dataset version 20; CI also tries the newest Claude Code (documents:
+  `13-development.md`, `14-evaluations.md`)
 - evaluations: runs that never started are errors, and `run-evals.ts` exits with 2 for them; the nightly workflow sets up a sandbox,
   runs only valid cases with a spending limit, and is off until the owner switches it on (documents: `13-development.md`,
   `14-evaluations.md`)

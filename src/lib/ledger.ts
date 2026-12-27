@@ -4,7 +4,7 @@
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserRecord } from "./browser.ts";
-import { type Enforcement, loadProjectConfig } from "./config.ts";
+import { type CheckRules, type Enforcement, loadProjectConfig } from "./config.ts";
 import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
 import { matchesAny } from "./glob.ts";
 import { ledgerPath, sessionsDir } from "./paths.ts";
@@ -12,6 +12,8 @@ import { changedBetween, type TreeState, treeState } from "./tree.ts";
 
 export const LEDGER_SCHEMA = "codeneym.ledger/1";
 const MAX_RECORDS = 200;
+const MAX_FILES = 500;
+const EVERY_FILE = "*";
 
 export interface VerifyRecord {
   kind: "verify";
@@ -47,10 +49,16 @@ export interface Ledger {
   lastEdit: { gen: number; path: string; agentType: string | null; at: string } | null;
   records: LedgerRecord[];
   stopGate: { gen: number; blocks: number; advisedGen: number };
+  /** The generation the last note before a commit was about. */
+  commitNoteGen?: number;
   lastHookAt: string | null;
   /** The user's own evidence level as the last hook got it: Claude Code gives options to hooks only. */
   enforcement?: Enforcement;
   createdAt: string;
+  /** The generation in which each file was last edited, for areas. `*` stands for every file. */
+  files?: Record<string, number>;
+  /** codeneym's agents that finished, newest last. Absent when no hook records them. */
+  agents?: { type: string; gen: number; at: string }[];
   /** The files when edits outside the edit tools were last looked for; null when unknown. */
   tree?: TreeState | null;
   /** A shell command that isn't a check ran since then, so files may have changed. */
@@ -114,10 +122,23 @@ export function updateLedger<T>(dataDir: string, sessionId: string, cwd: string,
   });
 }
 
-export function recordEdit(l: Ledger, path: string, agentType: string | null, now = new Date()): void {
+/** Count one change, of one or several files. */
+export function recordEdit(
+  l: Ledger,
+  path: string | readonly string[],
+  agentType: string | null,
+  now = new Date(),
+): void {
+  const paths = typeof path === "string" ? [path] : path;
   l.gen += 1;
   l.editsSinceLastPass += 1;
-  l.lastEdit = { gen: l.gen, path, agentType, at: now.toISOString() };
+  l.lastEdit = { gen: l.gen, path: paths[0] ?? "", agentType, at: now.toISOString() };
+  // A record without `files` that already has edits is from before areas; it stays that way.
+  if (l.gen === 1) l.files = {};
+  if (l.files) {
+    for (const p of paths) l.files[p] = l.gen;
+    if (Object.keys(l.files).length > MAX_FILES) l.files = { [EVERY_FILE]: l.gen };
+  }
   l.edited = true;
 }
 
@@ -145,7 +166,7 @@ export function observeTree(l: Ledger, { tree, keep }: Look, now = new Date()): 
     } catch {
       // The old commit is gone (history rewritten and pruned): start from here.
     }
-    if (changed.length > 0) recordEdit(l, changed[0]!, null, now);
+    if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
   l.shell = false;
@@ -211,8 +232,74 @@ export interface Evidence {
  * With `required`, each of those checks needs its own pass (`verify.required: "all"`).
  * Linters and type checkers alone aren't enough, unless they are what `required` asks for.
  */
-export function evidence(l: Ledger, required: readonly string[] = []): Evidence {
-  const atGen = l.records.filter((r) => r.gen === l.gen);
+export function evidence(l: Ledger, rules: readonly string[] | CheckRules = []): Evidence {
+  if (!("areas" in rules)) return judge(l, l.gen, rules);
+  if (rules.areas.length === 0 || !l.files) return judge(l, l.gen, rules.required);
+  return judgeAreas(l, l.files, rules);
+}
+
+const ranBy = (r: VerifyRecord) => (r.outcome === "pass" ? (r.runners ?? [r.runner]) : [r.runner]);
+
+/**
+ * With areas, a result holds until its own area is edited again. Every area that was edited needs its own
+ * checks since then, or one of the whole project; files in no area need an ordinary check.
+ */
+function judgeAreas(l: Ledger, files: Record<string, number>, rules: CheckRules): Evidence {
+  const { areas, whole, required } = rules;
+  const edited = areas.map(() => 0);
+  let elsewhere = 0;
+  for (const [file, gen] of Object.entries(files)) {
+    const hit = areas.map((a) => file === EVERY_FILE || matchesAny(file, a.paths));
+    hit.forEach((h, i) => {
+      if (h) edited[i] = Math.max(edited[i]!, gen);
+    });
+    if (file === EVERY_FILE || !hit.includes(true)) elsewhere = Math.max(elsewhere, gen);
+  }
+  const base = {
+    gen: l.gen,
+    editsSinceLastPass: l.editsSinceLastPass,
+    lastPass: l.records.findLast(
+      (r): r is VerifyRecord => r.kind === "verify" && r.outcome === "pass" && !r.static,
+    ),
+  };
+  const waivedAt = l.records.findLastIndex((r) => r.kind === "waiver" && r.gen === l.gen);
+  const missing: string[] = [];
+  let lastFail: VerifyRecord | undefined;
+  let waived = false;
+  const verifies = (since: number) =>
+    l.records.flatMap((r, at) => (r.kind === "verify" && r.gen >= since ? [{ r, at }] : []));
+  areas.forEach((a, i) => {
+    if (!edited[i]) return;
+    const seen = verifies(edited[i]!);
+    const covered = seen.some(
+      ({ r }) => r.outcome === "pass" && !r.static && ranBy(r).some((x) => whole.includes(x)),
+    );
+    for (const command of a.commands) {
+      const last = seen.findLast(({ r }) => ranBy(r).includes(command));
+      if (last?.r.outcome === "pass" || (!last && covered)) continue;
+      if (last ? last.at < waivedAt : waivedAt >= 0) waived = true;
+      else if (last) lastFail = last.r;
+      else if (!missing.includes(command)) missing.push(command);
+    }
+  });
+  const own = new Set(areas.flatMap((a) => a.commands).filter((c) => !whole.includes(c)));
+  const rest =
+    elsewhere || required.length ? judge(l, required.length ? l.gen : elsewhere, required, own) : undefined;
+  if (rest?.state === "failed") return rest;
+  if (lastFail) return { state: "failed", ...base, lastFail };
+  const open = [...(rest?.missing ?? []), ...missing];
+  if (open.length > 0) return { state: "unverified", ...base, missing: open };
+  if (rest?.state === "unverified") return rest;
+  if (waived || rest?.state === "waived")
+    return { state: "waived", ...base, waiver: l.records[waivedAt] as WaiverRecord };
+  return { state: l.gen === 0 ? "no-changes" : "verified", ...base };
+}
+
+/** The records since generation `since`, without those of the checks in `skip`. */
+function judge(l: Ledger, since: number, required: readonly string[], skip?: ReadonlySet<string>): Evidence {
+  const atGen = l.records.filter(
+    (r) => r.gen >= since && (r.kind === "waiver" ? r.gen === l.gen : !ranBy(r).every((x) => skip?.has(x))),
+  );
   const verifies = l.records.filter((r): r is VerifyRecord => r.kind === "verify");
   const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass" && !r.static);
   const last = atGen[atGen.length - 1];

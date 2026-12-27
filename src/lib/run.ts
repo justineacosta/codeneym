@@ -82,6 +82,8 @@ export interface AutonomyState {
   iterations: number;
   consecutiveFailures: number;
   stopped: string | null;
+  /** The files when it was armed (hashes only), to see what changed outside the scope. */
+  tree?: TreeState | null;
 }
 
 export interface Verdict {
@@ -95,6 +97,8 @@ export interface Verdict {
   task: string | null;
   by: string;
   at: string;
+  /** Did the hooks see this agent finish? Absent when that isn't known. */
+  seen?: boolean;
 }
 
 export interface RunState {
@@ -339,11 +343,14 @@ export function tickAutonomy(
   s: AutonomyState,
   outcome: "pass" | "fail" | "done",
   now = new Date(),
+  outside: readonly string[] = [],
 ): string | null {
   if (!s.armed) return "not armed";
   if (s.stopped) return s.stopped;
   s.iterations += 1;
-  if (outcome === "done") s.stopped = "goal reached (predicate passed)";
+  if (outside.length > 0)
+    s.stopped = `changed outside the scope: ${outside.slice(0, 5).join(", ")}${outside.length > 5 ? ` and ${outside.length - 5} more` : ""}`;
+  else if (outcome === "done") s.stopped = "goal reached (predicate passed)";
   else if (outcome === "fail") {
     s.consecutiveFailures += 1;
     if (s.consecutiveFailures >= s.contract.limits.max_consecutive_failures)

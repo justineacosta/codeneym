@@ -88,7 +88,7 @@ var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
     version: 1,
-    verify: { commands: [], required: "any" },
+    verify: { commands: [], required: "any", areas: [] },
     enforcement: { floor: "off" },
     evidence: { ignore: [...DEFAULT_EVIDENCE_IGNORE] },
     tracks: { minimum: [] },
@@ -128,6 +128,34 @@ function strList(v, where, errors) {
 function checkKeys(o, allowed, where, errors) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errors.push(`${where}: unknown key "${k}"`);
 }
+function readAreas(v, errors) {
+  if (v === void 0) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST) {
+    errors.push(`verify.areas must be an array of at most ${MAX_LIST} areas`);
+    return [];
+  }
+  const out = [];
+  v.forEach((a, i) => {
+    const where = `verify.areas[${i}]`;
+    const before = errors.length;
+    if (!isObj(a)) {
+      errors.push(`${where} must be an object`);
+      return;
+    }
+    checkKeys(a, ["paths", "commands"], where, errors);
+    const paths = strList(a.paths, `${where}.paths`, errors) ?? [];
+    const commands = strList(a.commands, `${where}.commands`, errors) ?? [];
+    if (paths.length === 0 || commands.length === 0)
+      errors.push(`${where} needs at least one path and one command`);
+    if (paths.some((g) => BROAD_GLOB_RE.test(g.trim())))
+      errors.push(`${where}: pattern too broad; use verify.commands for the whole project`);
+    if (commands.some((c) => NOOP_COMMAND_RE.test(c.trim())))
+      errors.push(`${where} contains a no-op command`);
+    if (commands.some((c) => /[;&|]/.test(c))) errors.push(`${where}: list each command separately`);
+    if (errors.length === before) out.push({ paths, commands });
+  });
+  return out;
+}
 function validateConfig(raw) {
   const errors = [];
   const cfg = defaultConfig();
@@ -137,7 +165,8 @@ function validateConfig(raw) {
   if (raw.verify !== void 0) {
     if (!isObj(raw.verify)) errors.push(`"verify" must be an object`);
     else {
-      checkKeys(raw.verify, ["commands", "required"], "verify", errors);
+      checkKeys(raw.verify, ["commands", "required", "areas"], "verify", errors);
+      cfg.verify.areas = readAreas(raw.verify.areas, errors);
       const c = strList(raw.verify.commands, "verify.commands", errors);
       if (c) {
         const noop2 = c.filter((x) => NOOP_COMMAND_RE.test(x.trim()));
@@ -310,6 +339,10 @@ function readCoreOptions(env = process.env) {
     debugLog: bool(opt(env, "debugLog"), false),
     ledgerRetentionDays: Number.isFinite(days) && days >= 1 && days <= 365 ? Math.floor(days) : 30
   };
+}
+var tidy = (c) => c.trim().replace(/\s+/g, " ");
+function areaCommands(project) {
+  return [...new Set(project.verify.areas.flatMap((a) => a.commands.map(tidy)))];
 }
 
 // src/lib/log.ts
@@ -746,6 +779,8 @@ function changedBetween(cwd, a, b, keep) {
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";
 var MAX_RECORDS = 200;
+var MAX_FILES2 = 500;
+var EVERY_FILE = "*";
 function newLedger(sessionId, cwd, now = /* @__PURE__ */ new Date()) {
   return {
     schema: LEDGER_SCHEMA,
@@ -782,9 +817,15 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   });
 }
 function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
+  const paths = typeof path === "string" ? [path] : path;
   l.gen += 1;
   l.editsSinceLastPass += 1;
-  l.lastEdit = { gen: l.gen, path, agentType: agentType2, at: now.toISOString() };
+  l.lastEdit = { gen: l.gen, path: paths[0] ?? "", agentType: agentType2, at: now.toISOString() };
+  if (l.gen === 1) l.files = {};
+  if (l.files) {
+    for (const p of paths) l.files[p] = l.gen;
+    if (Object.keys(l.files).length > MAX_FILES2) l.files = { [EVERY_FILE]: l.gen };
+  }
   l.edited = true;
 }
 function lookAtTree(cwd) {
@@ -799,7 +840,7 @@ function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
       changed = changedBetween(l.cwd, l.tree, tree, keep);
     } catch {
     }
-    if (changed.length > 0) recordEdit(l, changed[0], null, now);
+    if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
   l.shell = false;
@@ -1082,10 +1123,10 @@ function builtin(words) {
     const at = a.findIndex((x) => /^(-t|--targets?)(=|$)/.test(x));
     const more = a.slice(at + 1);
     const end = more.findIndex((x) => x.startsWith("-"));
-    const named = a[at]?.includes("=") ? a[at].split("=").slice(1) : more.slice(0, end < 0 ? void 0 : end);
+    const named2 = a[at]?.includes("=") ? a[at].split("=").slice(1) : more.slice(0, end < 0 ? void 0 : end);
     return at < 0 ? null : taskHit(
       `nx ${a[0]}`,
-      named.flatMap((x) => x.split(","))
+      named2.flatMap((x) => x.split(","))
     );
   }
   if (p === "composer")
@@ -1214,19 +1255,24 @@ function ranNoTests(output) {
 function normalise(s) {
   return s.trim().replace(/\s+/g, " ");
 }
-function matchSegment(seg, configured) {
+function named(text, commands) {
+  return commands.map(normalise).filter((c) => c && (text === c || text.startsWith(`${c} `))).sort((a, b) => b.length - a.length)[0];
+}
+function matchSegment(seg, configured, areas) {
   const words = commandWords(seg.words);
   if (words.length === 0) return null;
+  const text = normalise(words.join(" "));
+  const area = named(text, areas);
+  if (area) return checksNothing(text.slice(area.length).split(" ")) ? null : { name: area, static: false };
   if (configured && configured.length > 0) {
-    const text = normalise(words.join(" "));
-    const cmd = configured.map(normalise).filter((c) => c && (text === c || text.startsWith(`${c} `))).sort((a, b) => b.length - a.length)[0];
+    const cmd = named(text, configured);
     if (!cmd || checksNothing(text.slice(cmd.length).split(" "))) return null;
     const isStatic = (c) => builtin(normalise(c).split(" "))?.static === true;
     return { name: cmd, static: isStatic(cmd) && !configured.every(isStatic) };
   }
   return checksNothing(words.slice(1)) ? null : builtin(words);
 }
-function classifyCommand(command, configured = null) {
+function classifyCommand(command, configured = null, areas = []) {
   let segments;
   try {
     segments = tokenize(command);
@@ -1235,10 +1281,10 @@ function classifyCommand(command, configured = null) {
   }
   let idx = -1;
   segments.forEach((s, i) => {
-    if (s.op !== "sub" && matchSegment(s, configured) !== null) idx = i;
+    if (s.op !== "sub" && matchSegment(s, configured, areas) !== null) idx = i;
   });
   if (idx < 0) return { isVerification: false };
-  const last = matchSegment(segments[idx], configured);
+  const last = matchSegment(segments[idx], configured, areas);
   const runner = last.name;
   if (segments.some((s) => s.op === "||"))
     return { isVerification: false, runner, unreliable: "or-operator" };
@@ -1253,7 +1299,7 @@ function classifyCommand(command, configured = null) {
   for (let i = idx; segments[i].op === "&&"; i--) {
     const prev = segments[i - 1];
     if (!prev || prev.op === "|" || prev.op === "sub") break;
-    const r = matchSegment(prev, configured);
+    const r = matchSegment(prev, configured, areas);
     if (r && !r.static) onlyStatic = false;
     if (r && !runners.includes(r.name)) runners.unshift(r.name);
   }
@@ -1318,7 +1364,7 @@ function handleEvidence(mode2, input, ctx) {
     return void 0;
   }
   const changed = mode2 === "pass" ? bashChangedFiles(input.tool_response).map((f) => inScope(ctx, f)).filter((p) => p !== null) : [];
-  const cls = classifyCommand(command, ctx.config.config.verify.commands);
+  const cls = classifyCommand(command, ctx.config.config.verify.commands, areaCommands(ctx.config.config));
   const empty = mode2 === "pass" && cls.isVerification && !cls.static && ranNoTests(printed(input.tool_response));
   const counts = cls.isVerification && !empty;
   let exit = 0;

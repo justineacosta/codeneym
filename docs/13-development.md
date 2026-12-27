@@ -88,7 +88,7 @@ Not accepted: runtime dependencies, network access, telemetry, or a guard rule t
 
 - tests on Linux, macOS and Windows with Node 22, 24 and 26 (eval tests on 24 only);
 - `pnpm audit` for development dependencies;
-- plugin validation, smoke install and a test of the release archive with Claude Code 2.1.346.
+- plugin validation, smoke install and a test of the release archive with Claude Code 2.1.346 and with the newest version. The newest may fail without blocking a pull request.
 
 `evals.yml` runs some live evals on demand, and nightly once the owner has [switched it on](14-evaluations.md#the-nightly-run).
 

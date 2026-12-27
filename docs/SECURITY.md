@@ -29,6 +29,10 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 | VERIFIED needs current evidence, and independent review at L3+ | CLI |
 | a verdict is tied to the exact diff | CLI |
 | out-of-scope changes block integration and VERIFIED | CLI |
+| an armed autopilot run stops after changes outside its scope, or at its limits | CLI |
+| an armed autopilot run can't push, or commit against its contract | hooks |
+| an approval by one of codeneym's agents needs a record that it finished | hooks and CLI |
+| a note or question before unverified code is committed | hooks |
 | checks are recorded from real exit codes | hooks |
 | stop advice or blocking | stop hook |
 | risky commands, secrets in files or on their way out, protected files, outside addresses ask or deny | guard |
@@ -42,21 +46,21 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 | minimum tracks | shown in the digest and status |
 | approvals and "always yours" actions | the guard covers some of them |
 | task `permissions` (commits, installs, network) | recorded in the contract |
-| autopilot `scope`, `ceiling`, `stop_conditions` | validated when stored; limits on iterations, failures and deadline are counted by the CLI |
+| autopilot `ceiling.install`, `ceiling.network`, `stop_conditions` | validated when stored |
 | following playbooks and skills | |
 
 ## Limits of the guarantees
 
 - A recorded pass means a recognized command exited 0. A weak test suite passes too. An empty one is noticed only by its flags
   and by the messages of common test runners.
-- The CLI trusts `--by` on a verdict: it compares names, not identities.
+- The CLI compares names on a verdict, not identities. For codeneym's own agents it also needs a record that the agent finished;
+  a person's name, or an agent of another session, can't be confirmed, and the reply says so.
 - `task set-status` accepts a recorded waiver as evidence, and Claude can record one itself, unless the project sets
   `stopGate.waivers` to `ask`. A script that calls the CLI gets past that question.
 - Shell-edit detection needs git and has size limits.
 - The guard can be bypassed by anything it can't read, such as a script file or an expanded variable.
 - Hooks fail open. A broken hook removes its protection without stopping work.
 - Planted-text detection covers common phrasings only.
-- Review lens agents in the workflow aren't tool-restricted.
 
 ## Data handling
 

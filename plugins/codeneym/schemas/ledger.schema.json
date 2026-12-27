@@ -46,6 +46,29 @@
       "description": "When the last such command ended."
     },
     "edited": { "type": "boolean", "description": "An edit tool changed a file since then." },
+    "files": {
+      "type": "object",
+      "additionalProperties": { "type": "integer" },
+      "description": "The generation in which each file was last edited, for areas. `*` stands for every file."
+    },
+    "agents": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "codeneym's agents that finished. Nothing they said is kept.",
+      "items": {
+        "type": "object",
+        "required": ["type", "gen", "at"],
+        "properties": {
+          "type": { "type": "string" },
+          "gen": { "type": "integer" },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "commitNoteGen": {
+      "type": "integer",
+      "description": "The generation the last note before a commit was about."
+    },
     "records": {
       "type": "array",
       "maxItems": 200,

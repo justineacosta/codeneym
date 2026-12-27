@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 I'm about to commit. Check that the change works.
+
+Use /codeneym:verify for this.

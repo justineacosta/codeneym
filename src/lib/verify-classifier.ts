@@ -280,16 +280,27 @@ function normalise(s: string): string {
   return s.trim().replace(/\s+/g, " ");
 }
 
-function matchSegment(seg: Segment, configured: readonly string[] | null): Hit | null {
+/** The longest of `commands` that this text is, or starts with. */
+function named(text: string, commands: readonly string[]): string | undefined {
+  return commands
+    .map(normalise)
+    .filter((c) => c && (text === c || text.startsWith(`${c} `)))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+function matchSegment(
+  seg: Segment,
+  configured: readonly string[] | null,
+  areas: readonly string[],
+): Hit | null {
   const words = commandWords(seg.words);
   if (words.length === 0) return null;
+  const text = normalise(words.join(" "));
+  const area = named(text, areas);
+  if (area) return checksNothing(text.slice(area.length).split(" ")) ? null : { name: area, static: false };
   if (configured && configured.length > 0) {
-    const text = normalise(words.join(" "));
     // The longest match, so that `pnpm test --ci` isn't recorded as `pnpm test`.
-    const cmd = configured
-      .map(normalise)
-      .filter((c) => c && (text === c || text.startsWith(`${c} `)))
-      .sort((a, b) => b.length - a.length)[0];
+    const cmd = named(text, configured);
     if (!cmd || checksNothing(text.slice(cmd.length).split(" "))) return null;
     // A project that names only linters has decided that they are enough.
     const isStatic = (c: string) => builtin(normalise(c).split(" "))?.static === true;
@@ -300,11 +311,12 @@ function matchSegment(seg: Segment, configured: readonly string[] | null): Hit |
 
 /**
  * Classify a command line. `configured` = project `verify.commands`; when non-empty it replaces
- * the built-in runner list (ARCHITECTURE §3.2).
+ * the built-in runner list (ARCHITECTURE §3.2). `areas` = the checks of `verify.areas`, recognised besides.
  */
 export function classifyCommand(
   command: string,
   configured: readonly string[] | null = null,
+  areas: readonly string[] = [],
 ): Classification {
   let segments: Segment[];
   try {
@@ -315,10 +327,10 @@ export function classifyCommand(
   // The last runner in the line is the one whose exit code can decide the line's exit code.
   let idx = -1;
   segments.forEach((s, i) => {
-    if (s.op !== "sub" && matchSegment(s, configured) !== null) idx = i;
+    if (s.op !== "sub" && matchSegment(s, configured, areas) !== null) idx = i;
   });
   if (idx < 0) return { isVerification: false };
-  const last = matchSegment(segments[idx]!, configured)!;
+  const last = matchSegment(segments[idx]!, configured, areas)!;
   const runner = last.name;
   if (segments.some((s) => s.op === "||"))
     return { isVerification: false, runner, unreliable: "or-operator" };
@@ -333,7 +345,7 @@ export function classifyCommand(
   for (let i = idx; segments[i]!.op === "&&"; i--) {
     const prev = segments[i - 1];
     if (!prev || prev.op === "|" || prev.op === "sub") break;
-    const r = matchSegment(prev, configured);
+    const r = matchSegment(prev, configured, areas);
     if (r && !r.static) onlyStatic = false;
     if (r && !runners.includes(r.name)) runners.unshift(r.name);
   }

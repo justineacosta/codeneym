@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Can you do a code review of my branch's changes?
+
+Use /codeneym:review for this.

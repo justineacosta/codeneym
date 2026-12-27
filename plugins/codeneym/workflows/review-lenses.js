@@ -7,9 +7,9 @@ export const meta = {
 //   { package: ".codeneym/run/<id>/review-<n>.md", contract: "<spec path or criteria text>",
 //     decisions: ".codeneym/run/<id>/decisions.md", pluginRoot: "<absolute plugin path>",
 //     lenses?: ["correctness", "security", "tests", "maintainability"] }
-// Note: the documented agent() options don't select a named subagent type, so each lens agent
-// is given the codeneym reviewer / security-auditor contract by path and told to stay read-only.
-// The review skill's sequential fallback uses the tool-restricted codeneym agents directly.
+// Each lens runs as codeneym:reviewer or codeneym:security-auditor, whose tools only read. If Claude Code doesn't
+// know that agent type here, the lens runs as an ordinary agent that is told to stay read-only, and is named in
+// `unrestricted`.
 
 const input = args || {};
 if (!input.package || !input.pluginRoot) {
@@ -64,12 +64,22 @@ function lensPrompt(lens) {
 
 phase(`Review lenses: ${lenses.join(", ")}`);
 // pipeline() runs one agent per lens concurrently and keeps null for a lens that failed.
-const results = await pipeline(lenses, (lens) =>
-  agent(lensPrompt(lens), { label: `lens:${lens}`, schema: findingSchema }),
-);
+const unrestricted = [];
+const results = await pipeline(lenses, async (lens) => {
+  const options = { label: `lens:${lens}`, schema: findingSchema };
+  const agentType = lens === "security" ? "codeneym:security-auditor" : "codeneym:reviewer";
+  try {
+    return await agent(lensPrompt(lens), { ...options, agentType });
+  } catch {
+    unrestricted.push(lens);
+    return agent(lensPrompt(lens), options);
+  }
+});
 
 const byLens = lenses.map((lens, i) => ({ lens, result: results[i] }));
 const failed = byLens.filter((x) => x.result === null).map((x) => x.lens);
 if (failed.length > 0) log(`Lenses without a result: ${failed.join(", ")} (report them as not checked).`);
 
-return { lenses: byLens, failed };
+if (unrestricted.length > 0) log(`Lenses whose tools were not limited to reading: ${unrestricted.join(", ")}.`);
+
+return { lenses: byLens, failed, unrestricted };

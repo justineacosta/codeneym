@@ -132,6 +132,9 @@ describe("core bundles end to end", () => {
       "evidence-recorder.mjs",
       "stop-gate.mjs",
       "waiver-gate.mjs",
+      "commit-gate.mjs",
+      "agent-recorder.mjs",
+      "statusline.mjs",
     ]) {
       for (const payload of ["not json", "", "[]"]) {
         const r = runHook(join(CORE, b), payload, {});

@@ -50,7 +50,7 @@ and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`
    the orchestrate skill's step "Continue" (it follows the autonomy loop step). For unattended pacing the user can
    start the line under Pacing below themselves. `/loop` runs only skills that Claude may start, so it needs this text and
    not the command.
-6. **Stop** when `cli run autonomy tick` prints STOP, when the predicate passes, or when an
+6. **Stop** when `cli run autonomy tick` prints STOP (also when files outside the scope changed), when the predicate passes, or when an
    always-human action is needed. The user can stop any time: `cli run autonomy disarm --work <id>`.
 
 ## Output contract
