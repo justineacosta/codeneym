@@ -31,10 +31,14 @@ Phases: orient, define, plan, build, verify, review, release, done. Statuses: ac
 | Command | Does |
 |---|---|
 | `ledger show --data-dir <dir> [--session <id>]` | state, generation, last records |
+| `ledger summary --data-dir <dir> [--session <id>] [--work <id> --base <ref> [--head <ref>]]` | evidence as Markdown, for a pull request |
 | `ledger waive --data-dir <dir> [--session <id>] --reason <15+ chars>` | waive the current generation |
 | `status [--data-dir] [--session]` | enforcement, evidence, work items |
 | `doctor [--data-dir] [--session]` | health checks |
 | `config validate` | check `.codeneym/config.json` |
+| `config detect` | suggest `verify.commands` and `verify.areas` from the project's files; writes nothing |
+| `explain --command <text>` | why a command counts as a check or doesn't (exit 1) |
+| `statusline --data-dir <dir>` | the setting that shows the evidence state in the status line |
 | `integrations` | outside tools and overlapping plugin skills; changes nothing |
 
 ## Runs
@@ -73,7 +77,7 @@ Task ids look like `T3` or `T3.1`.
 |---|---|
 | `journal add --work <id> --event <t> [--actor] [--task] [--outcome]` | add an event |
 | `journal show --work <id> [--tail <n>]` | read events |
-| `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by]` | record a verdict with its patch-id |
+| `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by] [--data-dir] [--session]` | record a verdict with its patch-id, and whether that agent was seen to finish |
 | `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there a current approval of this exact diff by a non-author? |
 | `check-bar --base <ref> [--head <ref>]` | find new test skips, lint or type suppressions, deleted tests, fewer assertions |
 | `capabilities --level 0-4 --playbook <name> --reason <t> [--track]` | print the ROUTE line and routing index |

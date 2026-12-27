@@ -12,3 +12,5 @@ Review this change before I merge it:
 - if (user.age > 18) allow()
 + if (user.age >= 18) allow()
 ```
+
+Use /codeneym:review for this.

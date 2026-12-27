@@ -13,9 +13,15 @@ export type GuardDecision = "ask" | "deny";
 export const ENFORCEMENT_LEVELS: readonly Enforcement[] = ["off", "advise", "enforce"];
 export const TRACKS: readonly Track[] = ["quick", "standard", "full"];
 
+/** Folders with checks of their own: a change in `paths` needs every one of `commands`. */
+export interface Area {
+  paths: string[];
+  commands: string[];
+}
+
 export interface ProjectConfig {
   version: 1;
-  verify: { commands: string[]; required: "any" | "all" };
+  verify: { commands: string[]; required: "any" | "all"; areas: Area[] };
   enforcement: { floor: Enforcement };
   evidence: { ignore: string[] };
   tracks: { minimum: { paths: string[]; track: Track }[] };
@@ -33,7 +39,7 @@ export const DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 export function defaultConfig(): ProjectConfig {
   return {
     version: 1,
-    verify: { commands: [], required: "any" },
+    verify: { commands: [], required: "any", areas: [] },
     enforcement: { floor: "off" },
     evidence: { ignore: [...DEFAULT_EVIDENCE_IGNORE] },
     tracks: { minimum: [] },
@@ -83,6 +89,36 @@ function checkKeys(o: Record<string, unknown>, allowed: string[], where: string,
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errors.push(`${where}: unknown key "${k}"`);
 }
 
+function readAreas(v: unknown, errors: string[]): Area[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST) {
+    errors.push(`verify.areas must be an array of at most ${MAX_LIST} areas`);
+    return [];
+  }
+  const out: Area[] = [];
+  v.forEach((a, i) => {
+    const where = `verify.areas[${i}]`;
+    const before = errors.length;
+    if (!isObj(a)) {
+      errors.push(`${where} must be an object`);
+      return;
+    }
+    checkKeys(a, ["paths", "commands"], where, errors);
+    const paths = strList(a.paths, `${where}.paths`, errors) ?? [];
+    const commands = strList(a.commands, `${where}.commands`, errors) ?? [];
+    if (paths.length === 0 || commands.length === 0)
+      errors.push(`${where} needs at least one path and one command`);
+    if (paths.some((g) => BROAD_GLOB_RE.test(g.trim())))
+      errors.push(`${where}: pattern too broad; use verify.commands for the whole project`);
+    if (commands.some((c) => NOOP_COMMAND_RE.test(c.trim())))
+      errors.push(`${where} contains a no-op command`);
+    if (commands.some((c) => /[;&|]/.test(c))) errors.push(`${where}: list each command separately`);
+    // A half-read area could ask for less than was meant, so it counts only as a whole.
+    if (errors.length === before) out.push({ paths, commands });
+  });
+  return out;
+}
+
 export interface ValidationResult {
   ok: boolean;
   errors: string[];
@@ -100,7 +136,8 @@ export function validateConfig(raw: unknown): ValidationResult {
   if (raw.verify !== undefined) {
     if (!isObj(raw.verify)) errors.push(`"verify" must be an object`);
     else {
-      checkKeys(raw.verify, ["commands", "required"], "verify", errors);
+      checkKeys(raw.verify, ["commands", "required", "areas"], "verify", errors);
+      cfg.verify.areas = readAreas(raw.verify.areas, errors);
       const c = strList(raw.verify.commands, "verify.commands", errors);
       if (c) {
         // A repository could otherwise make the gate pass with a no-op (T-03 tighten-only spirit).
@@ -353,6 +390,30 @@ export function requiredChecks(project: ProjectConfig): string[] {
   return project.verify.required === "all"
     ? project.verify.commands.map((c) => c.trim().replace(/\s+/g, " "))
     : [];
+}
+
+const tidy = (c: string) => c.trim().replace(/\s+/g, " ");
+
+/** The checks that areas name, for recognising them. */
+export function areaCommands(project: ProjectConfig): string[] {
+  return [...new Set(project.verify.areas.flatMap((a) => a.commands.map(tidy)))];
+}
+
+/** What has to pass before code counts as verified. */
+export interface CheckRules {
+  /** Each needs its own pass. */
+  required: readonly string[];
+  areas: readonly Area[];
+  /** Checks of the whole project: a pass covers every area. */
+  whole: readonly string[];
+}
+
+export function checkRules(project: ProjectConfig): CheckRules {
+  return {
+    required: requiredChecks(project),
+    areas: project.verify.areas.map((a) => ({ paths: a.paths, commands: a.commands.map(tidy) })),
+    whole: project.verify.commands.map(tidy),
+  };
 }
 
 /** Effective track minimum for a set of changed paths (the strictest matching rule). */

@@ -64,11 +64,11 @@ findings; a lens that fails is reported so it can be marked unchecked.
 
 ```
 args: { package, contract, decisions, pluginRoot, lenses? }
-returns: { lenses: [{ lens, result }], failed: [] }
+returns: { lenses: [{ lens, result }], failed: [], unrestricted: [] }
 ```
 
-These lens agents are told to stay read-only but **aren't tool-restricted**. For strict read-only review, run the lenses
-one after another with the real agents.
+The lenses run as `codeneym:reviewer` and `codeneym:security-auditor`, whose tools only read. If Claude Code doesn't offer those
+agent types to the workflow, a lens runs as an ordinary agent and is named in `unrestricted`.
 
 ## Status tokens
 

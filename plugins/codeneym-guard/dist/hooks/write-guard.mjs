@@ -86,7 +86,7 @@ var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
     version: 1,
-    verify: { commands: [], required: "any" },
+    verify: { commands: [], required: "any", areas: [] },
     enforcement: { floor: "off" },
     evidence: { ignore: [...DEFAULT_EVIDENCE_IGNORE] },
     tracks: { minimum: [] },
@@ -126,6 +126,34 @@ function strList(v, where, errors) {
 function checkKeys(o, allowed, where, errors) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errors.push(`${where}: unknown key "${k}"`);
 }
+function readAreas(v, errors) {
+  if (v === void 0) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST) {
+    errors.push(`verify.areas must be an array of at most ${MAX_LIST} areas`);
+    return [];
+  }
+  const out = [];
+  v.forEach((a, i) => {
+    const where = `verify.areas[${i}]`;
+    const before = errors.length;
+    if (!isObj(a)) {
+      errors.push(`${where} must be an object`);
+      return;
+    }
+    checkKeys(a, ["paths", "commands"], where, errors);
+    const paths = strList(a.paths, `${where}.paths`, errors) ?? [];
+    const commands = strList(a.commands, `${where}.commands`, errors) ?? [];
+    if (paths.length === 0 || commands.length === 0)
+      errors.push(`${where} needs at least one path and one command`);
+    if (paths.some((g) => BROAD_GLOB_RE.test(g.trim())))
+      errors.push(`${where}: pattern too broad; use verify.commands for the whole project`);
+    if (commands.some((c) => NOOP_COMMAND_RE.test(c.trim())))
+      errors.push(`${where} contains a no-op command`);
+    if (commands.some((c) => /[;&|]/.test(c))) errors.push(`${where}: list each command separately`);
+    if (errors.length === before) out.push({ paths, commands });
+  });
+  return out;
+}
 function validateConfig(raw) {
   const errors = [];
   const cfg = defaultConfig();
@@ -135,7 +163,8 @@ function validateConfig(raw) {
   if (raw.verify !== void 0) {
     if (!isObj(raw.verify)) errors.push(`"verify" must be an object`);
     else {
-      checkKeys(raw.verify, ["commands", "required"], "verify", errors);
+      checkKeys(raw.verify, ["commands", "required", "areas"], "verify", errors);
+      cfg.verify.areas = readAreas(raw.verify.areas, errors);
       const c = strList(raw.verify.commands, "verify.commands", errors);
       if (c) {
         const noop = c.filter((x) => NOOP_COMMAND_RE.test(x.trim()));

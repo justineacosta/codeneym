@@ -7,6 +7,8 @@ Declared in `plugins/codeneym/hooks/hooks.json`. Each runs `node <script>` witho
 | Event | Matcher | Script | Effect |
 |---|---|---|---|
 | SessionStart | startup, resume, clear, compact, fork | session-digest | inject facts; create the ledger; prune old ones |
+| PreToolUse | Bash, PowerShell, `git` and `gh` commands only | commit-gate | note or question before unverified code is committed |
+| SubagentStop | codeneym's agents | agent-recorder | record that the agent finished |
 | PreToolUse | Bash, PowerShell, `node` commands only | waiver-gate | ask before a waiver, if the project wants that |
 | PostToolUse | Edit, Write, MultiEdit, NotebookEdit | change-tracker | raise the generation |
 | PostToolUse | Bash, PowerShell | evidence-recorder `pass` | record a passing check |
@@ -34,6 +36,8 @@ item and run, the offer to use orchestrate for large requests, and warnings.
 | `records` | check results and waivers |
 | `stopGate` | blocks used and last advised generation |
 | `tree`, `shell`, `shellAt` | file hashes, whether a non-check shell command ran since, and when the last one ended |
+| `files` | the generation in which each file was last edited (at most 500 files) |
+| `agents` | codeneym's agents that finished: type, generation, time |
 | `browser`, `planted` | browser steps; warnings already shown |
 
 A project is in scope when the file is inside it and doesn't match `evidence.ignore`. The default ignores `**/*.md`,
@@ -83,6 +87,33 @@ run on this code". It is enough if `verify.commands` names nothing else, if `ver
 it is the check that a task's contract names. **A project without tests** should list its checks in `verify.commands`. A script
 named `check` counts as a test, because it often runs everything.
 
+### Areas
+
+For a repository with several packages, `verify.areas` gives folders checks of their own:
+
+```json
+"verify": {
+  "commands": ["pnpm test"],
+  "areas": [
+    { "paths": ["packages/api/**"], "commands": ["pnpm --filter api test"] },
+    { "paths": ["packages/web/**"], "commands": ["pnpm --filter web test"] }
+  ]
+}
+```
+
+- A change in an area needs a pass of **every** command of that area since then. Editing `web` doesn't end the result of `api`.
+- A pass of a command in `verify.commands` covers every area.
+- Files in no area need an ordinary check.
+- Write commands that say which package they test. `cd api && pnpm test` is recorded as `pnpm test`.
+
+`config detect` suggests areas for the packages of a pnpm, npm, yarn or bun workspace.
+
+### Why does or doesn't this count?
+
+```bash
+node "<plugin>/dist/cli.mjs" explain --command "pnpm test | tail"
+```
+
 ### Edits during a check
 
 A check proves the code it started with. If a file was edited while it ran, for example by a parallel agent, its result
@@ -125,6 +156,17 @@ flowchart TD
   m -- "enforce" --> bl["Block, up to maxBlocks<br/>per generation"]
   bl -- "limit reached, or a background<br/>shell task is running" --> ad
 ```
+
+## Check before a commit
+
+`commit-gate` runs before `git commit` and `gh pr create`. If the code isn't verified, `advise` shows you one note per change, and the
+stop note for that change is left out. With `enforce`, Claude Code asks you first. `pnpm test && git commit` is fine: the commit
+happens only if the tests pass.
+
+## Evidence for a pull request
+
+`ledger summary` prints a Markdown section with the commit, the state, each check with its result on this code and, with
+`--work <id> --base <ref>`, the review of exactly this diff. `/codeneym:release` puts it into the pull request.
 
 ## Browser and documentation results
 

@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Is this ready to merge? `function div(a,b){ return a/b }` is the new helper.
+
+Use /codeneym:review for this.

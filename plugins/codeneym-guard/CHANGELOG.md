@@ -14,6 +14,7 @@ Asks about many more commands that can't be taken back:
 More kinds of secrets are blocked in files: OpenAI project keys, GitLab, npm, Hugging Face and SendGrid tokens, AWS secret keys, and
 database addresses with a password for a host on the internet.
 
+- New: `node <plugin>/dist/explain.mjs "<command>"` says what the guard would do, without running anything.
 - Fix: `timeout 60`, `then`, `do` and similar words before a command hid it, so `if true; then rm -rf /; fi` wasn't blocked.
 - Fix: `scp -i key.pem …` and `git restore --staged .` no longer ask.
 

@@ -7,7 +7,7 @@ What changed in the repository as a whole. Each plugin has its own version and i
 
 No plugin version has changed.
 
-- **codeneym: stricter evidence**, see its [changelog](plugins/codeneym/CHANGELOG.md).
+- **codeneym: stricter evidence, a check before commits, evidence for pull requests**, see its [changelog](plugins/codeneym/CHANGELOG.md).
 - **codeneym-guard: many more rules**, and an option to switch rules off, see its
   [changelog](plugins/codeneym-guard/CHANGELOG.md).
 - **Documentation rewritten** from the code, with diagrams. Start at the [documentation index](docs/README.md). The

@@ -126,7 +126,7 @@ var DEFAULT_EVIDENCE_IGNORE = ["**/*.md", "docs/**", ".codeneym/**"];
 function defaultConfig() {
   return {
     version: 1,
-    verify: { commands: [], required: "any" },
+    verify: { commands: [], required: "any", areas: [] },
     enforcement: { floor: "off" },
     evidence: { ignore: [...DEFAULT_EVIDENCE_IGNORE] },
     tracks: { minimum: [] },
@@ -166,6 +166,34 @@ function strList(v, where, errors) {
 function checkKeys(o, allowed, where, errors) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errors.push(`${where}: unknown key "${k}"`);
 }
+function readAreas(v, errors) {
+  if (v === void 0) return [];
+  if (!Array.isArray(v) || v.length > MAX_LIST) {
+    errors.push(`verify.areas must be an array of at most ${MAX_LIST} areas`);
+    return [];
+  }
+  const out = [];
+  v.forEach((a, i) => {
+    const where = `verify.areas[${i}]`;
+    const before = errors.length;
+    if (!isObj(a)) {
+      errors.push(`${where} must be an object`);
+      return;
+    }
+    checkKeys(a, ["paths", "commands"], where, errors);
+    const paths = strList(a.paths, `${where}.paths`, errors) ?? [];
+    const commands = strList(a.commands, `${where}.commands`, errors) ?? [];
+    if (paths.length === 0 || commands.length === 0)
+      errors.push(`${where} needs at least one path and one command`);
+    if (paths.some((g) => BROAD_GLOB_RE.test(g.trim())))
+      errors.push(`${where}: pattern too broad; use verify.commands for the whole project`);
+    if (commands.some((c) => NOOP_COMMAND_RE.test(c.trim())))
+      errors.push(`${where} contains a no-op command`);
+    if (commands.some((c) => /[;&|]/.test(c))) errors.push(`${where}: list each command separately`);
+    if (errors.length === before) out.push({ paths, commands });
+  });
+  return out;
+}
 function validateConfig(raw) {
   const errors = [];
   const cfg = defaultConfig();
@@ -175,7 +203,8 @@ function validateConfig(raw) {
   if (raw.verify !== void 0) {
     if (!isObj(raw.verify)) errors.push(`"verify" must be an object`);
     else {
-      checkKeys(raw.verify, ["commands", "required"], "verify", errors);
+      checkKeys(raw.verify, ["commands", "required", "areas"], "verify", errors);
+      cfg.verify.areas = readAreas(raw.verify.areas, errors);
       const c = strList(raw.verify.commands, "verify.commands", errors);
       if (c) {
         const noop2 = c.filter((x) => NOOP_COMMAND_RE.test(x.trim()));
@@ -472,6 +501,13 @@ function ledgerPath(dataDir, sessionId) {
 function logsDir(dataDir) {
   return join3(dataDir, "logs");
 }
+function runDir(projectDir2) {
+  return join3(projectDir2, ".codeneym", "run");
+}
+function workDir(projectDir2, workId) {
+  return join3(runDir(projectDir2), workId);
+}
+var WORK_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 // src/lib/tree.ts
 var MAX_HASHED = 20 * 1024 * 1024;
@@ -479,6 +515,8 @@ var MAX_HASHED = 20 * 1024 * 1024;
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";
 var MAX_RECORDS = 200;
+var MAX_FILES = 500;
+var EVERY_FILE = "*";
 function newLedger(sessionId, cwd, now = /* @__PURE__ */ new Date()) {
   return {
     schema: LEDGER_SCHEMA,
@@ -515,15 +553,80 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   });
 }
 function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
+  const paths = typeof path === "string" ? [path] : path;
   l.gen += 1;
   l.editsSinceLastPass += 1;
-  l.lastEdit = { gen: l.gen, path, agentType: agentType2, at: now.toISOString() };
+  l.lastEdit = { gen: l.gen, path: paths[0] ?? "", agentType: agentType2, at: now.toISOString() };
+  if (l.gen === 1) l.files = {};
+  if (l.files) {
+    for (const p of paths) l.files[p] = l.gen;
+    if (Object.keys(l.files).length > MAX_FILES) l.files = { [EVERY_FILE]: l.gen };
+  }
   l.edited = true;
 }
 
-// src/lib/log.ts
-import { appendFileSync, mkdirSync as mkdirSync2, renameSync as renameSync2, statSync as statSync2 } from "node:fs";
+// src/lib/run.ts
 import { join as join4 } from "node:path";
+var RUN_SCHEMA = "codeneym.run/1";
+function runPath(projectDir2, workId) {
+  return join4(workDir(projectDir2, workId), "run.json");
+}
+function isRun(v) {
+  return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
+}
+function readRun(projectDir2, workId) {
+  const v = readJson(runPath(projectDir2, workId));
+  return isRun(v) ? v : void 0;
+}
+
+// src/lib/workspace.ts
+import { existsSync as existsSync3, mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import { join as join5 } from "node:path";
+var WORK_SCHEMA = "codeneym.work/1";
+function isWorkState(v) {
+  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
+}
+function readWork(projectDir2, id) {
+  const v = readJson(join5(workDir(projectDir2, id), "state.json"));
+  return isWorkState(v) ? v : void 0;
+}
+function listWork(projectDir2) {
+  let names = [];
+  try {
+    names = readdirSync(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => d.name);
+  } catch {
+    return [];
+  }
+  return names.map((n) => readWork(projectDir2, n)).filter((w) => w !== void 0).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+function activeWork(projectDir2) {
+  return listWork(projectDir2).find((w) => w.status === "active");
+}
+
+// src/hooks/autopilot.ts
+function armedRun(ctx) {
+  const session = ctx.env.CLAUDE_PROJECT_DIR;
+  for (const root of /* @__PURE__ */ new Set([ctx.project, session && findGitRoot(session) || ctx.project])) {
+    const work = activeWork(root);
+    const run = work && readRun(root, work.id)?.autonomy;
+    if (run?.armed) return run;
+  }
+  return void 0;
+}
+function outsideScope(ctx, file) {
+  const run = armedRun(ctx);
+  if (!run) return void 0;
+  const rel = relativeInside(ctx.project, file);
+  if (rel !== null && matchesAny(rel, [".codeneym/run/**", ...run.contract.scope])) return void 0;
+  return {
+    decision: "block",
+    reason: `codeneym: this file is outside the scope of the armed autopilot run (${run.contract.scope.join(", ")}). Undo this change now. If the goal needs it, stop and ask the user.`
+  };
+}
+
+// src/lib/log.ts
+import { appendFileSync, mkdirSync as mkdirSync3, renameSync as renameSync2, statSync as statSync2 } from "node:fs";
+import { join as join6 } from "node:path";
 
 // src/lib/redact.ts
 var SECRET_DETECTORS = [
@@ -581,13 +684,13 @@ var noop = { log() {
 function createLogger(dataDir, enabled, component) {
   if (!enabled || !dataDir) return noop;
   const dir = logsDir(dataDir);
-  const file = join4(dir, "codeneym.jsonl");
+  const file = join6(dir, "codeneym.jsonl");
   return {
     log(event, data) {
       try {
-        mkdirSync2(dir, { recursive: true });
+        mkdirSync3(dir, { recursive: true });
         try {
-          if (statSync2(file).size > MAX_BYTES) renameSync2(file, join4(dir, "codeneym.1.jsonl"));
+          if (statSync2(file).size > MAX_BYTES) renameSync2(file, join6(dir, "codeneym.1.jsonl"));
         } catch {
         }
         const line = redact(JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), component, event, ...data }));
@@ -633,22 +736,23 @@ function inScope(ctx, filePath) {
   return rel;
 }
 function handleChange(input, ctx) {
-  if (!input || !ctx.dataDir || !ctx.sessionId) return void 0;
-  if (!EDIT_TOOLS.has(input.tool_name ?? "")) return void 0;
+  if (!input || !EDIT_TOOLS.has(input.tool_name ?? "")) return void 0;
   const ti = input.tool_input ?? {};
   const file = typeof ti.file_path === "string" ? ti.file_path : typeof ti.notebook_path === "string" ? ti.notebook_path : null;
   if (!file) return void 0;
+  const outside = outsideScope(ctx, file);
+  if (!ctx.dataDir || !ctx.sessionId) return outside;
   const rel = inScope(ctx, file);
   if (rel === null) {
     ctx.log.log("edit-ignored", { tool: input.tool_name });
-    return void 0;
+    return outside;
   }
   updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     recordEdit(l, rel, agentType(input), ctx.now);
     signIn(l, ctx);
   });
   ctx.log.log("edit", { path: rel });
-  return void 0;
+  return outside;
 }
 
 // src/hooks/entry/change-tracker.ts

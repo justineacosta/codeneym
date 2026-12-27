@@ -24,8 +24,9 @@ approves it.
 
 1. **Read the current state**: `.codeneym/config.json` if present (validate it with
    `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" config validate`).
-2. **Discover verify commands** from package scripts, Makefile, `pyproject.toml`, `go.mod`,
-   `Cargo.toml` and CI workflows. Prefer the commands CI runs. Avoid commands with side effects
+2. **Discover verify commands**: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" config detect` suggests them from
+   package scripts, Makefile, `pyproject.toml`, `go.mod` and `Cargo.toml`, with `verify.areas` for
+   workspace packages. Compare with the CI workflows. Prefer the commands CI runs. Avoid commands with side effects
    (deploy, publish, migrations).
 3. **Ask briefly** (one message, defaults recommended): enforcement floor (default `off`, meaning each
    developer's own option applies; `advise`/`enforce` raise it for everyone); paths that need a
@@ -35,7 +36,9 @@ approves it.
 5. **Wait for a clear yes.** Then write `.codeneym/config.json` and ensure `.codeneym/.gitignore`
    contains `run/`. Validate again with `config validate`.
 6. **Suggest (don't write)** a two-line note teammates could add to the project's CLAUDE.md, and
-   remind the user to commit the config if the team should share it.
+   remind the user to commit the config if the team should share it. The evidence state can be shown all
+   the time: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" statusline --data-dir "${CLAUDE_PLUGIN_DATA}"` prints
+   the setting for the user to add.
 7. Never edit Claude Code `settings.json` files, user or project.
 
 ## Output contract

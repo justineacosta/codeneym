@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 We decided to use PostgreSQL instead of MongoDB. Record that decision properly.
+
+Use /codeneym:document for this.

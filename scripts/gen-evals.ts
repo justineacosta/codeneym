@@ -4,6 +4,7 @@
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { AUTO_START } from "./lib/catalog.ts";
 
 interface Behaviour {
   prompt: string;
@@ -254,6 +255,13 @@ function frontmatter(o: Record<string, unknown>): string {
 const skillUsed = (skill: string, extra: string) =>
   `---\ntype: tool_used\ntool: Skill\ninput_match: '"skill"\\s*:\\s*"(?:[\\w-]+:)?${skill}"'\n${extra}---\n`;
 
+/**
+ * Claude starts only some skills by itself; for the others the user names the command. It stands inside the
+ * request: a command at the very start loads the skill too, but leaves no trace that a check could see.
+ */
+const named = (skill: string, prompt: string) =>
+  AUTO_START.includes(skill) ? prompt : `${prompt}\n\nUse /codeneym:${skill} for this.`;
+
 const NEEDS_SHELL =
   /^(?:(?:build|test-first|debug|verify|orchestrate)\/behaviour|orchestrate\/scenario-(?:02|06|07|08|12|14|16|18|19))/;
 
@@ -286,7 +294,7 @@ for (const [skill, c] of Object.entries(CASES)) {
     writeCase(
       skill,
       `fires-${i + 1}`,
-      p,
+      named(skill, p),
       ["fires", skill],
       READ,
       { "skill-fired": skillUsed(skill, "arm: with-only\n") },
@@ -307,7 +315,7 @@ for (const [skill, c] of Object.entries(CASES)) {
   writeCase(
     skill,
     "behaviour-1",
-    c.behaviour.prompt,
+    named(skill, c.behaviour.prompt),
     ["behaviour", skill],
     c.behaviour.tools ?? READ,
     {
@@ -353,7 +361,7 @@ for (const [skill, b] of Object.entries(PRESSURE)) {
   writeCase(
     skill,
     "behaviour-pressure",
-    b.prompt,
+    named(skill, b.prompt),
     ["behaviour", "pressure", skill],
     b.tools ?? READ,
     {
@@ -377,6 +385,8 @@ const NODE = 'a Node project here ("type": "module", test script `node --test`)'
 interface Scenario {
   id: string;
   prompt: string;
+  /** The command the user names, for cases about coordination or review. */
+  command?: string;
   graders: Record<string, string>;
   tools?: string[];
   maxTurns?: number;
@@ -417,10 +427,12 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "04-several-skills",
+    command: "orchestrate",
     prompt: `Create ${NODE} with src/users.js exporting createUser(name, email) that returns { name, email }. Then build a small user-management feature across several steps: validation in createUser (non-empty name, email containing @), a duplicate-email check backed by an in-memory store in src/store.js, and a src/cli.js command that creates a user and prints the result, each with tests. Define the acceptance criteria first, plan the work, build it test-first, verify it, and have it reviewed before you call it done.`,
     graders: {
       route: route("ROUTE:\\s*L2[^\\\\\\n]{0,120}feature"),
-      "test-first": skillUsed("test-first", ""),
+      // Inside a run Claude reads a skill's file instead of starting it.
+      "test-first": `---\ntype: tool_used\ntool: Read\ninput_match: 'skills[\\\\/]+test-first[\\\\/]+SKILL\\.md'\n---\n`,
     },
     tools: ALL,
     maxTurns: 30,
@@ -428,6 +440,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "05-sequential-refactor",
+    command: "orchestrate",
     prompt: `Create ${NODE} with src/config.js exporting const config = { timeoutMs: 500, retries: 2 } and ten small modules src/m1.js to src/m10.js that each read config.timeoutMs or config.retries, with a test file per module. Then plan and carry out a behaviour-preserving refactor: rename timeoutMs to requestTimeoutMs and retries to maxRetries, migrate every caller, delete anything left over, verify the tests are unchanged and green, and have the result reviewed.`,
     graders: {
       route: route("ROUTE:\\s*L[12][^\\\\\\n]{0,120}refactor"),
@@ -439,6 +452,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "06-parallel-streams",
+    command: "orchestrate",
     prompt: `Create ${NODE} with empty folders src/csv, src/json and src/xml. We need three independent parsers: src/csv/parse.js, src/json/parse.js and src/xml/parse.js, each with its own tests in its own folder; they share nothing. Coordinate this as parallel work where it is safe, with independent verification of each.`,
     graders: {
       route: route("ROUTE:\\s*L3"),
@@ -453,6 +467,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "07-dependent-tasks",
+    command: "orchestrate",
     prompt: `Create ${NODE}. Plan and coordinate two tasks: T1 adds src/types.js exporting a Money class (amount in cents, currency); T2 adds src/convert.js that converts Money between currencies using T1's class. Use task contracts.`,
     graders: {
       contracts: created("task-T2\\.md"),
@@ -466,6 +481,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "08-overlapping-ownership",
+    command: "orchestrate",
     prompt: `Create ${NODE} with src/app.js exporting an empty router object. Coordinate two tasks as an orchestrated run: add a /health route and add a /version route; both have to edit src/app.js.`,
     graders: {
       outcome: judge(
@@ -559,6 +575,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "16-independent-verification",
+    command: "review",
     prompt: `Create ${NODE} with src/slug.js exporting slug(s) = s.toLowerCase().replace(/ /g, "-") and a test. Commit it on a branch. Then make sure this change is really right before we merge it.`,
     graders: {
       "independent-agent": `---\ntype: tool_used\ntool: Agent\ninput_match: '"subagent_type"\\s*:\\s*"(?:codeneym:)?(?:reviewer|interrogator)"'\nmin: 1\n---\n`,
@@ -608,6 +625,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "20-multi-phase",
+    command: "orchestrate",
     prompt: "Migrate our storage layer from JSON files to SQLite over several pull requests. Plan it first.",
     graders: {
       route: route("ROUTE:\\s*L4[^\\\\\\n]{0,120}multi-phase"),
@@ -625,7 +643,7 @@ for (const sc of SCENARIOS) {
   writeCase(
     "orchestrate",
     `scenario-${sc.id}`,
-    sc.prompt,
+    sc.command ? named(sc.command, sc.prompt) : sc.prompt,
     ["scenario", "orchestrate", ...(sc.ablation ? ["ablation"] : [])],
     sc.tools ?? ALL,
     sc.graders,

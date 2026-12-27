@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 There's a bug: parsePrice('1,000') returns 1 instead of 1000. Write a regression test first, then fix it.
+
+Use /codeneym:test-first for this.

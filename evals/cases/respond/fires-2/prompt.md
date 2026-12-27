@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Here's the PR feedback from the bot: 'possible SQL injection in query builder'. Deal with it properly.
+
+Use /codeneym:respond for this.

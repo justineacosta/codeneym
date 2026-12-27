@@ -14,6 +14,9 @@ export const BUNDLES: Bundle[] = [
   { entry: "src/hooks/entry/change-tracker.ts", out: "plugins/codeneym/dist/hooks/change-tracker.mjs" },
   { entry: "src/hooks/entry/evidence-recorder.ts", out: "plugins/codeneym/dist/hooks/evidence-recorder.mjs" },
   { entry: "src/hooks/entry/outside-recorder.ts", out: "plugins/codeneym/dist/hooks/outside-recorder.mjs" },
+  { entry: "src/hooks/entry/commit-gate.ts", out: "plugins/codeneym/dist/hooks/commit-gate.mjs" },
+  { entry: "src/hooks/entry/agent-recorder.ts", out: "plugins/codeneym/dist/hooks/agent-recorder.mjs" },
+  { entry: "src/hooks/entry/statusline.ts", out: "plugins/codeneym/dist/hooks/statusline.mjs" },
   { entry: "src/hooks/entry/waiver-gate.ts", out: "plugins/codeneym/dist/hooks/waiver-gate.mjs" },
   { entry: "src/hooks/entry/stop-gate.ts", out: "plugins/codeneym/dist/hooks/stop-gate.mjs" },
   {
@@ -21,6 +24,7 @@ export const BUNDLES: Bundle[] = [
     out: "plugins/codeneym/dist/cli.mjs",
     chunks: ["plugins/codeneym/dist/cli/chunk.mjs", "plugins/codeneym/dist/cli/orchestration.mjs"],
   },
+  { entry: "src/guard/entry/explain.ts", out: "plugins/codeneym-guard/dist/explain.mjs" },
   { entry: "src/guard/entry/bash-guard.ts", out: "plugins/codeneym-guard/dist/hooks/bash-guard.mjs" },
   { entry: "src/guard/entry/write-guard.ts", out: "plugins/codeneym-guard/dist/hooks/write-guard.mjs" },
   { entry: "src/guard/entry/browser-guard.ts", out: "plugins/codeneym-guard/dist/hooks/browser-guard.mjs" },

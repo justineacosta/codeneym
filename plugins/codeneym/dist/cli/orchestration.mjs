@@ -14,8 +14,11 @@ import {
   VERDICT_KINDS,
   VERDICT_RESULTS,
   appendJournal,
+  areaCommands,
   bool,
   changedBetween,
+  checkRules,
+  classifyCommand,
   committed,
   compareIds,
   contractChecks,
@@ -33,6 +36,7 @@ import {
   int,
   listWork,
   loadProjectConfig,
+  matchesAny,
   missingDependencies,
   newRun,
   normalisePath,
@@ -57,7 +61,6 @@ import {
   renderTask,
   req,
   requireWork,
-  requiredChecks,
   resolveRef,
   samePlace,
   scopeViolations,
@@ -76,102 +79,92 @@ import {
   writeRun
 } from "./chunk.mjs";
 
-// src/cli/orchestration.ts
-import { existsSync as existsSync2, readFileSync as readFileSync2, renameSync, statSync as statSync2 } from "node:fs";
-import { join as join4, resolve } from "node:path";
+// src/cli/orchestration/autonomy.ts
+import { readFileSync as readFileSync3 } from "node:fs";
+import { resolve } from "node:path";
 
-// src/lib/bar-check.ts
-var SKIP_PATTERNS = [
-  /\b(?:it|test|describe|context|suite)\.(?:skip|todo)\s*\(/,
-  /\b(?:xit|xtest|xdescribe|xcontext)\s*\(/,
-  /\b(?:it|test|describe)\s*\([^)]*\{\s*skip\s*:\s*true/,
-  /@pytest\.mark\.(?:skip|skipif|xfail)\b/,
-  /\bpytest\.skip\s*\(/,
-  /@unittest\.skip/,
-  /\bt\.Skip(?:Now|f)?\s*\(/,
-  /#\[ignore\]/,
-  /@(?:Ignore|Disabled)\b/,
-  /\bpending\s*\(\s*\)/
-];
-var SUPPRESSION_PATTERNS = [
-  /@ts-(?:ignore|nocheck|expect-error)\b/,
-  /eslint-disable(?:-next-line|-line)?\b/,
-  /biome-ignore\b/,
-  /#\s*noqa\b/,
-  /#\s*type:\s*ignore\b/,
-  /#\s*pylint:\s*disable\b/,
-  /\/\/\s*nolint\b/,
-  /#\[allow\(/,
-  /@SuppressWarnings\b/,
-  /\bNOSONAR\b/
-];
-var TEST_FILE_RE = /(?:^|\/)(?:tests?|__tests__|spec)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$/i;
-function isTestFile(path) {
-  return TEST_FILE_RE.test(path);
+// src/lib/worktree.ts
+import { copyFileSync, lstatSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+var keep = (f) => !f.startsWith(".codeneym/run/") && !f.startsWith(".claude/worktrees/");
+function snapshot(cwd) {
+  return treeState(cwd, keep);
 }
-function scanDiff(diff) {
-  const findings = [];
-  let file = "";
-  let oldFile = "";
-  let line = 0;
-  let removedAsserts = 0;
-  let addedAsserts = 0;
-  const flushAsserts = () => {
-    if (file && isTestFile(file) && removedAsserts > 0 && addedAsserts < removedAsserts)
-      findings.push({
-        kind: "weakened-assertion",
-        file,
-        line: null,
-        text: `${removedAsserts - addedAsserts} fewer assertion line(s) than before`
-      });
-    removedAsserts = 0;
-    addedAsserts = 0;
-  };
-  for (const raw of diff.replace(/\r\n/g, "\n").split("\n")) {
-    if (raw.startsWith("diff --git ")) {
-      flushAsserts();
-      file = "";
-      oldFile = "";
-      continue;
-    }
-    if (raw.startsWith("--- ")) {
-      oldFile = raw.slice(4).replace(/^a\//, "");
-      continue;
-    }
-    if (raw.startsWith("+++ ")) {
-      const target = raw.slice(4);
-      if (target === "/dev/null") {
-        if (oldFile && oldFile !== "/dev/null" && isTestFile(oldFile))
-          findings.push({ kind: "deleted-test", file: oldFile, line: null, text: "test file deleted" });
-        file = "";
-      } else file = target.replace(/^b\//, "");
-      continue;
-    }
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
-    if (hunk) {
-      line = Number(hunk[1]);
-      continue;
-    }
-    if (!file) continue;
-    if (raw.startsWith("+")) {
-      const text = raw.slice(1);
-      if (SKIP_PATTERNS.some((re) => re.test(text)))
-        findings.push({ kind: "skip", file, line, text: text.trim().slice(0, 160) });
-      else if (SUPPRESSION_PATTERNS.some((re) => re.test(text)))
-        findings.push({ kind: "suppression", file, line, text: text.trim().slice(0, 160) });
-      if (/\b(?:assert|expect)\b/.test(text)) addedAsserts++;
-      line++;
-    } else if (raw.startsWith("-")) {
-      if (/\b(?:assert|expect)\b/.test(raw.slice(1))) removedAsserts++;
-    } else if (raw.startsWith(" ")) line++;
+function changedSince(cwd, from) {
+  const now = snapshot(cwd);
+  if (!now) return null;
+  try {
+    return changedBetween(cwd, from, now, keep);
+  } catch {
+    return null;
   }
-  flushAsserts();
-  return findings;
 }
+function isAncestor(cwd, a, b) {
+  try {
+    git(cwd, ["merge-base", "--is-ancestor", a, b]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function worktreeBase(root, wt) {
+  const head = git(wt, ["rev-parse", "HEAD"]).trim();
+  const candidates = [];
+  try {
+    const created = git(wt, ["log", "--walk-reflogs", "--format=%H", "HEAD"]).trim().split("\n").at(-1);
+    if (created && isAncestor(wt, created, head)) candidates.push(created);
+  } catch {
+  }
+  try {
+    candidates.push(git(wt, ["merge-base", head, git(root, ["rev-parse", "HEAD"]).trim()]).trim());
+  } catch {
+  }
+  const [a, b] = candidates;
+  if (!a) return head;
+  return b && isAncestor(wt, a, b) ? b : a;
+}
+var OTHER = "?";
+function hashes(cwd, files) {
+  const out = /* @__PURE__ */ new Map();
+  const regular = [];
+  for (const f of files) {
+    const st = lstatSync(join(cwd, f), { throwIfNoEntry: false });
+    if (st?.isFile()) regular.push(f);
+    else out.set(f, st ? OTHER : GONE);
+  }
+  if (regular.length) {
+    const lines = git(cwd, ["hash-object", "--stdin-paths"], { input: `${regular.join("\n")}
+` }).trim().split("\n");
+    regular.forEach((f, i) => {
+      out.set(f, lines[i]);
+    });
+  }
+  return out;
+}
+function bringFiles(root, wt, base, files) {
+  const [before, ours, theirs] = [committed(root, base, files), hashes(root, files), hashes(wt, files)];
+  const todo = files.filter((f) => ours.get(f) !== theirs.get(f) || theirs.get(f) === OTHER);
+  const conflicts = todo.filter(
+    (f) => ours.get(f) !== before.get(f) || theirs.get(f) === OTHER || relativeInside(root, join(root, f)) === null
+  );
+  if (conflicts.length) return { copied: [], deleted: [], conflicts };
+  const deleted = todo.filter((f) => theirs.get(f) === GONE);
+  const copied = todo.filter((f) => theirs.get(f) !== GONE);
+  for (const f of deleted) rmSync(join(root, f));
+  for (const f of copied) {
+    mkdirSync(dirname(join(root, f)), { recursive: true });
+    copyFileSync(join(wt, f), join(root, f));
+  }
+  return { copied, deleted, conflicts };
+}
+
+// src/cli/orchestration/shared.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
+import { join as join4 } from "node:path";
 
 // src/lib/capabilities.ts
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join as join2 } from "node:path";
 var CAPABILITIES_SCHEMA = "codeneym.capabilities/1";
 var INDEX_TOKEN_BUDGET = 2e3;
 var PARALLEL_MODES = ["none", "optional", "typical"];
@@ -191,11 +184,11 @@ function mdFiles(dir) {
 function buildIndex(pluginRoot2) {
   const problems = [];
   const skills = [];
-  const skillsDir = join(pluginRoot2, "skills");
+  const skillsDir = join2(pluginRoot2, "skills");
   if (existsSync(skillsDir))
     for (const d of readdirSync(skillsDir).sort()) {
-      const f = join(skillsDir, d, "SKILL.md");
-      if (!statSync(join(skillsDir, d)).isDirectory() || !existsSync(f)) continue;
+      const f = join2(skillsDir, d, "SKILL.md");
+      if (!statSync(join2(skillsDir, d)).isDirectory() || !existsSync(f)) continue;
       const fm = parseFrontmatter(readFileSync(f, "utf8"));
       for (const e of fm.errors) problems.push(`skills/${d}: ${e}`);
       const meta = typeof fm.data.metadata === "object" && !Array.isArray(fm.data.metadata) ? fm.data.metadata : {};
@@ -208,8 +201,8 @@ function buildIndex(pluginRoot2) {
       });
     }
   const agents = [];
-  for (const f of mdFiles(join(pluginRoot2, "agents"))) {
-    const fm = parseFrontmatter(readFileSync(join(pluginRoot2, "agents", f), "utf8"));
+  for (const f of mdFiles(join2(pluginRoot2, "agents"))) {
+    const fm = parseFrontmatter(readFileSync(join2(pluginRoot2, "agents", f), "utf8"));
     for (const e of fm.errors) problems.push(`agents/${f}: ${e}`);
     agents.push({
       name: s(fm.data.name) || f.replace(/\.md$/, ""),
@@ -219,8 +212,8 @@ function buildIndex(pluginRoot2) {
     });
   }
   const playbooks = [];
-  for (const f of mdFiles(join(pluginRoot2, "playbooks"))) {
-    const fm = parseFrontmatter(readFileSync(join(pluginRoot2, "playbooks", f), "utf8"));
+  for (const f of mdFiles(join2(pluginRoot2, "playbooks"))) {
+    const fm = parseFrontmatter(readFileSync(join2(pluginRoot2, "playbooks", f), "utf8"));
     for (const e of fm.errors) problems.push(`playbooks/${f}: ${e}`);
     const d = fm.data;
     playbooks.push({
@@ -238,8 +231,8 @@ function buildIndex(pluginRoot2) {
     });
   }
   const modules = [];
-  for (const f of mdFiles(join(pluginRoot2, "orchestration"))) {
-    const fm = parseFrontmatter(readFileSync(join(pluginRoot2, "orchestration", f), "utf8"));
+  for (const f of mdFiles(join2(pluginRoot2, "orchestration"))) {
+    const fm = parseFrontmatter(readFileSync(join2(pluginRoot2, "orchestration", f), "utf8"));
     for (const e of fm.errors) problems.push(`orchestration/${f}: ${e}`);
     modules.push({
       name: s(fm.data.name) || f.replace(/\.md$/, ""),
@@ -361,8 +354,8 @@ function indexTokens(ix) {
 // src/lib/patch-id.ts
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync } from "node:fs";
-import { join as join2 } from "node:path";
+import { lstatSync as lstatSync2 } from "node:fs";
+import { join as join3 } from "node:path";
 function patchId(cwd, base, head) {
   return patchIdOfDiff(cwd, rangeDiff(cwd, base, head));
 }
@@ -381,7 +374,7 @@ function ownedContent(cwd, owned) {
   if (owned.length === 0) return null;
   try {
     const listed = git(cwd, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"]).split("\0");
-    const files = [...new Set(listed)].filter((f) => f && !/[\r\n]/.test(f) && scopeViolations([f], owned).length === 0).filter((f) => lstatSync(join2(cwd, f), { throwIfNoEntry: false })?.isFile()).sort();
+    const files = [...new Set(listed)].filter((f) => f && !/[\r\n]/.test(f) && scopeViolations([f], owned).length === 0).filter((f) => lstatSync2(join3(cwd, f), { throwIfNoEntry: false })?.isFile()).sort();
     const hashes2 = files.length ? git(cwd, ["hash-object", "--stdin-paths"], { input: `${files.join("\n")}
 ` }) : "";
     return createHash("sha256").update(JSON.stringify([files, hashes2.trim()])).digest("hex");
@@ -428,518 +421,7 @@ function approval(verdicts, kinds) {
   };
 }
 
-// src/lib/shell-tokenize.ts
-var ParseError = class extends Error {
-};
-var WRAPPERS = /* @__PURE__ */ new Set(["sudo", "doas", "command", "builtin", "nohup", "time", "exec", "env", "nice"]);
-var ESCAPABLE = /* @__PURE__ */ new Set([" ", '"', "'", "\\", ";", "&", "|", "(", ")", "$", "<", ">", "`", "	", "\n"]);
-function tokenize(line) {
-  const segments = [];
-  let words = [];
-  let word = "";
-  let inWord = false;
-  let raw = "";
-  let op = "start";
-  let quote = null;
-  let scope = [];
-  let groups = 0;
-  const endWord = () => {
-    if (inWord) words.push(word);
-    word = "";
-    inWord = false;
-  };
-  const endSegment = (next) => {
-    endWord();
-    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
-    else if (next === "|" || next === "&&" || next === "||") {
-    }
-    words = [];
-    raw = "";
-    op = next;
-  };
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    const n = line[i + 1];
-    if (quote) {
-      raw += c;
-      if (c === quote) {
-        quote = null;
-      } else if (quote === '"' && c === "\\" && n !== void 0 && (n === '"' || n === "\\" || n === "$")) {
-        word += n;
-        raw += n;
-        i++;
-      } else if (quote === '"' && c === "`" && n === '"') {
-        word += n;
-        raw += n;
-        i++;
-      } else {
-        word += c;
-      }
-      continue;
-    }
-    if (c === "'" || c === '"') {
-      quote = c;
-      inWord = true;
-      raw += c;
-      continue;
-    }
-    if (c === "\\" && n !== void 0 && ESCAPABLE.has(n)) {
-      word += n;
-      inWord = true;
-      raw += c + n;
-      i++;
-      continue;
-    }
-    if (c === " " || c === "	") {
-      endWord();
-      raw += c;
-      continue;
-    }
-    if (c === "\n" || c === "\r") {
-      endSegment(";");
-      continue;
-    }
-    if (c === ";") {
-      endSegment(";");
-      continue;
-    }
-    if (c === "&") {
-      if (n === "&") {
-        endSegment("&&");
-        i++;
-      } else if (n === ">" || line[i - 1] === ">" || line[i - 1] === "<") {
-        word += c;
-        inWord = true;
-        raw += c;
-      } else if (!inWord && words.length === 0) {
-        raw += c;
-      } else {
-        endSegment("&");
-      }
-      continue;
-    }
-    if (c === "|") {
-      if (n === "|") {
-        endSegment("||");
-        i++;
-      } else {
-        endSegment("|");
-      }
-      continue;
-    }
-    if (c === "$" && n === "(") {
-      endSegment("sub");
-      scope = [...scope, ++groups];
-      i++;
-      continue;
-    }
-    if (c === "{" && n === "}") {
-      word += "{}";
-      inWord = true;
-      raw += "{}";
-      i++;
-      continue;
-    }
-    if (c === "(" || c === ")" || c === "`" || c === "{" || c === "}") {
-      if ((c === "{" || c === "}") && inWord) {
-        word += c;
-        raw += c;
-        continue;
-      }
-      endSegment("sub");
-      if (c === "(") scope = [...scope, ++groups];
-      if (c === ")") scope = scope.slice(0, -1);
-      continue;
-    }
-    word += c;
-    inWord = true;
-    raw += c;
-  }
-  if (quote) throw new ParseError("unbalanced quote");
-  endSegment(";");
-  return segments;
-}
-function commandWords(words) {
-  let i = 0;
-  for (; ; ) {
-    const w = words[i];
-    if (w === void 0) break;
-    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w)) {
-      i++;
-      continue;
-    }
-    if (WRAPPERS.has(w)) {
-      i++;
-      while (words[i]?.startsWith("-")) {
-        const flag = words[i];
-        i++;
-        if ((flag === "-u" || flag === "-g" || flag === "-n") && words[i] !== void 0) i++;
-      }
-      continue;
-    }
-    break;
-  }
-  return words.slice(i);
-}
-function programName(word) {
-  const base = word.replace(/\\/g, "/").split("/").pop() ?? word;
-  return base.toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, "");
-}
-var RUN_VALUE = /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
-function unwrap(words) {
-  let w = commandWords(words);
-  for (; ; ) {
-    const p = programName(w[0] ?? "");
-    let i;
-    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
-    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
-    else if (p === "bundle" && w[1] === "exec") i = 2;
-    else return w;
-    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]) ? 2 : 1;
-    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
-    w = commandWords(w.slice(i));
-  }
-}
-
-// src/lib/verify-classifier.ts
-var PKG_SCRIPT_RE = /^(test(:.*)?|check(:.*)?|lint(:.*)?|typecheck|type-check|verify|ci)$/;
-var STATIC_SCRIPT_RE = /^(lint(:.*)?|typecheck|type-check|check:(types?|lint|format|fmt|style)(:.*)?)$/;
-var STATIC_TOOLS = /* @__PURE__ */ new Set([
-  "mypy",
-  "python -m mypy",
-  "eslint",
-  "pyright",
-  "tsc --noEmit",
-  "vue-tsc --noEmit",
-  "svelte-check",
-  "biome check",
-  "biome lint",
-  "biome ci",
-  "prettier --check",
-  "ruff",
-  "ruff format --check",
-  "go vet",
-  "golangci-lint",
-  "cargo clippy",
-  "cargo check",
-  "cargo fmt --check",
-  "deno check",
-  "deno lint",
-  "flutter analyze",
-  "dart analyze"
-]);
-function taskHit(prefix, tasks, suffix = []) {
-  const checks = tasks.filter((t) => PKG_SCRIPT_RE.test(t));
-  if (checks.length === 0) return null;
-  return {
-    name: [prefix, ...checks, ...suffix].join(" "),
-    static: checks.every((t) => STATIC_SCRIPT_RE.test(t))
-  };
-}
-var PM_VALUE = {
-  npm: /^(--prefix|-C|-w|--workspace)$/,
-  pnpm: /^(--filter|--filter-prod|-F|-C|--dir)$/,
-  yarn: /^(--cwd|workspace)$/,
-  bun: /^(--cwd|--filter|-F)$/
-};
-var PM_QUIET = /^(-s|--silent|--stream|--parallel)$/;
-var PM_FLAG = /^(-r|--recursive|--workspaces|-ws|-w|--workspace-root|--[a-z-]+=.+)$/;
-function packageManager(p, a) {
-  const scope = [];
-  let i = 0;
-  const flags = () => {
-    for (; a[i] !== void 0; i++) {
-      if (PM_VALUE[p].test(a[i])) scope.push(a[i], a[++i] ?? "");
-      else if (PM_FLAG.test(a[i])) scope.push(a[i]);
-      else if (!PM_QUIET.test(a[i])) break;
-    }
-  };
-  flags();
-  const run2 = a[i] === "run" || a[i] === "run-script";
-  if (run2) {
-    i++;
-    flags();
-  }
-  const prefix = [p, ...scope].join(" ");
-  const script = !run2 && /^(t|tst)$/.test(a[i] ?? "") && p !== "bun" && p !== "yarn" ? "test" : a[i];
-  const hit = script ? taskHit(prefix, [script]) : null;
-  if (hit || run2) return hit;
-  if (a[i] === "exec") {
-    i++;
-    if (a[i] === "--") i++;
-  } else if (p === "npm") return null;
-  const tool = a[i] ? toolMatch(programName(a[i]), a.slice(i + 1)) : null;
-  return tool && scope.length > 0 ? { ...tool, name: `${prefix} ${tool.name}` } : tool;
-}
-function builtin(words) {
-  const w = unwrap(words);
-  const p = programName(w[0] ?? "");
-  const a = w.slice(1);
-  if (p in PM_VALUE) return packageManager(p, a);
-  if (p === "turbo") {
-    const filters = a.flatMap(
-      (x, i) => x.startsWith("--filter=") ? [x] : /^(--filter|-F)$/.test(x) ? [x, a[i + 1] ?? ""] : []
-    );
-    return taskHit(
-      p,
-      a.filter((x) => !filters.includes(x)),
-      filters
-    );
-  }
-  if (p === "nx") {
-    if (a[0] !== "run-many" && a[0] !== "affected")
-      return taskHit(p, a.slice(0, 1), a[1] && !a[1].startsWith("-") ? [a[1]] : []);
-    const at = a.findIndex((x) => /^(-t|--targets?)(=|$)/.test(x));
-    const more = a.slice(at + 1);
-    const end = more.findIndex((x) => x.startsWith("-"));
-    const named = a[at]?.includes("=") ? a[at].split("=").slice(1) : more.slice(0, end < 0 ? void 0 : end);
-    return at < 0 ? null : taskHit(
-      `nx ${a[0]}`,
-      named.flatMap((x) => x.split(","))
-    );
-  }
-  if (p === "composer")
-    return taskHit(p, a.slice(a[0] === "run" || a[0] === "run-script" ? 1 : 0).slice(0, 1));
-  if (p === "deno" && a[0] === "task") return taskHit("deno task", a.slice(1, 2));
-  return toolMatch(p, a);
-}
-function toolMatch(p, a) {
-  if (checksNothing(a)) return null;
-  const name = toolName(p, a);
-  return name === null ? null : { name, static: STATIC_TOOLS.has(name) };
-}
-function toolName(p, a) {
-  const first = a[0] ?? "";
-  const sub = (...known) => known.includes(first) ? `${p} ${first}` : null;
-  const checking = a.includes("--check") || a.includes("-c");
-  switch (p) {
-    case "vitest":
-    case "jest":
-    case "mocha":
-    case "ava":
-    case "pytest":
-    case "phpunit":
-    case "rspec":
-    case "mypy":
-    case "eslint":
-    case "pyright":
-    case "tox":
-    case "nox":
-    case "svelte-check":
-      return p;
-    case "playwright":
-    case "dotnet":
-    case "mix":
-    case "swift":
-    case "hatch":
-    case "bazel":
-    case "bazelisk":
-      return sub("test");
-    case "flutter":
-    case "dart":
-      return sub("test", "analyze");
-    case "cypress":
-      return sub("run");
-    case "rails":
-    case "rake":
-      return sub("test", "spec");
-    case "make":
-    case "just":
-      return sub("test", "check");
-    case "deno":
-      return sub("test", "check", "lint");
-    case "biome":
-      return sub("check", "lint", "ci");
-    case "tsc":
-    case "vue-tsc":
-      return a.some((x) => /^(--noemit|-b|--build)$/i.test(x)) ? `${p} --noEmit` : null;
-    case "prettier":
-      return checking ? "prettier --check" : null;
-    case "golangci-lint":
-      return first === "run" ? p : null;
-    case "ruff":
-      if (first === "format") return checking ? "ruff format --check" : null;
-      return first === "check" || first === "" || first.startsWith(".") ? "ruff" : null;
-    case "python":
-    case "python3":
-    case "py":
-      if (first === "manage.py" && a[1] === "test") return "manage.py test";
-      return first === "-m" && ["pytest", "unittest", "tox", "mypy"].includes(a[1] ?? "") ? `python -m ${a[1]}` : null;
-    case "php":
-      return first === "artisan" && a[1] === "test" ? "artisan test" : null;
-    case "go":
-      return a.includes("-c") ? null : sub("test", "vet");
-    case "cargo":
-      if (first === "fmt") return checking ? "cargo fmt --check" : null;
-      return sub("test", "clippy", "nextest", "check");
-    case "mvn":
-    case "mvnw":
-      return a.some((x) => x === "test" || x === "verify") ? "mvn test" : null;
-    case "gradle":
-    case "gradlew":
-      if (a.some((x, i) => /^(-x|--exclude-task)$/.test(x) && /(^|:)test$/.test(a[i + 1] ?? ""))) return null;
-      return a.some((x) => x === "test" || x === "check") ? "gradle test" : null;
-    case "sbt":
-    case "xcodebuild":
-      return a.includes("test") ? `${p} test` : null;
-    case "zig":
-      return first === "build" && a[1] === "test" ? "zig build test" : null;
-    case "ctest":
-      return a.includes("-N") ? null : p;
-    case "node":
-      return a.includes("--test") ? "node --test" : null;
-    case "invoke-pester":
-      return "Invoke-Pester";
-    default:
-      return null;
-  }
-}
-var INFO_FLAGS = /* @__PURE__ */ new Set([
-  "-h",
-  "--help",
-  "--version",
-  "--listtests",
-  "--list-tests",
-  "--collect-only",
-  "--co",
-  "--list",
-  "-list",
-  "--showconfig",
-  "--show-config",
-  "--print-config",
-  "--dry-run",
-  "--no-run",
-  "--if-present",
-  "--passwithnotests"
-]);
-var checksNothing = (args) => args.some(
-  (a) => INFO_FLAGS.has(a.toLowerCase().split("=")[0]) && a !== "-H" || /^-D(skipTests|maven\.test\.skip)(=true)?$/.test(a)
-);
-function normalise(s2) {
-  return s2.trim().replace(/\s+/g, " ");
-}
-function matchSegment(seg, configured) {
-  const words = commandWords(seg.words);
-  if (words.length === 0) return null;
-  if (configured && configured.length > 0) {
-    const text = normalise(words.join(" "));
-    const cmd = configured.map(normalise).filter((c) => c && (text === c || text.startsWith(`${c} `))).sort((a, b) => b.length - a.length)[0];
-    if (!cmd || checksNothing(text.slice(cmd.length).split(" "))) return null;
-    const isStatic = (c) => builtin(normalise(c).split(" "))?.static === true;
-    return { name: cmd, static: isStatic(cmd) && !configured.every(isStatic) };
-  }
-  return checksNothing(words.slice(1)) ? null : builtin(words);
-}
-function classifyCommand(command, configured = null) {
-  let segments;
-  try {
-    segments = tokenize(command);
-  } catch {
-    return { isVerification: false };
-  }
-  let idx = -1;
-  segments.forEach((s2, i) => {
-    if (s2.op !== "sub" && matchSegment(s2, configured) !== null) idx = i;
-  });
-  if (idx < 0) return { isVerification: false };
-  const last = matchSegment(segments[idx], configured);
-  const runner = last.name;
-  if (segments.some((s2) => s2.op === "||"))
-    return { isVerification: false, runner, unreliable: "or-operator" };
-  if (segments[idx].op === "|" || segments[idx].op === "&")
-    return { isVerification: false, runner, unreliable: "followed" };
-  const after = segments.slice(idx + 1).filter((s2) => s2.op !== "sub");
-  if (after[0]?.op === "|") return { isVerification: false, runner, unreliable: "piped" };
-  if (after.some((s2) => s2.op === ";" || s2.op === "&" || s2.op === "|"))
-    return { isVerification: false, runner, unreliable: "followed" };
-  const runners = [runner];
-  let onlyStatic = last.static;
-  for (let i = idx; segments[i].op === "&&"; i--) {
-    const prev = segments[i - 1];
-    if (!prev || prev.op === "|" || prev.op === "sub") break;
-    const r = matchSegment(prev, configured);
-    if (r && !r.static) onlyStatic = false;
-    if (r && !runners.includes(r.name)) runners.unshift(r.name);
-  }
-  return { isVerification: true, runner, runners, ...onlyStatic ? { static: true } : {} };
-}
-
-// src/lib/worktree.ts
-import { copyFileSync, lstatSync as lstatSync2, mkdirSync, rmSync } from "node:fs";
-import { dirname, join as join3 } from "node:path";
-var keep = (f) => !f.startsWith(".codeneym/run/") && !f.startsWith(".claude/worktrees/");
-function snapshot(cwd) {
-  return treeState(cwd, keep);
-}
-function changedSince(cwd, from) {
-  const now = snapshot(cwd);
-  if (!now) return null;
-  try {
-    return changedBetween(cwd, from, now, keep);
-  } catch {
-    return null;
-  }
-}
-function isAncestor(cwd, a, b) {
-  try {
-    git(cwd, ["merge-base", "--is-ancestor", a, b]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-function worktreeBase(root, wt) {
-  const head = git(wt, ["rev-parse", "HEAD"]).trim();
-  const candidates = [];
-  try {
-    const created = git(wt, ["log", "--walk-reflogs", "--format=%H", "HEAD"]).trim().split("\n").at(-1);
-    if (created && isAncestor(wt, created, head)) candidates.push(created);
-  } catch {
-  }
-  try {
-    candidates.push(git(wt, ["merge-base", head, git(root, ["rev-parse", "HEAD"]).trim()]).trim());
-  } catch {
-  }
-  const [a, b] = candidates;
-  if (!a) return head;
-  return b && isAncestor(wt, a, b) ? b : a;
-}
-var OTHER = "?";
-function hashes(cwd, files) {
-  const out = /* @__PURE__ */ new Map();
-  const regular = [];
-  for (const f of files) {
-    const st = lstatSync2(join3(cwd, f), { throwIfNoEntry: false });
-    if (st?.isFile()) regular.push(f);
-    else out.set(f, st ? OTHER : GONE);
-  }
-  if (regular.length) {
-    const lines = git(cwd, ["hash-object", "--stdin-paths"], { input: `${regular.join("\n")}
-` }).trim().split("\n");
-    regular.forEach((f, i) => {
-      out.set(f, lines[i]);
-    });
-  }
-  return out;
-}
-function bringFiles(root, wt, base, files) {
-  const [before, ours, theirs] = [committed(root, base, files), hashes(root, files), hashes(wt, files)];
-  const todo = files.filter((f) => ours.get(f) !== theirs.get(f) || theirs.get(f) === OTHER);
-  const conflicts = todo.filter(
-    (f) => ours.get(f) !== before.get(f) || theirs.get(f) === OTHER || relativeInside(root, join3(root, f)) === null
-  );
-  if (conflicts.length) return { copied: [], deleted: [], conflicts };
-  const deleted = todo.filter((f) => theirs.get(f) === GONE);
-  const copied = todo.filter((f) => theirs.get(f) !== GONE);
-  for (const f of deleted) rmSync(join3(root, f));
-  for (const f of copied) {
-    mkdirSync(dirname(join3(root, f)), { recursive: true });
-    copyFileSync(join3(wt, f), join3(root, f));
-  }
-  return { copied, deleted, conflicts };
-}
-
-// src/cli/orchestration.ts
+// src/cli/orchestration/shared.ts
 function requireRun(root, id) {
   const r = readRun(root, id);
   if (!r) throw new CnError("CN_RUN_NOT_FOUND", id, 1);
@@ -1041,6 +523,208 @@ function reaches(tasks, from, to) {
   }
   return false;
 }
+function editedByLead(root, t, by) {
+  if (actor(by) !== "main" || !t.collected) return false;
+  return ownedContent(root, t.files_owned) !== t.collected;
+}
+function agentSeen(p, root, by, t) {
+  const dir = optionalDataDir(p);
+  if (!dir) return void 0;
+  const agent = buildIndex(pluginRoot(p)).agents.find((a) => sameActor(a.name, by));
+  if (!agent) return void 0;
+  const sid = sessionId(p, root);
+  const seen = currentLedger(dir, sid)?.agents;
+  if (!seen || t?.dispatch?.session && t.dispatch.session !== sid) return void 0;
+  return seen.some((x) => sameActor(x.type, by) && x.at >= (t?.dispatch?.at ?? ""));
+}
+
+// src/cli/orchestration/autonomy.ts
+function goalNote(p, root, r) {
+  const unproven = (why) => new CnError("CN_AUTONOMY_UNPROVEN", why, 8);
+  const { predicate } = r.autonomy.contract;
+  if (predicate.type === "tasks-verified") {
+    const open = Object.entries(r.tasks).filter(([, t]) => t.status !== "VERIFIED").map(([id, t]) => `${id} ${t.status}`);
+    if (open.length) throw unproven(`not VERIFIED: ${open.join(", ")}`);
+    if (!Object.keys(r.tasks).length) throw unproven("the run has no tasks");
+    return "";
+  }
+  const note = " The goal is self-reported: codeneym has no record of its command.";
+  const { config } = loadProjectConfig(root);
+  const { runner, isVerification } = classifyCommand(
+    predicate.run ?? "",
+    config.verify.commands,
+    areaCommands(config)
+  );
+  if (!isVerification || !runner) return note;
+  const dir = optionalDataDir(p);
+  if (!dir) throw unproven(`pass --data-dir and --session, so that the record of "${runner}" can be checked`);
+  const l2 = currentLedger(dir, sessionId(p, root));
+  if (!l2) return note;
+  const last = l2.records.findLast(
+    (x) => x.kind === "verify" && x.gen === l2.gen && (x.runners ?? [x.runner]).includes(runner)
+  );
+  if (last?.kind !== "verify" || last.outcome !== "pass")
+    throw unproven(`"${runner}" ${last ? "failed" : "hasn't run"} on the current code`);
+  return "";
+}
+function autonomy(p, root) {
+  const sub = p.positionals[2];
+  if (sub === "validate" && !str(p, "work")) {
+    const contract = readAutonomyFile(root, req(p, "file"));
+    const errors = validateAutonomy(contract);
+    if (errors.length)
+      return ok("autonomy", `CN_AUTONOMY_INVALID:${errors.map((e) => `
+  - ${e}`).join("")}`, { errors }, 9);
+    return ok("autonomy", "Autonomy contract is valid.", { errors: [] });
+  }
+  const id = workId(p);
+  const r = requireRun(root, id);
+  if (sub === "set" || sub === "validate") {
+    const contract = readAutonomyFile(root, req(p, "file"));
+    const errors = validateAutonomy(contract);
+    if (errors.length)
+      return ok("autonomy", `CN_AUTONOMY_INVALID:${errors.map((e) => `
+  - ${e}`).join("")}`, { errors }, 9);
+    if (sub === "validate") return ok("autonomy", "Autonomy contract is valid.", { errors: [] });
+    updateRun(root, id, (x) => {
+      x.autonomy = {
+        contract,
+        armed: false,
+        armedAt: null,
+        iterations: 0,
+        consecutiveFailures: 0,
+        stopped: null
+      };
+    });
+    appendJournal(root, id, {
+      actor: "main",
+      event: "autonomy contract set",
+      outcome: contract.goal
+    });
+    return ok(
+      "autonomy",
+      "Autonomy contract stored (not armed). Show it to the user; arm only after a clear yes.",
+      {
+        armed: false
+      }
+    );
+  }
+  if (!r.autonomy) throw new CnError("CN_AUTONOMY_NOT_SET", id, 1);
+  if (sub === "arm") {
+    if (loadProjectConfig(root).config.orchestration.autonomy === "off")
+      throw new CnError("CN_POLICY_DISABLED", "orchestration.autonomy is off", 8);
+    const tree = snapshot(root);
+    updateRun(root, id, (x) => {
+      x.autonomy.tree = tree;
+      x.autonomy.armed = true;
+      x.autonomy.armedAt = (/* @__PURE__ */ new Date()).toISOString();
+      x.autonomy.stopped = null;
+      x.autonomy.consecutiveFailures = 0;
+    });
+    appendJournal(root, id, { actor: "user", event: "autonomy armed", outcome: r.autonomy.contract.goal });
+    return ok("autonomy", `Autonomy armed for ${id}: ${r.autonomy.contract.goal}`, { armed: true });
+  }
+  if (sub === "disarm") {
+    const reason = str(p, "reason") ?? "user said stop";
+    updateRun(root, id, (x) => {
+      x.autonomy.armed = false;
+      x.autonomy.stopped = reason.slice(0, 200);
+    });
+    appendJournal(root, id, { actor: "main", event: "autonomy disarmed", outcome: reason });
+    return ok("autonomy", `Autonomy disarmed for ${id}: ${reason}`, { armed: false });
+  }
+  if (sub === "tick") {
+    const outcome = req(p, "outcome");
+    if (!["pass", "fail", "done"].includes(outcome))
+      throw new CnError("CN_ARG_INVALID", "--outcome must be pass, fail or done", 2);
+    const note = outcome === "done" && r.autonomy.armed ? goalNote(p, root, r) : "";
+    const { tree, contract } = r.autonomy;
+    const outside = tree ? (changedSince(root, tree) ?? []).filter((f) => !matchesAny(f, contract.scope)) : [];
+    const out = updateRun(root, id, (x) => {
+      const stop = tickAutonomy(x.autonomy, outcome, /* @__PURE__ */ new Date(), outside);
+      return { stop, state: x.autonomy };
+    });
+    appendJournal(root, id, {
+      actor: "main",
+      event: `autonomy iteration ${out.state.iterations}`,
+      outcome: `${outcome}${out.stop ? `; STOP: ${out.stop}` : ""}${note ? " (self-reported)" : ""}`
+    });
+    return ok(
+      "autonomy",
+      out.stop ? `STOP: ${out.stop}. Report to the user.${note}` : `Continue (iteration ${out.state.iterations} of ${out.state.contract.limits.max_iterations}).`,
+      { stop: out.stop, autonomy: { ...out.state, tree: void 0 } }
+    );
+  }
+  if (sub === "show" || sub === void 0)
+    return ok("autonomy", JSON.stringify({ ...r.autonomy, tree: void 0 }, null, 2), {
+      autonomy: { ...r.autonomy, tree: void 0 }
+    });
+  throw new CnError(
+    "CN_ARG_UNKNOWN_COMMAND",
+    `run autonomy ${sub} (use validate | set | arm | disarm | tick | show)`,
+    2
+  );
+}
+function readAutonomyFile(root, file) {
+  const abs = resolve(root, file);
+  if (relativeInside(root, abs) === null) throw new CnError("CN_PATH_OUTSIDE", file, 2);
+  try {
+    return JSON.parse(readFileSync3(abs, "utf8"));
+  } catch (err) {
+    throw new CnError(
+      "CN_AUTONOMY_INVALID",
+      `cannot read ${file}: ${err.message.split("\n")[0]}`,
+      9
+    );
+  }
+}
+
+// src/cli/orchestration/route.ts
+import { existsSync as existsSync3 } from "node:fs";
+import { join as join5 } from "node:path";
+var ROUTE_USAGE = 'decide the route first: capabilities --level <0-4> --playbook <name> --reason "<two or three reasons>" [--track quick|standard|full] (L0 and L1 need no playbook)';
+function routeLine(p, playbooks) {
+  const missing = (what) => new CnError("CN_ROUTE_MISSING", `${what}; ${ROUTE_USAGE}`, 2);
+  const raw = str(p, "level");
+  if (raw === void 0) throw missing("no --level");
+  const level = Number(raw.replace(/^L/i, ""));
+  if (!LEVELS.includes(level)) throw missing(`--level ${raw} is not 0-4`);
+  const reason = redact((str(p, "reason") ?? "").replace(/\s+/g, " ").trim());
+  if (reason.length < 10) throw missing("--reason needs a few words");
+  const name = str(p, "playbook");
+  if (level < 2) return `ROUTE: L${level} (${reason})`;
+  if (!name) throw missing(`L${level} needs --playbook`);
+  const known = playbooks.find((x) => x.name === name);
+  if (!known && name !== "custom")
+    throw missing(`no playbook "${name}"; use one of ${playbooks.map((x) => x.name).join(", ")}, or custom`);
+  if (known && known.minLevel > level)
+    throw missing(`playbook ${name} starts at L${known.minLevel}, not L${level}`);
+  const track = str(p, "track") ?? known?.defaultTrack ?? "standard";
+  if (!TRACKS.includes(track)) throw missing(`--track ${track} is unknown`);
+  return `ROUTE: L${level} · playbook ${name} · track ${track} (${reason})`;
+}
+function capabilities(p) {
+  const root = pluginRoot(p);
+  if (!existsSync3(join5(root, "skills")))
+    throw new CnError("CN_ARG_INVALID", `no skills/ under ${toPosix(root)}; pass --plugin-root`, 2);
+  const ix = buildIndex(root);
+  const route = bool(p, "unrouted") ? null : routeLine(p, ix.playbooks);
+  const tokens = indexTokens(ix);
+  const text = `${route ? `${route}
+Tell the user this line before you change any file.
+
+` : ""}${renderIndex(ix)}`;
+  const notes = [
+    ix.problems.length ? `
+PROBLEMS (${ix.problems.length}):
+${ix.problems.map((x) => `  - ${x}`).join("\n")}` : "",
+    tokens > INDEX_TOKEN_BUDGET ? `
+OVER BUDGET: ~${tokens} tokens > ${INDEX_TOKEN_BUDGET}` : ""
+  ].join("");
+  return ok("capabilities", `${text}${notes}`, { route, index: ix, tokens, budget: INDEX_TOKEN_BUDGET });
+}
+
+// src/cli/orchestration/run.ts
 function taskLine(id, t) {
   const deps = t.depends_on.length ? ` ← ${t.depends_on.join(", ")}` : "";
   const att = t.attempt > 1 ? ` (attempt ${t.attempt})` : "";
@@ -1234,172 +918,10 @@ function knownPlaybook(p, name) {
     );
   return playbooks;
 }
-function goalNote(p, root, r) {
-  const unproven = (why) => new CnError("CN_AUTONOMY_UNPROVEN", why, 8);
-  const { predicate } = r.autonomy.contract;
-  if (predicate.type === "tasks-verified") {
-    const open = Object.entries(r.tasks).filter(([, t]) => t.status !== "VERIFIED").map(([id, t]) => `${id} ${t.status}`);
-    if (open.length) throw unproven(`not VERIFIED: ${open.join(", ")}`);
-    if (!Object.keys(r.tasks).length) throw unproven("the run has no tasks");
-    return "";
-  }
-  const note = " The goal is self-reported: codeneym has no record of its command.";
-  const { runner, isVerification } = classifyCommand(
-    predicate.run ?? "",
-    loadProjectConfig(root).config.verify.commands
-  );
-  if (!isVerification || !runner) return note;
-  const dir = optionalDataDir(p);
-  if (!dir) throw unproven(`pass --data-dir and --session, so that the record of "${runner}" can be checked`);
-  const l2 = currentLedger(dir, sessionId(p, root));
-  if (!l2) return note;
-  const last = l2.records.findLast(
-    (x) => x.kind === "verify" && x.gen === l2.gen && (x.runners ?? [x.runner]).includes(runner)
-  );
-  if (last?.kind !== "verify" || last.outcome !== "pass")
-    throw unproven(`"${runner}" ${last ? "failed" : "hasn't run"} on the current code`);
-  return "";
-}
-function autonomy(p, root) {
-  const sub = p.positionals[2];
-  if (sub === "validate" && !str(p, "work")) {
-    const contract = readAutonomyFile(root, req(p, "file"));
-    const errors = validateAutonomy(contract);
-    if (errors.length)
-      return ok("autonomy", `CN_AUTONOMY_INVALID:${errors.map((e) => `
-  - ${e}`).join("")}`, { errors }, 9);
-    return ok("autonomy", "Autonomy contract is valid.", { errors: [] });
-  }
-  const id = workId(p);
-  const r = requireRun(root, id);
-  if (sub === "set" || sub === "validate") {
-    const contract = readAutonomyFile(root, req(p, "file"));
-    const errors = validateAutonomy(contract);
-    if (errors.length)
-      return ok("autonomy", `CN_AUTONOMY_INVALID:${errors.map((e) => `
-  - ${e}`).join("")}`, { errors }, 9);
-    if (sub === "validate") return ok("autonomy", "Autonomy contract is valid.", { errors: [] });
-    updateRun(root, id, (x) => {
-      x.autonomy = {
-        contract,
-        armed: false,
-        armedAt: null,
-        iterations: 0,
-        consecutiveFailures: 0,
-        stopped: null
-      };
-    });
-    appendJournal(root, id, {
-      actor: "main",
-      event: "autonomy contract set",
-      outcome: contract.goal
-    });
-    return ok(
-      "autonomy",
-      "Autonomy contract stored (not armed). Show it to the user; arm only after a clear yes.",
-      {
-        armed: false
-      }
-    );
-  }
-  if (!r.autonomy) throw new CnError("CN_AUTONOMY_NOT_SET", id, 1);
-  if (sub === "arm") {
-    if (loadProjectConfig(root).config.orchestration.autonomy === "off")
-      throw new CnError("CN_POLICY_DISABLED", "orchestration.autonomy is off", 8);
-    updateRun(root, id, (x) => {
-      x.autonomy.armed = true;
-      x.autonomy.armedAt = (/* @__PURE__ */ new Date()).toISOString();
-      x.autonomy.stopped = null;
-      x.autonomy.consecutiveFailures = 0;
-    });
-    appendJournal(root, id, { actor: "user", event: "autonomy armed", outcome: r.autonomy.contract.goal });
-    return ok("autonomy", `Autonomy armed for ${id}: ${r.autonomy.contract.goal}`, { armed: true });
-  }
-  if (sub === "disarm") {
-    const reason = str(p, "reason") ?? "user said stop";
-    updateRun(root, id, (x) => {
-      x.autonomy.armed = false;
-      x.autonomy.stopped = reason.slice(0, 200);
-    });
-    appendJournal(root, id, { actor: "main", event: "autonomy disarmed", outcome: reason });
-    return ok("autonomy", `Autonomy disarmed for ${id}: ${reason}`, { armed: false });
-  }
-  if (sub === "tick") {
-    const outcome = req(p, "outcome");
-    if (!["pass", "fail", "done"].includes(outcome))
-      throw new CnError("CN_ARG_INVALID", "--outcome must be pass, fail or done", 2);
-    const note = outcome === "done" && r.autonomy.armed ? goalNote(p, root, r) : "";
-    const out = updateRun(root, id, (x) => {
-      const stop = tickAutonomy(x.autonomy, outcome);
-      return { stop, state: x.autonomy };
-    });
-    appendJournal(root, id, {
-      actor: "main",
-      event: `autonomy iteration ${out.state.iterations}`,
-      outcome: `${outcome}${out.stop ? `; STOP: ${out.stop}` : ""}${note ? " (self-reported)" : ""}`
-    });
-    return ok(
-      "autonomy",
-      out.stop ? `STOP: ${out.stop}. Report to the user.${note}` : `Continue (iteration ${out.state.iterations} of ${out.state.contract.limits.max_iterations}).`,
-      { stop: out.stop, autonomy: out.state }
-    );
-  }
-  if (sub === "show" || sub === void 0)
-    return ok("autonomy", JSON.stringify(r.autonomy, null, 2), { autonomy: r.autonomy });
-  throw new CnError(
-    "CN_ARG_UNKNOWN_COMMAND",
-    `run autonomy ${sub} (use validate | set | arm | disarm | tick | show)`,
-    2
-  );
-}
-function readAutonomyFile(root, file) {
-  const abs = resolve(root, file);
-  if (relativeInside(root, abs) === null) throw new CnError("CN_PATH_OUTSIDE", file, 2);
-  try {
-    return JSON.parse(readFileSync2(abs, "utf8"));
-  } catch (err) {
-    throw new CnError(
-      "CN_AUTONOMY_INVALID",
-      `cannot read ${file}: ${err.message.split("\n")[0]}`,
-      9
-    );
-  }
-}
-function task(p) {
-  const sub = p.positionals[1];
-  const root = project(p);
-  const work = workId(p);
-  requireWork(root, work);
-  const r = requireRun(root, work);
-  switch (sub) {
-    case "new":
-      return taskNew(p, root, work, r);
-    case "import":
-      return taskImport(p, root, work, r);
-    case "validate":
-      return taskValidate(p, root, work, r);
-    case "dispatch":
-      return taskDispatch(p, root, work);
-    case "collect":
-      return taskCollect(p, root, work, r);
-    case "scope":
-      return taskScope(p, root, work, r);
-    case "integrate":
-      return taskIntegrate(p, root, work, r);
-    case "set-status":
-      return taskSetStatus(p, root, work, r);
-    case "graph":
-      return taskGraph(work, withContracts(root, r));
-    case "conflicts":
-      return taskConflicts(work, withContracts(root, r));
-    default:
-      throw new CnError(
-        "CN_ARG_UNKNOWN_COMMAND",
-        `task ${sub ?? ""} (use new | import | validate | dispatch | collect | scope | integrate | set-status | graph | conflicts)`,
-        2
-      );
-  }
-}
+
+// src/cli/orchestration/task-plan.ts
+import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
+import { resolve as resolve2 } from "node:path";
 function buildContract(r, f) {
   const isolation = f.isolation ?? "none";
   if (!ISOLATION.includes(isolation))
@@ -1427,7 +949,7 @@ function addContracts(root, work, items) {
   updateRun(root, work, (r) => {
     const next = { ...r.tasks };
     const fresh = items.filter(
-      (it) => !(it.contract.id in r.tasks) && !existsSync2(contractPath(root, work, it.contract.id))
+      (it) => !(it.contract.id in r.tasks) && !existsSync4(contractPath(root, work, it.contract.id))
     );
     for (const it of fresh) next[it.contract.id] = runTaskFrom(it.contract);
     const missing = missingDependencies(next);
@@ -1485,10 +1007,10 @@ function taskNew(p, root, work, r) {
 }
 function taskImport(p, root, work, r) {
   const planArg = req(p, "plan");
-  const abs = resolve(root, planArg);
+  const abs = resolve2(root, planArg);
   if (relativeInside(root, abs) === null) throw new CnError("CN_PATH_OUTSIDE", planArg, 2);
-  if (!existsSync2(abs)) throw new CnError("CN_PLAN_NOT_FOUND", planArg, 2);
-  const md = readFileSync2(abs, "utf8");
+  if (!existsSync4(abs)) throw new CnError("CN_PLAN_NOT_FOUND", planArg, 2);
+  const md = readFileSync4(abs, "utf8");
   const tasks = parseTasks(md);
   if (!tasks.length) throw new CnError("CN_PLAN_MALFORMED", "expected headings like `### Task 1: ...`", 2);
   const planRel = rel(root, abs);
@@ -1583,6 +1105,153 @@ function taskValidate(p, root, work, before) {
     );
   return ok("task", `${ids.length} contract(s) valid.`, { problems: {} });
 }
+
+// src/cli/orchestration/task-status.ts
+function requireScopeDecided(id, t) {
+  if (t.scopeViolations.length)
+    throw new CnError(
+      "CN_TASK_SCOPE",
+      `${t.scopeViolations.join(", ")}. Decide first: \`task scope --id ${id} --decision accept|drop --reason "<why>"\``,
+      8
+    );
+}
+function taskSetStatus(p, root, work, r) {
+  const id = taskId(p);
+  const to = req(p, "status");
+  if (!STATUSES.includes(to))
+    throw new CnError("CN_ARG_INVALID", `--status must be one of ${STATUSES.join(", ")}`, 2);
+  const t = r.tasks[id];
+  if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
+  if (to === "IN_PROGRESS") throw new CnError("CN_TASK_TRANSITION", "use `task dispatch` to start a task", 2);
+  if (!TRANSITIONS[t.status].includes(to))
+    throw new CnError("CN_TASK_TRANSITION", `${id}: ${t.status} → ${to}`, 8);
+  const reason = str(p, "reason")?.replace(/[\r\n]+/g, " ").slice(0, 300) ?? null;
+  if ((to === "DEFERRED" || to === "FAILED" || to === "BLOCKED") && !reason)
+    throw new CnError("CN_ARG_MISSING", `--reason (required for ${to})`, 2);
+  let verified = null;
+  let unconfirmed = [];
+  let reviewNote = "";
+  if (to === "VERIFIED") {
+    requireScopeDecided(id, t);
+    const dir = optionalDataDir(p);
+    if (!dir)
+      throw new CnError(
+        "CN_TASK_UNVERIFIED",
+        "pass --data-dir (and --session) so the ledger can be checked",
+        8
+      );
+    const sid = sessionId(p, root);
+    const l2 = currentLedger(dir, sid);
+    if (!l2) throw new CnError("CN_TASK_UNVERIFIED", "no ledger for this session (hooks inactive?)", 8);
+    const { config } = loadProjectConfig(root);
+    const rules = checkRules(config);
+    const own = contractChecks(loadContract(root, work, id).body).map((cmd) => ({
+      cmd,
+      cls: classifyCommand(cmd, config.verify.commands, areaCommands(config))
+    }));
+    unconfirmed = own.filter((x) => !x.cls.isVerification).map((x) => x.cmd);
+    const named = own.flatMap((x) => x.cls.isVerification ? x.cls.runners ?? [] : []);
+    const ev = evidence(l2, { ...rules, required: [.../* @__PURE__ */ new Set([...rules.required, ...named])] });
+    if (ev.state !== "verified" && ev.state !== "waived")
+      throw new CnError(
+        "CN_TASK_UNVERIFIED",
+        `ledger evidence is ${ev.state} at generation ${l2.gen}${ev.missing ? ` (not run yet: ${ev.missing.join(", ")})` : ev.untested ? ` (only ${ev.untested} passed, no test has run)` : ""}`,
+        8
+      );
+    if (t.dispatch?.session === sid && t.dispatch.gen !== null && l2.gen < t.dispatch.gen)
+      throw new CnError("CN_TASK_UNVERIFIED", "ledger generation is older than the dispatch", 8);
+    const level = Math.max(r.level, t.dispatch?.level ?? 0);
+    if (level >= 3) {
+      const since = t.dispatch?.at ?? "";
+      const verdicts = r.verdicts.filter((v) => v.task === id && v.at >= since);
+      const others = verdicts.filter((v) => !sameActor(v.by, t.owner));
+      const own2 = (v) => v.result === "approve" && editedByLead(root, t, v.by);
+      const { verdict: review, objection } = approval(
+        others.filter((v) => !own2(v)),
+        t.arena ? ["review", "arena"] : ["review"]
+      );
+      const latest = objection ?? review;
+      const last = others.at(-1);
+      if (last && own2(last))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: ${id}'s files changed after the worker's result was collected, so the approval by ${last.by} isn't independent; get a review of the current files from someone else`,
+          8
+        );
+      if (!latest && verdicts.some((v) => v.result === "approve" && sameActor(v.by, t.owner)))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: the approving verdict is by the task's own author (${t.owner}); the verifier must be someone else`,
+          8
+        );
+      if (latest && latest.result !== "approve")
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: the latest verdict is ${latest.result} by ${latest.by}; fix it and record a new approving verdict`,
+          8
+        );
+      if (!latest)
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: record one with \`verdict add --task ${id} --kind review --result approve --base <ref>\``,
+          8
+        );
+      const seen = latest.seen ?? agentSeen(p, root, latest.by, t);
+      if (seen === false)
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: no ${latest.by} finished since ${id} started, as far as the hooks saw; have the review done and record it`,
+          8
+        );
+      if (seen === void 0)
+        reviewNote = `
+The record can't confirm that ${latest.by} did this review. Say so in the report.`;
+      if (latest.taskPatchId === null && t.files_owned.length)
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: the diff ${latest.by} approved has none of ${id}'s files in it; review their change`,
+          8
+        );
+      if (latest.taskPatchId !== taskPatchId(root, latest.base, null, t.files_owned))
+        throw new CnError(
+          "CN_TASK_REVIEW_REQUIRED",
+          `L${level}: ${id}'s files aren't what ${latest.by} approved (changed since, or not merged here yet); merge or review them again`,
+          8
+        );
+    }
+    verified = { gen: l2.gen, session: sid, state: ev.state, at: (/* @__PURE__ */ new Date()).toISOString() };
+  }
+  updateRun(root, work, (x) => {
+    const cur = x.tasks[id];
+    cur.status = to;
+    if (verified || t.status === "VERIFIED") cur.verified = verified;
+    cur.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  });
+  syncContract(root, work, id, to, t.attempt);
+  appendJournal(root, work, {
+    actor: "main",
+    task: id,
+    event: `status ${to}`,
+    outcome: verified ? `ledger ${verified.state} at gen ${verified.gen}` : reason ?? `from ${t.status}`
+  });
+  const next = to === "VERIFIED" ? readyTasks(withContracts(root, requireRun(root, work))) : [];
+  const waiting = t.status === "VERIFIED" ? Object.entries(r.tasks).filter(([d, x]) => d !== id && reaches(r.tasks, d, id) && x.status !== "DEFERRED").map(([d, x]) => `${d} (${x.status})`) : [];
+  const more = next.length ? ` Now ready: ${next.join(", ")}.` : waiting.length ? ` Waiting for it: ${waiting.join(", ")}.` : "";
+  const open = unconfirmed.length ? `
+Not confirmed by the record, because codeneym doesn't know these as checks: ${unconfirmed.join(" · ")}. Say what you saw when you ran them.` : "";
+  return ok("task", `${id}: ${t.status} → ${to}.${more}${open}${reviewNote}`, {
+    id,
+    from: t.status,
+    to,
+    verified,
+    unconfirmed,
+    ready: next
+  });
+}
+
+// src/cli/orchestration/task-work.ts
+import { existsSync as existsSync5, readFileSync as readFileSync5, renameSync, statSync as statSync2 } from "node:fs";
+import { join as join6, resolve as resolve3 } from "node:path";
 function taskDispatch(p, root, work) {
   const id = taskId(p);
   const c = loadContract(root, work, id);
@@ -1661,7 +1330,7 @@ function taskDispatch(p, root, work) {
       }
     }
     const old = resultPath(root, work, id);
-    if (existsSync2(old)) renameSync(old, old.replace(/\.md$/, `-attempt-${retry2 ? t.attempt : 0}.md`));
+    if (existsSync5(old)) renameSync(old, old.replace(/\.md$/, `-attempt-${retry2 ? t.attempt : 0}.md`));
     x.tasks[id] = {
       ...runTaskFrom(c.task, t),
       status: "IN_PROGRESS",
@@ -1694,15 +1363,11 @@ function taskDispatch(p, root, work) {
   );
 }
 function registeredWorktree(root, dir) {
-  const want = resolve(root, dir);
+  const want = resolve3(root, dir);
   const listed = git(root, ["worktree", "list", "--porcelain"]).split(/\r?\n/).filter((l2) => l2.startsWith("worktree ")).map((l2) => l2.slice("worktree ".length));
   const hit = listed.find((x) => samePlace(x, want) && !samePlace(x, root));
   if (!hit) throw new CnError("CN_ARG_INVALID", `--from ${dir} is not a worktree of this repository`, 2);
   return want;
-}
-function editedByLead(root, t, by) {
-  if (actor(by) !== "main" || !t.collected) return false;
-  return ownedContent(root, t.files_owned) !== t.collected;
 }
 function taskCollect(p, root, work, r) {
   const id = taskId(p);
@@ -1712,19 +1377,19 @@ function taskCollect(p, root, work, r) {
   const from = str(p, "from");
   const wt = from ? registeredWorktree(root, from) : null;
   if (wt) {
-    const src = join4(wt, ".codeneym", "run", work, `task-${id}-result.md`);
-    if (!existsSync2(src)) throw new CnError("CN_RESULT_MISSING", toPosix(src), 1);
+    const src = join6(wt, ".codeneym", "run", work, `task-${id}-result.md`);
+    if (!existsSync5(src)) throw new CnError("CN_RESULT_MISSING", toPosix(src), 1);
     if (t.dispatch && statSync2(src).mtimeMs < Date.parse(t.dispatch.at) - 1e3)
       throw new CnError("CN_RESULT_MISSING", `${toPosix(src)} is older than the dispatch`, 1);
-    writeFileAtomic(path, readFileSync2(src, "utf8"));
+    writeFileAtomic(path, readFileSync5(src, "utf8"));
   }
-  if (!existsSync2(path))
+  if (!existsSync5(path))
     throw new CnError(
       "CN_RESULT_MISSING",
       `${rel(root, path)}${t.isolation === "worktree" ? " (worker in a worktree: add --from <its worktree path>)" : ""}`,
       1
     );
-  const res = parseResult(readFileSync2(path, "utf8"));
+  const res = parseResult(readFileSync5(path, "utf8"));
   if (res.result.task && res.result.task !== id)
     res.errors.push(`result is for ${res.result.task}, not ${id}`);
   if (res.errors.length)
@@ -1896,134 +1561,42 @@ Next: run the checks here, then get the review.`,
     { id, copied, deleted }
   );
 }
-function requireScopeDecided(id, t) {
-  if (t.scopeViolations.length)
-    throw new CnError(
-      "CN_TASK_SCOPE",
-      `${t.scopeViolations.join(", ")}. Decide first: \`task scope --id ${id} --decision accept|drop --reason "<why>"\``,
-      8
-    );
-}
-function taskSetStatus(p, root, work, r) {
-  const id = taskId(p);
-  const to = req(p, "status");
-  if (!STATUSES.includes(to))
-    throw new CnError("CN_ARG_INVALID", `--status must be one of ${STATUSES.join(", ")}`, 2);
-  const t = r.tasks[id];
-  if (!t) throw new CnError("CN_TASK_NOT_FOUND", id, 1);
-  if (to === "IN_PROGRESS") throw new CnError("CN_TASK_TRANSITION", "use `task dispatch` to start a task", 2);
-  if (!TRANSITIONS[t.status].includes(to))
-    throw new CnError("CN_TASK_TRANSITION", `${id}: ${t.status} → ${to}`, 8);
-  const reason = str(p, "reason")?.replace(/[\r\n]+/g, " ").slice(0, 300) ?? null;
-  if ((to === "DEFERRED" || to === "FAILED" || to === "BLOCKED") && !reason)
-    throw new CnError("CN_ARG_MISSING", `--reason (required for ${to})`, 2);
-  let verified = null;
-  let unconfirmed = [];
-  if (to === "VERIFIED") {
-    requireScopeDecided(id, t);
-    const dir = optionalDataDir(p);
-    if (!dir)
+
+// src/cli/orchestration/task.ts
+function task(p) {
+  const sub = p.positionals[1];
+  const root = project(p);
+  const work = workId(p);
+  requireWork(root, work);
+  const r = requireRun(root, work);
+  switch (sub) {
+    case "new":
+      return taskNew(p, root, work, r);
+    case "import":
+      return taskImport(p, root, work, r);
+    case "validate":
+      return taskValidate(p, root, work, r);
+    case "dispatch":
+      return taskDispatch(p, root, work);
+    case "collect":
+      return taskCollect(p, root, work, r);
+    case "scope":
+      return taskScope(p, root, work, r);
+    case "integrate":
+      return taskIntegrate(p, root, work, r);
+    case "set-status":
+      return taskSetStatus(p, root, work, r);
+    case "graph":
+      return taskGraph(work, withContracts(root, r));
+    case "conflicts":
+      return taskConflicts(work, withContracts(root, r));
+    default:
       throw new CnError(
-        "CN_TASK_UNVERIFIED",
-        "pass --data-dir (and --session) so the ledger can be checked",
-        8
+        "CN_ARG_UNKNOWN_COMMAND",
+        `task ${sub ?? ""} (use new | import | validate | dispatch | collect | scope | integrate | set-status | graph | conflicts)`,
+        2
       );
-    const sid = sessionId(p, root);
-    const l2 = currentLedger(dir, sid);
-    if (!l2) throw new CnError("CN_TASK_UNVERIFIED", "no ledger for this session (hooks inactive?)", 8);
-    const { config } = loadProjectConfig(root);
-    const own = contractChecks(loadContract(root, work, id).body).map((cmd) => ({
-      cmd,
-      cls: classifyCommand(cmd, config.verify.commands)
-    }));
-    unconfirmed = own.filter((x) => !x.cls.isVerification).map((x) => x.cmd);
-    const named = own.flatMap((x) => x.cls.isVerification ? x.cls.runners ?? [] : []);
-    const ev = evidence(l2, [.../* @__PURE__ */ new Set([...requiredChecks(config), ...named])]);
-    if (ev.state !== "verified" && ev.state !== "waived")
-      throw new CnError(
-        "CN_TASK_UNVERIFIED",
-        `ledger evidence is ${ev.state} at generation ${l2.gen}${ev.missing ? ` (not run yet: ${ev.missing.join(", ")})` : ev.untested ? ` (only ${ev.untested} passed, no test has run)` : ""}`,
-        8
-      );
-    if (t.dispatch?.session === sid && t.dispatch.gen !== null && l2.gen < t.dispatch.gen)
-      throw new CnError("CN_TASK_UNVERIFIED", "ledger generation is older than the dispatch", 8);
-    const level = Math.max(r.level, t.dispatch?.level ?? 0);
-    if (level >= 3) {
-      const since = t.dispatch?.at ?? "";
-      const verdicts = r.verdicts.filter((v) => v.task === id && v.at >= since);
-      const others = verdicts.filter((v) => !sameActor(v.by, t.owner));
-      const own2 = (v) => v.result === "approve" && editedByLead(root, t, v.by);
-      const { verdict: review, objection } = approval(
-        others.filter((v) => !own2(v)),
-        t.arena ? ["review", "arena"] : ["review"]
-      );
-      const latest = objection ?? review;
-      const last = others.at(-1);
-      if (last && own2(last))
-        throw new CnError(
-          "CN_TASK_REVIEW_REQUIRED",
-          `L${level}: ${id}'s files changed after the worker's result was collected, so the approval by ${last.by} isn't independent; get a review of the current files from someone else`,
-          8
-        );
-      if (!latest && verdicts.some((v) => v.result === "approve" && sameActor(v.by, t.owner)))
-        throw new CnError(
-          "CN_TASK_REVIEW_REQUIRED",
-          `L${level}: the approving verdict is by the task's own author (${t.owner}); the verifier must be someone else`,
-          8
-        );
-      if (latest && latest.result !== "approve")
-        throw new CnError(
-          "CN_TASK_REVIEW_REQUIRED",
-          `L${level}: the latest verdict is ${latest.result} by ${latest.by}; fix it and record a new approving verdict`,
-          8
-        );
-      if (!latest)
-        throw new CnError(
-          "CN_TASK_REVIEW_REQUIRED",
-          `L${level}: record one with \`verdict add --task ${id} --kind review --result approve --base <ref>\``,
-          8
-        );
-      if (latest.taskPatchId === null && t.files_owned.length)
-        throw new CnError(
-          "CN_TASK_REVIEW_REQUIRED",
-          `L${level}: the diff ${latest.by} approved has none of ${id}'s files in it; review their change`,
-          8
-        );
-      if (latest.taskPatchId !== taskPatchId(root, latest.base, null, t.files_owned))
-        throw new CnError(
-          "CN_TASK_REVIEW_REQUIRED",
-          `L${level}: ${id}'s files aren't what ${latest.by} approved (changed since, or not merged here yet); merge or review them again`,
-          8
-        );
-    }
-    verified = { gen: l2.gen, session: sid, state: ev.state, at: (/* @__PURE__ */ new Date()).toISOString() };
   }
-  updateRun(root, work, (x) => {
-    const cur = x.tasks[id];
-    cur.status = to;
-    if (verified || t.status === "VERIFIED") cur.verified = verified;
-    cur.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-  });
-  syncContract(root, work, id, to, t.attempt);
-  appendJournal(root, work, {
-    actor: "main",
-    task: id,
-    event: `status ${to}`,
-    outcome: verified ? `ledger ${verified.state} at gen ${verified.gen}` : reason ?? `from ${t.status}`
-  });
-  const next = to === "VERIFIED" ? readyTasks(withContracts(root, requireRun(root, work))) : [];
-  const waiting = t.status === "VERIFIED" ? Object.entries(r.tasks).filter(([d, x]) => d !== id && reaches(r.tasks, d, id) && x.status !== "DEFERRED").map(([d, x]) => `${d} (${x.status})`) : [];
-  const more = next.length ? ` Now ready: ${next.join(", ")}.` : waiting.length ? ` Waiting for it: ${waiting.join(", ")}.` : "";
-  const open = unconfirmed.length ? `
-Not confirmed by the record, because codeneym doesn't know these as checks: ${unconfirmed.join(" · ")}. Say what you saw when you ran them.` : "";
-  return ok("task", `${id}: ${t.status} → ${to}.${more}${open}`, {
-    id,
-    from: t.status,
-    to,
-    verified,
-    unconfirmed,
-    ready: next
-  });
 }
 function taskGraph(work, r) {
   const cycle = findCycle(r.tasks);
@@ -2061,6 +1634,97 @@ function taskConflicts(work, r) {
   ].join("\n") : `No file ownership overlaps in ${work}.`;
   return ok("task", text, { conflicts, concurrentConflicts: risky.length });
 }
+
+// src/lib/bar-check.ts
+var SKIP_PATTERNS = [
+  /\b(?:it|test|describe|context|suite)\.(?:skip|todo)\s*\(/,
+  /\b(?:xit|xtest|xdescribe|xcontext)\s*\(/,
+  /\b(?:it|test|describe)\s*\([^)]*\{\s*skip\s*:\s*true/,
+  /@pytest\.mark\.(?:skip|skipif|xfail)\b/,
+  /\bpytest\.skip\s*\(/,
+  /@unittest\.skip/,
+  /\bt\.Skip(?:Now|f)?\s*\(/,
+  /#\[ignore\]/,
+  /@(?:Ignore|Disabled)\b/,
+  /\bpending\s*\(\s*\)/
+];
+var SUPPRESSION_PATTERNS = [
+  /@ts-(?:ignore|nocheck|expect-error)\b/,
+  /eslint-disable(?:-next-line|-line)?\b/,
+  /biome-ignore\b/,
+  /#\s*noqa\b/,
+  /#\s*type:\s*ignore\b/,
+  /#\s*pylint:\s*disable\b/,
+  /\/\/\s*nolint\b/,
+  /#\[allow\(/,
+  /@SuppressWarnings\b/,
+  /\bNOSONAR\b/
+];
+var TEST_FILE_RE = /(?:^|\/)(?:tests?|__tests__|spec)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|_test\.(?:go|py)$|(?:^|\/)test_[^/]+\.py$/i;
+function isTestFile(path) {
+  return TEST_FILE_RE.test(path);
+}
+function scanDiff(diff) {
+  const findings = [];
+  let file = "";
+  let oldFile = "";
+  let line = 0;
+  let removedAsserts = 0;
+  let addedAsserts = 0;
+  const flushAsserts = () => {
+    if (file && isTestFile(file) && removedAsserts > 0 && addedAsserts < removedAsserts)
+      findings.push({
+        kind: "weakened-assertion",
+        file,
+        line: null,
+        text: `${removedAsserts - addedAsserts} fewer assertion line(s) than before`
+      });
+    removedAsserts = 0;
+    addedAsserts = 0;
+  };
+  for (const raw of diff.replace(/\r\n/g, "\n").split("\n")) {
+    if (raw.startsWith("diff --git ")) {
+      flushAsserts();
+      file = "";
+      oldFile = "";
+      continue;
+    }
+    if (raw.startsWith("--- ")) {
+      oldFile = raw.slice(4).replace(/^a\//, "");
+      continue;
+    }
+    if (raw.startsWith("+++ ")) {
+      const target = raw.slice(4);
+      if (target === "/dev/null") {
+        if (oldFile && oldFile !== "/dev/null" && isTestFile(oldFile))
+          findings.push({ kind: "deleted-test", file: oldFile, line: null, text: "test file deleted" });
+        file = "";
+      } else file = target.replace(/^b\//, "");
+      continue;
+    }
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
+    if (hunk) {
+      line = Number(hunk[1]);
+      continue;
+    }
+    if (!file) continue;
+    if (raw.startsWith("+")) {
+      const text = raw.slice(1);
+      if (SKIP_PATTERNS.some((re) => re.test(text)))
+        findings.push({ kind: "skip", file, line, text: text.trim().slice(0, 160) });
+      else if (SUPPRESSION_PATTERNS.some((re) => re.test(text)))
+        findings.push({ kind: "suppression", file, line, text: text.trim().slice(0, 160) });
+      if (/\b(?:assert|expect)\b/.test(text)) addedAsserts++;
+      line++;
+    } else if (raw.startsWith("-")) {
+      if (/\b(?:assert|expect)\b/.test(raw.slice(1))) removedAsserts++;
+    } else if (raw.startsWith(" ")) line++;
+  }
+  flushAsserts();
+  return findings;
+}
+
+// src/cli/orchestration/verdict.ts
 function journal(p) {
   const sub = p.positionals[1];
   const root = project(p);
@@ -2080,6 +1744,33 @@ function journal(p) {
     return ok("journal", lines.length ? lines.join("\n") : "Journal is empty.", { lines });
   }
   throw new CnError("CN_ARG_UNKNOWN_COMMAND", `journal ${sub} (use add | show)`, 2);
+}
+function matchingReview(root, r, o) {
+  const about = (o.task ? [r.tasks[o.task]] : Object.values(r.tasks)).filter(
+    (t) => t.status !== "DEFERRED" && (t.files_owned.length > 0 || actor(t.owner) === "main")
+  );
+  const authors = ["implementer", ...about.map((t) => t.owner)];
+  const whole = (v) => v.task === null || coversDiff(root, o.base, o.head, r.tasks[v.task]?.files_owned ?? []);
+  const matching = r.verdicts.filter(
+    (v) => v.patchId === o.pid && (o.task ? v.task === o.task : whole(v)) && v.seen !== false && !authors.some((a) => sameActor(a, v.by))
+  );
+  return o.kind ? approval(
+    matching.filter((v) => v.kind === o.kind),
+    [o.kind]
+  ) : approval(matching, ["review"]);
+}
+function reviewLine(p, root, work) {
+  requireWork(root, work);
+  const r = requireRun(root, work);
+  const base = resolveRef(root, req(p, "base"));
+  const headRef = str(p, "head");
+  const head = headRef ? resolveRef(root, headRef) : null;
+  const pid = patchId(root, base, head);
+  const found = pid ? matchingReview(root, r, { base, head, pid, task: null }) : null;
+  const v = found?.objection ?? found?.verdict;
+  if (!v) return "Review: none recorded for this diff.";
+  const how = v.result === "approve" ? "approved" : "changes requested";
+  return `Review: ${how} by ${v.by}${v.seen ? "" : " (not confirmed by the record)"}, for exactly this diff.`;
 }
 function verdict(p) {
   const sub = p.positionals[1];
@@ -2105,6 +1796,7 @@ function verdict(p) {
     const result = req(p, "result");
     if (!VERDICT_RESULTS.includes(result))
       throw new CnError("CN_ARG_INVALID", `--result must be ${VERDICT_RESULTS.join(", ")}`, 2);
+    const seen = agentSeen(p, root, str(p, "by") ?? "main", taskArg ? r.tasks[taskArg] : null);
     const v = {
       kind,
       result,
@@ -2114,7 +1806,8 @@ function verdict(p) {
       head,
       task: taskArg,
       by: (str(p, "by") ?? "main").slice(0, 60),
-      at: (/* @__PURE__ */ new Date()).toISOString()
+      at: (/* @__PURE__ */ new Date()).toISOString(),
+      ...seen === void 0 ? {} : { seen }
     };
     updateRun(root, work, (x) => {
       x.verdicts.push(v);
@@ -2127,25 +1820,14 @@ function verdict(p) {
       outcome: `${result} · patch ${pid.slice(0, 12)}`
     });
     const own = taskArg && r.level >= 3 && result === "approve" && editedByLead(root, r.tasks[taskArg], v.by);
-    const note = own ? ` It doesn't count for ${taskArg}: its files changed after the worker's result was collected. Get a review from someone else.` : "";
+    const note = seen === false ? ` It doesn't count: no ${v.by} finished ${taskArg ? `since ${taskArg} started` : "in this session"}, as far as the hooks saw. Have the review done, then record it.` : own ? ` It doesn't count for ${taskArg}: its files changed after the worker's result was collected. Get a review from someone else.` : "";
     return ok("verdict", `Recorded ${kind} verdict ${result} for patch ${pid.slice(0, 12)}.${note}`, {
       verdict: v
     });
   }
   if (sub === "check") {
     const kind = str(p, "kind");
-    const about = (taskArg ? [r.tasks[taskArg]] : Object.values(r.tasks)).filter(
-      (t) => t.status !== "DEFERRED" && (t.files_owned.length > 0 || actor(t.owner) === "main")
-    );
-    const authors = ["implementer", ...about.map((t) => t.owner)];
-    const whole = (v) => v.task === null || coversDiff(root, base, head, r.tasks[v.task]?.files_owned ?? []);
-    const matching = r.verdicts.filter(
-      (v) => v.patchId === pid && (taskArg ? v.task === taskArg : whole(v)) && !authors.some((a) => sameActor(a, v.by))
-    );
-    const found = kind ? approval(
-      matching.filter((v) => v.kind === kind),
-      [kind]
-    ) : approval(matching, ["review"]);
+    const found = matchingReview(root, r, { base, head, pid, task: taskArg, kind });
     const latest = found.objection ?? found.verdict;
     const current = latest?.result === "approve";
     const others = r.verdicts.filter((v) => (!kind || v.kind === kind) && (!taskArg || v.task === taskArg));
@@ -2176,52 +1858,13 @@ function checkBar(p) {
   ].join("\n");
   return ok("check-bar", text, { findings }, 7);
 }
-var ROUTE_USAGE = 'decide the route first: capabilities --level <0-4> --playbook <name> --reason "<two or three reasons>" [--track quick|standard|full] (L0 and L1 need no playbook)';
-function routeLine(p, playbooks) {
-  const missing = (what) => new CnError("CN_ROUTE_MISSING", `${what}; ${ROUTE_USAGE}`, 2);
-  const raw = str(p, "level");
-  if (raw === void 0) throw missing("no --level");
-  const level = Number(raw.replace(/^L/i, ""));
-  if (!LEVELS.includes(level)) throw missing(`--level ${raw} is not 0-4`);
-  const reason = redact((str(p, "reason") ?? "").replace(/\s+/g, " ").trim());
-  if (reason.length < 10) throw missing("--reason needs a few words");
-  const name = str(p, "playbook");
-  if (level < 2) return `ROUTE: L${level} (${reason})`;
-  if (!name) throw missing(`L${level} needs --playbook`);
-  const known = playbooks.find((x) => x.name === name);
-  if (!known && name !== "custom")
-    throw missing(`no playbook "${name}"; use one of ${playbooks.map((x) => x.name).join(", ")}, or custom`);
-  if (known && known.minLevel > level)
-    throw missing(`playbook ${name} starts at L${known.minLevel}, not L${level}`);
-  const track = str(p, "track") ?? known?.defaultTrack ?? "standard";
-  if (!TRACKS.includes(track)) throw missing(`--track ${track} is unknown`);
-  return `ROUTE: L${level} · playbook ${name} · track ${track} (${reason})`;
-}
-function capabilities(p) {
-  const root = pluginRoot(p);
-  if (!existsSync2(join4(root, "skills")))
-    throw new CnError("CN_ARG_INVALID", `no skills/ under ${toPosix(root)}; pass --plugin-root`, 2);
-  const ix = buildIndex(root);
-  const route = bool(p, "unrouted") ? null : routeLine(p, ix.playbooks);
-  const tokens = indexTokens(ix);
-  const text = `${route ? `${route}
-Tell the user this line before you change any file.
-
-` : ""}${renderIndex(ix)}`;
-  const notes = [
-    ix.problems.length ? `
-PROBLEMS (${ix.problems.length}):
-${ix.problems.map((x) => `  - ${x}`).join("\n")}` : "",
-    tokens > INDEX_TOKEN_BUDGET ? `
-OVER BUDGET: ~${tokens} tokens > ${INDEX_TOKEN_BUDGET}` : ""
-  ].join("");
-  return ok("capabilities", `${text}${notes}`, { route, index: ix, tokens, budget: INDEX_TOKEN_BUDGET });
-}
 export {
   activeRun,
+  autonomy,
   capabilities,
   checkBar,
   journal,
+  reviewLine,
   run,
   task,
   verdict

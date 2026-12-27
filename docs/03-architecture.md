@@ -12,7 +12,7 @@ flowchart TD
     agents["8 agents"]
     wf["review-lenses<br/>workflow"]
     cli["Helper CLI"]
-    hooks["6 hooks"]
+    hooks["8 hooks"]
   end
   subgraph guard["Plugin codeneym-guard"]
     g["3 hooks before shell<br/>commands, file writes<br/>and pages"]
@@ -46,11 +46,15 @@ flowchart TD
 | `src/hooks/entry/change-tracker.ts` | `plugins/codeneym/dist/hooks/change-tracker.mjs` |
 | `src/hooks/entry/evidence-recorder.ts` | `plugins/codeneym/dist/hooks/evidence-recorder.mjs` |
 | `src/hooks/entry/outside-recorder.ts` | `plugins/codeneym/dist/hooks/outside-recorder.mjs` |
+| `src/hooks/entry/agent-recorder.ts` | `plugins/codeneym/dist/hooks/agent-recorder.mjs` |
+| `src/hooks/entry/commit-gate.ts` | `plugins/codeneym/dist/hooks/commit-gate.mjs` |
+| `src/hooks/entry/statusline.ts` | `plugins/codeneym/dist/hooks/statusline.mjs` |
 | `src/hooks/entry/waiver-gate.ts` | `plugins/codeneym/dist/hooks/waiver-gate.mjs` |
 | `src/hooks/entry/stop-gate.ts` | `plugins/codeneym/dist/hooks/stop-gate.mjs` |
 | `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs`, `dist/cli/orchestration.mjs` (runs, tasks and verdicts, loaded only for those commands) and `dist/cli/chunk.mjs` (what both use) |
 | `src/guard/entry/bash-guard.ts` | `plugins/codeneym-guard/dist/hooks/bash-guard.mjs` |
 | `src/guard/entry/write-guard.ts` | `plugins/codeneym-guard/dist/hooks/write-guard.mjs` |
+| `src/guard/entry/explain.ts` | `plugins/codeneym-guard/dist/explain.mjs` |
 | `src/guard/entry/browser-guard.ts` | `plugins/codeneym-guard/dist/hooks/browser-guard.mjs` |
 
 Entry files are thin wrappers around `runHook` in `src/lib/hook-io.ts`; the logic is in handlers beside them.
@@ -65,6 +69,7 @@ Each file is limited to 150 KB, isn't minified, and is committed.
 | `ledger` | session record of edits, checks and waivers |
 | `tree` | file hashes, to notice edits made through the shell |
 | `verify-classifier`, `shell-tokenize` | decide whether a command's exit code is evidence |
+| `explain`, `detect`, `evidence-text` | say why a command counts, find a project's checks, one wording for what is open |
 | `run`, `task`, `verdicts`, `patch-id`, `worktree`, `plan` | orchestration state and rules |
 | `workspace`, `journal` | work items and the event log |
 | `capabilities`, `integrations` | routing index built from frontmatter; outside tools |
@@ -196,6 +201,19 @@ Command line (2026-12-28):
 | ID | Decision | Why |
 |---|---|---|
 | CL-1 | the CLI is three files, and the 150 KB limit applies to each file again | it had reached 179.3 of 180 KB. Minifying would have saved more, but then nobody could read what is installed |
+
+Evidence and orchestration, continued (2026-12-28):
+
+| ID | Decision | Why |
+|---|---|---|
+| EV-6 | a check before a commit or pull request: a note with `advise`, a question with `enforce` | the note at the end came after the commit |
+| EV-7 | areas (`verify.areas`): a result holds until its own folder is edited again | in a repository with many packages, running everything after each edit isn't practical |
+| EV-8 | `check` and unknown scripts are never guessed: `config detect` only suggests, the user decides | a wrong list would make unverified code look verified |
+| EV-9 | the status line is a setting the user adds; a start file in the data folder keeps its path stable | plugins can't set it, and the plugin's own folder changes with each version |
+| OE-7 | an approval by one of codeneym's agents counts only if a hook saw that agent finish; what can't be known is called unconfirmed, not refused | `--by codeneym:reviewer` was taken on trust. Refusing the unknown would block people, and lenses of the workflow |
+| OE-8 | an armed autopilot run stops when files outside its scope changed, by whatever tool; it can't push, or commit if its contract says so | the scope was only an instruction |
+| OE-9 | review lenses run as the reading agents, with a fallback that is named | they were only told not to change files |
+| CL-2 | `src/cli/orchestration.ts` is a folder of nine files | 1,560 lines in one file |
 
 ## History
 

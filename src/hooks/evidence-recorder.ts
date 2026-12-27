@@ -3,6 +3,7 @@
 // shows the user the route that `cli capabilities` just printed (F-07 in docs/archive/evals: Claude often
 // decides on a route without telling the user).
 
+import { areaCommands } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { lookAtTree, readLedger, recordEdit, recordVerify, testedGen, updateLedger } from "../lib/ledger.ts";
 import { redact } from "../lib/redact.ts";
@@ -99,7 +100,7 @@ export function handleEvidence(
           .filter((p): p is string => p !== null)
       : [];
 
-  const cls = classifyCommand(command, ctx.config.config.verify.commands);
+  const cls = classifyCommand(command, ctx.config.config.verify.commands, areaCommands(ctx.config.config));
   // Exit code 0, but not one test ran.
   const empty =
     mode === "pass" && cls.isVerification && !cls.static && ranNoTests(printed(input.tool_response));

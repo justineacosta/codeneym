@@ -17,12 +17,12 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { browserSummary } from "../lib/browser.ts";
 import {
+  checkRules,
   ENFORCEMENT_LEVELS,
   type Enforcement,
   effectiveEnforcement,
   loadProjectConfig,
   readCoreOptions,
-  requiredChecks,
   TRACKS,
   type Track,
 } from "../lib/config.ts";
@@ -49,6 +49,7 @@ import {
 } from "../lib/workspace.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
 import { dataDir, ok, pluginRoot, project, type Result, requireWork, sessionId, workId } from "./common.ts";
+import { detect, explain, statusline, summary } from "./evidence.ts";
 import { integrations } from "./integrations.ts";
 
 export type { Result };
@@ -379,15 +380,16 @@ export function decisions(p: Parsed): Result {
 
 // ---- ledger -----------------------------------------------------------------------------------
 
-export function ledger(p: Parsed): Result {
+export function ledger(p: Parsed): Result | Promise<Result> {
   const sub = p.positionals[1];
+  if (sub === "summary") return summary(p);
   const root = project(p);
   const dir = dataDir(p);
   const sid = sessionId(p, root);
   if (sub === "show" || sub === undefined) {
     const l = currentLedger(dir, sid);
     if (!l) throw new CnError("CN_LEDGER_UNAVAILABLE", `(${toPosix(ledgerPath(dir, sid))})`, 4);
-    const ev = evidence(l, requiredChecks(loadProjectConfig(root).config));
+    const ev = evidence(l, checkRules(loadProjectConfig(root).config));
     const recent = l.records
       .slice(-8)
       .map((r) =>
@@ -423,7 +425,7 @@ export function ledger(p: Parsed): Result {
       { gen },
     );
   }
-  throw new CnError("CN_ARG_UNKNOWN_COMMAND", `ledger ${sub} (use show | waive)`, 2);
+  throw new CnError("CN_ARG_UNKNOWN_COMMAND", `ledger ${sub} (use show | summary | waive)`, 2);
 }
 
 // ---- status -----------------------------------------------------------------------------------
@@ -441,7 +443,7 @@ export function status(p: Parsed): Result {
       const l = currentLedger(resolve(d), sessionId(p, root));
       if (l) {
         if (l.enforcement && ENFORCEMENT_LEVELS.includes(l.enforcement)) own = l.enforcement;
-        ev = evidence(l, requiredChecks(cfg.config));
+        ev = evidence(l, checkRules(cfg.config));
         evNote = `Evidence: ${ev.state} (${ev.editsSinceLastPass} edit(s) since last pass${ev.lastPass ? `; last pass: ${ev.lastPass.runner}` : ""})`;
         const seen = browserSummary(l);
         if (seen) evNote += `\nBrowser: ${seen}`;
@@ -606,8 +608,9 @@ export function doctor(p: Parsed): Result {
 
 export function config(p: Parsed): Result {
   const sub = p.positionals[1];
+  if (sub === "detect") return detect(p);
   if (sub !== "validate")
-    throw new CnError("CN_ARG_UNKNOWN_COMMAND", `config ${sub ?? ""} (use validate)`, 2);
+    throw new CnError("CN_ARG_UNKNOWN_COMMAND", `config ${sub ?? ""} (use validate | detect)`, 2);
   const root = project(p);
   const cfg = loadProjectConfig(root);
   if (!cfg.exists)
@@ -644,6 +647,8 @@ export const COMMANDS: Record<string, (p: Parsed) => Result | Promise<Result>> =
   status,
   doctor,
   config,
+  explain,
+  statusline,
   run: orchestration("run"),
   task: orchestration("task"),
   journal: orchestration("journal"),
@@ -666,10 +671,13 @@ Usage: node <plugin>/dist/cli.mjs <command> [options] [--json]
   decisions add --work <id> --finding <id> --decision rejected|intended|deferred|fixed --reason <text>
   decisions list --work <id>
   ledger show --data-dir <dir> [--session <id>]
+  ledger summary --data-dir <dir> [--session <id>] [--work <id> --base <ref> [--head <ref>]]
   ledger waive --data-dir <dir> [--session <id>] --reason <text, 15+ chars>
   status [--data-dir <dir>] [--session <id>]
   doctor [--data-dir <dir>] [--session <id>]
-  config validate
+  config validate | detect
+  explain --command "<command>"
+  statusline --data-dir <dir>
 
 Orchestration (Stage 3.1):
   run init --work <id> --level 0-4 --playbook <name> [--goal <text>]

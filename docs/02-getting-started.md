@@ -56,7 +56,19 @@ In `/plugin` → codeneym → configure:
 | Debug log | off | local redacted log of hook activity |
 | Evidence retention | 30 days | when old session ledgers are deleted |
 
-Optionally run `/codeneym:setup` in a project to create `.codeneym/config.json` for your team.
+Optionally run `/codeneym:setup` in a project to create `.codeneym/config.json` for your team. It suggests the checks it finds
+in your project's files.
+
+### Show the evidence state all the time
+
+A plugin can't set Claude Code's status line, but you can point it at codeneym. `/codeneym:setup` gives you the setting with the
+right path; it goes into `~/.claude/settings.json` and replaces a status line you already have:
+
+```json
+{ "statusLine": { "type": "command", "command": "node \"<plugin data>/statusline.mjs\"" } }
+```
+
+It shows, for example, `codeneym: verified`, `codeneym: 3 edits unchecked` or `codeneym: pnpm test failed`.
 
 ## First tasks
 

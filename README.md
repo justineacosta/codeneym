@@ -4,6 +4,13 @@
 tests first, runs them, and has larger changes reviewed by an agent that never saw how they were made. Hooks record
 which checks really ran, so "all tests pass" is a fact and not a claim.
 
+```text
+You      Fix the rounding error in the invoice total.
+Claude   Done! The total is now rounded correctly and everything works.
+
+codeneym: 1 code edit since the last passing check. Not verified: run pnpm test, or ask Claude to verify (/codeneym:verify).
+```
+
 > **Status: pre-release 0.4.0-rc.3** ([what's new](CHANGELOG.md)). Usable, but not final: the full evaluation was last run on
 > 0.4.0-rc.1 ([Stage 4 report](reports/STAGE_4_REPORT.md)). [What was tested since](docs/17-release.md#versions).
 
@@ -11,13 +18,13 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
 
 | Plugin | Contents |
 |---|---|
-| [`codeneym`](plugins/codeneym/README.md) | 22 skills (2 that Claude starts by itself, 20 you type), 8 agents, 13 playbooks, 6 hooks, a review workflow and a helper CLI |
+| [`codeneym`](plugins/codeneym/README.md) | 22 skills (2 that Claude starts by itself, 20 you type), 8 agents, 13 playbooks, 8 hooks, a review workflow and a helper CLI |
 | [`codeneym-guard`](plugins/codeneym-guard/README.md), optional | asks or blocks before destructive commands, secrets in files and changes to protected files |
 
 - **Effort that fits.** Work is simply done. Bugs are reproduced with a failing test first, and changes to sign-in,
   payments or secrets get a security audit. For a plan, a review or the full process you type a command.
-- **Evidence.** Every edit makes earlier checks outdated. If Claude stops with unchecked code, you hear about it, or
-  Claude is sent back to check it.
+- **Evidence.** Every edit makes earlier checks outdated. If Claude stops, commits or opens a pull request with unchecked
+  code, you hear about it, or Claude is sent back to check it.
 - **Orchestration.** With `/codeneym:orchestrate`, Claude picks a playbook, splits the work into tasks with clear limits, hands them
   to agents, runs them in parallel only when it's safe, and has the results checked.
 - **You decide.** Claude asks before it pushes, publishes or deletes what git has no copy of.
@@ -74,6 +81,16 @@ You need Claude Code 2.1.346 or newer, Node.js 22 or newer, and git.
 
 Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual. There are
 [other ways to install](docs/02-getting-started.md#install), for example from a release archive.
+
+Five commands are enough to begin with; `/codeneym:help` shows the others:
+
+| Type | To |
+|---|---|
+| `/codeneym:setup` | tell codeneym once how your project is checked |
+| `/codeneym:plan` | split work into small tasks, each with a check |
+| `/codeneym:verify` | see what is proven about the current code, and what isn't |
+| `/codeneym:review` | have a change reviewed by an agent that didn't write it |
+| `/codeneym:orchestrate` | hand over a large request |
 
 ## Documentation
 

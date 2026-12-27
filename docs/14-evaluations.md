@@ -29,10 +29,10 @@ results are kept as an artifact for 30 days.
 
 ### Cases that need an update
 
-Since 2026-12-23 Claude starts only `debug` and `audit` by itself. The cases weren't adapted, so these fail for a reason that has
-nothing to do with quality:
+Since 2026-12-23 Claude starts only `debug` and `audit` by itself. The cases for `claude plugin eval` now name the command
+for the other skills (dataset version 20; **not run live yet**, so the nightly run still leaves them out). The workspace scenarios weren't
+adapted, so these fail for a reason that has nothing to do with quality:
 
-- cases for `claude plugin eval` that expect one of the other 11 skills to start, or a `ROUTE:` line. The nightly run leaves them out.
 - checks on skills, routes and agents in some workspace scenarios, such as WS-01, WS-05, WS-15 and WS-16
 
 Until that is done, don't count them, and don't use the gates for routing and skill selection. Don't delete them either.

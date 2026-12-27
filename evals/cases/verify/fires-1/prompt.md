@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Are we done? Make sure everything actually passes before I merge.
+
+Use /codeneym:verify for this.

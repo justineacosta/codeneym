@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Give me a step-by-step implementation plan for adding OAuth login to our Express app.
+
+Use /codeneym:plan for this.

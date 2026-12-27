@@ -33,12 +33,15 @@ Tracks (announced as TRACK: …)
 Claude starts these by itself (you can type them too)
   /codeneym:debug       a bug or an unexpected failure: reproduce, find the cause, failing test, fix
   /codeneym:audit       changes to sign-in, payments, personal data, secrets, dependencies
-Everything else starts when you type it
+The five to know; they start when you type them
+  /codeneym:plan        small tasks with a check for each, before code
+  /codeneym:verify      what is proven about the current code, and what isn't
+  /codeneym:review      an independent review of a change
   /codeneym:orchestrate a large request: picks a level and playbook (ROUTE: …); "continue" resumes
-  /codeneym:orient  /codeneym:define  /codeneym:research  /codeneym:plan
-  /codeneym:build   /codeneym:test-first  /codeneym:verify
-  /codeneym:review  /codeneym:respond  /codeneym:document
-  /codeneym:status  /codeneym:doctor  /codeneym:help  /codeneym:setup  /codeneym:release
+  /codeneym:setup       once per project: its checks and rules
+More, when you need them
+  /codeneym:orient  /codeneym:define  /codeneym:research  /codeneym:build  /codeneym:test-first
+  /codeneym:respond  /codeneym:document  /codeneym:release  /codeneym:status  /codeneym:doctor
   /codeneym:arena       2–3 competing attempts judged by a hidden rubric (opt-in, ~3–4× cost)
   /codeneym:interrogate adversarial review: only failures proven by a run count
   /codeneym:autopilot   arm an autonomous run with a checkable goal and limits
@@ -50,8 +53,8 @@ Orchestration levels (announced as ROUTE: L<n> · playbook …)
 
 Evidence gate (plugin option "enforcement", /plugin → codeneym → configure)
   off      nothing
-  advise   a note when Claude stops with unverified code changes (default)
-  enforce  Claude is asked to verify first (max 2 times per change); waivers are shown to you
+  advise   a note when Claude stops, commits or opens a pull request with unverified code (default)
+  enforce  Claude is asked to verify first (max 2 times per change), and you before such a commit; waivers are shown
 
 Files
   .codeneym/config.json   team settings (verify commands, minimum tracks, enforcement floor)

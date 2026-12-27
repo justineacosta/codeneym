@@ -2,13 +2,14 @@
 // additionalContext, initialises/keeps the session ledger, writes a heartbeat, prunes old ledgers.
 
 import { existsSync, writeFileSync } from "node:fs";
-import { effectiveEnforcement, requiredChecks, TRACKS } from "../lib/config.ts";
+import { checkRules, effectiveEnforcement, TRACKS } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { evidence, lookAtTree, observeTree, pruneLedgers, readLedger, updateLedger } from "../lib/ledger.ts";
 import { codeneymDir } from "../lib/paths.ts";
 import { readRun, readyTasks, statusCounts } from "../lib/run.ts";
 import { activeWork, sessionFile } from "../lib/workspace.ts";
 import { type HookContext, quoteData, signIn } from "./common.ts";
+import { writeLauncher } from "./statusline.ts";
 
 /** Hard cap on digest size: ~600 tokens at a conservative 4 chars/token. */
 export const DIGEST_MAX_CHARS = 2400;
@@ -108,8 +109,9 @@ export function handleSessionStart(
     summary = updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
       signIn(l, ctx);
       l.cwd = ctx.project;
+      l.agents ??= [];
       if (look) observeTree(l, look, ctx.now);
-      const ev = evidence(l, requiredChecks(ctx.config.config));
+      const ev = evidence(l, checkRules(ctx.config.config));
       switch (ev.state) {
         case "no-changes":
           return null;
@@ -124,6 +126,13 @@ export function handleSessionStart(
           return `${ev.editsSinceLastPass} code edit(s) since the last passing check`;
       }
     });
+    if (ctx.root) {
+      try {
+        writeLauncher(ctx.dataDir, ctx.root);
+      } catch {
+        // the status line is optional
+      }
+    }
     // CLI fallback for the session id (only when the project already uses codeneym files).
     if (existsSync(codeneymDir(ctx.project)) && existsSync(`${codeneymDir(ctx.project)}/run`)) {
       try {

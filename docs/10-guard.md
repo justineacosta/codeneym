@@ -62,6 +62,14 @@ backslashes are treated as path separators. `sudo`, `timeout 60`, `npx`, `pnpm e
 command don't hide it. The rules from `infrastructure-delete` to `disk-erase` stay silent with `--help` and `--dry-run`. `deny` beats `ask`. If a line can't be tokenized, a few high-confidence
 patterns still apply (broad `rm -r`, force push, download piped to a shell).
 
+### Try out a rule
+
+```bash
+node "<plugin>/dist/explain.mjs" "terraform destroy"
+```
+
+prints what the guard would say, with your project's settings, and runs nothing.
+
 ## Write rules
 
 | Rule | Triggers | Decision |

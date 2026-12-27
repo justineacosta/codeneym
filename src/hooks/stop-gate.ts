@@ -2,14 +2,11 @@
 // generation. enforce: `decision: "block"` + reason, at most stopGate.maxBlocks per generation,
 // then falls back to advice. Waivers are always shown once. Never parses the transcript.
 
-import { effectiveEnforcement, requiredChecks } from "../lib/config.ts";
+import { checkRules, effectiveEnforcement } from "../lib/config.ts";
+import { openText } from "../lib/evidence-text.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { evidence, lookAtTree, observeTree, readLedger, updateLedger } from "../lib/ledger.ts";
 import { type HookContext, signIn } from "./common.ts";
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
 
 function suggestedCommands(ctx: HookContext, lastRunner?: string): string {
   const configured = ctx.config.config.verify.commands;
@@ -42,7 +39,7 @@ export function handleStop(input: HookInput | null, ctx: HookContext): Record<st
   return updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
     signIn(l, ctx);
     if (look) observeTree(l, look, ctx.now);
-    const ev = evidence(l, requiredChecks(ctx.config.config));
+    const ev = evidence(l, checkRules(ctx.config.config));
     if (l.stopGate.gen !== l.gen) l.stopGate = { gen: l.gen, blocks: 0, advisedGen: l.stopGate.advisedGen };
 
     if (ev.state === "no-changes" || ev.state === "verified") return undefined;
@@ -57,14 +54,7 @@ export function handleStop(input: HookInput | null, ctx: HookContext): Record<st
     }
 
     const runner = ev.lastFail?.runner || ev.lastPass?.runner;
-    const what =
-      ev.state === "failed"
-        ? `${ev.lastFail!.runner || "verification"} failed (exit ${ev.lastFail!.exit}) and hasn't passed since`
-        : ev.missing
-          ? `not run yet on this code: ${ev.missing.join(", ")}`
-          : ev.untested
-            ? `${ev.untested} passed, but no test has run on this code`
-            : `${plural(ev.editsSinceLastPass || 1, "code edit")} since the last passing check`;
+    const what = openText(ev);
     const cmds = ev.missing ? ev.missing.slice(0, 3).join(", ") : suggestedCommands(ctx, runner);
 
     const advise = (): Record<string, unknown> | undefined => {

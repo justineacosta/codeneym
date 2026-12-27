@@ -8,3 +8,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 Continue the codeneym orchestration run from where we left off and take it to the next verified task.
+
+Use /codeneym:orchestrate for this.

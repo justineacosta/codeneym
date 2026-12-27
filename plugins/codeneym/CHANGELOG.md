@@ -14,6 +14,17 @@
   Dart, Bazel, CMake, Zig, sbt, Xcode, Cypress and others.
 - More kinds of keys are removed from session records, logs and review packages, such as GitLab, npm and OpenAI project keys.
 - The helper CLI is three files instead of one, still readable. The command to start it is the same.
+- **You hear about unverified code before it is committed**, or before a pull request is opened. With `enforce`, Claude Code asks you.
+- New `ledger summary`: what ran on this code, as text for a pull request. `/codeneym:release` uses it.
+- New `verify.areas`: folders with checks of their own, for repositories with several packages. A result holds until that folder is
+  edited again.
+- `/codeneym:setup` suggests the checks it finds in your project (`config detect`). New `explain --command "…"` says why a command
+  counts or doesn't.
+- The evidence state can be shown in the status line all the time; `/codeneym:setup` gives you the setting.
+- An approval "by codeneym:reviewer" counts only if that agent really finished. Reviews that can't be confirmed are called that.
+- Autopilot stops when files outside its scope change, and can't push. It commits only if its contract allows it.
+- The lenses of a full review run as agents that can only read.
+- `/codeneym:help` starts with the five commands to know.
 - New setting `stopGate.waivers: "ask"`: Claude Code asks you before Claude waives a check. A new hook does this.
 
 ## 0.4.0-rc.3 (pre-release, 2026-12-23)
