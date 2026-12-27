@@ -15,6 +15,9 @@ Format of an entry:
 
 ## 2026-12-28
 
+- evaluations: runs that never started are errors, and `run-evals.ts` exits with 2 for them; the nightly workflow sets up a sandbox,
+  runs only valid cases with a spending limit, and is off until the owner switches it on (documents: `13-development.md`,
+  `14-evaluations.md`)
 - CLI, scripts: `cli.mjs` split into three files; `build` checks each file's size, and `check:dist` also finds files that the build
   doesn't know (documents: `01-overview.md`, `03-architecture.md`, `13-development.md`)
 - guard: rules for infrastructure, container data, databases, hosting sites, deployments, disks, secrets sent away, unknown delete

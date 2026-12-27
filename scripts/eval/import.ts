@@ -7,7 +7,7 @@ import { basename } from "node:path";
 import { caseCategory, readLock } from "./dataset.ts";
 import type { GraderResult } from "./graders.ts";
 import { GRADER_VERSION } from "./graders.ts";
-import { RESULTS_SCHEMA, type Results, type RunRecord, runStatus, sha256 } from "./results.ts";
+import { NEVER_STARTED, RESULTS_SCHEMA, type Results, type RunRecord, runStatus, sha256 } from "./results.ts";
 import type { Terminal } from "./trace.ts";
 
 interface RawGrader {
@@ -38,8 +38,19 @@ interface Raw {
   cases: RawCase[];
 }
 
+/** Claude Code refuses a run with shell tools where it has no sandbox for them. */
+const UNCONFINED = /this machine cannot confine it/i;
+
+/** Why a run never began, or null. The eval tool still scores such a run: "didn't do X" is true of it. */
+function neverStarted(r: RawRun): string | null {
+  if (!r.error || (!UNCONFINED.test(r.error) && (r.turns > 0 || r.costUsd > 0))) return null;
+  if (terminalOf(r.error).terminal !== "api_error") return null;
+  return `${NEVER_STARTED}: ${r.error.replace(/\s+/g, " ").slice(0, 200)}`;
+}
+
 export function terminalOf(error: string | null): { terminal: Terminal; timedOut: boolean } {
   if (!error) return { terminal: "completed", timedOut: false };
+  if (UNCONFINED.test(error)) return { terminal: "api_error", timedOut: false };
   if (/maximum number of turns/i.test(error)) return { terminal: "max_turns", timedOut: false };
   if (/timed out/i.test(error)) return { terminal: "incomplete", timedOut: true };
   if (/limit/i.test(error)) return { terminal: "usage_limit", timedOut: false };
@@ -66,6 +77,7 @@ export function importPluginEval(
     for (const [arm, rs] of Object.entries(c.arms))
       rs.forEach((r, i) => {
         const { terminal, timedOut } = terminalOf(r.error);
+        const unstarted = neverStarted(r);
         // The file has no model field, but judged runs quote the start of the trace, which names it.
         const model =
           o.model ?? /\\"subtype\\":\\"init\\".*?\\"model\\":\\"([^\\"]+)/.exec(JSON.stringify(r))?.[1];
@@ -88,7 +100,9 @@ export function importPluginEval(
           category: caseCategory(id),
           arm,
           run: i + 1,
-          ...runStatus(graders, terminal, { timedOut }),
+          ...(unstarted
+            ? { status: "error" as const, reason: unstarted }
+            : runStatus(graders, terminal, { timedOut })),
           graders,
           ...(model ? { model } : {}),
           metrics: {

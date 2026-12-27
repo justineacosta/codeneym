@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { importPluginEval } from "./eval/import.ts";
 import { evalArgs } from "./eval/plugin-eval-args.ts";
-import { writeResults } from "./eval/results.ts";
+import { conclusion, writeResults } from "./eval/results.ts";
 import { claimFolder, commit } from "./eval/runner.ts";
 import { writeData } from "./eval/viewer.ts";
 
@@ -76,19 +76,37 @@ const args = [
   ...passThrough,
 ];
 console.log(`$ claude ${args.join(" ")}`);
-const r = spawnSync(exe, args, {
+// Tests put a stand-in here, so that they never start a paid run.
+const standIn = process.env.CODENEYM_EVAL_CLAUDE;
+const r = spawnSync(standIn ? process.execPath : exe, standIn ? [standIn, ...args] : args, {
   stdio: "inherit",
   env: { ...process.env, CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
 });
 rmSync(stage, { recursive: true, force: true });
 process.exitCode = r.status ?? 1;
 
+/** Only a label: without git the results of a paid run must still be saved. */
+function commitOrNothing(): string | undefined {
+  try {
+    return commit();
+  } catch {
+    return undefined;
+  }
+}
+
 // Add the run to the results page.
 const raw = join(out, "aggregate-result.json");
 if (existsSync(raw)) {
-  const res = importPluginEval(raw, { noShell, commit: commit(), model });
+  const res = importPluginEval(raw, { noShell, commit: commitOrNothing(), model });
   res.meta.id = basename(out);
   writeResults(join(out, "results.json"), res);
   if (!process.env.CODENEYM_EVAL_OUT) writeData();
-  console.log("Added to evals/viewer.html");
-} else if (!readdirSync(out).length) rmdirSync(out);
+  const { text, exit } = conclusion(res.runs, r.status ?? 1);
+  console.log(`Added to evals/viewer.html\n${text}`);
+  process.exitCode = exit;
+} else {
+  console.log("NOTHING WAS TESTED: the eval tool saved no results");
+  // The tool's own code if it names a failure; no results are never a success.
+  if (r.status === 0) process.exitCode = 2;
+  if (!readdirSync(out).length) rmdirSync(out);
+}
