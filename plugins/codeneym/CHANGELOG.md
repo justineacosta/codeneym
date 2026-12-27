@@ -13,6 +13,7 @@
   `uv run`, `poetry run` and similar, `timeout 60 …`, and the test commands of Django, Rails, Laravel, Swift, Flutter,
   Dart, Bazel, CMake, Zig, sbt, Xcode, Cypress and others.
 - More kinds of keys are removed from session records, logs and review packages, such as GitLab, npm and OpenAI project keys.
+- The helper CLI is three files instead of one, still readable. The command to start it is the same.
 - New setting `stopGate.waivers: "ask"`: Claude Code asks you before Claude waives a check. A new hook does this.
 
 ## 0.4.0-rc.3 (pre-release, 2026-12-23)

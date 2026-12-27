@@ -48,13 +48,13 @@ flowchart TD
 | `src/hooks/entry/outside-recorder.ts` | `plugins/codeneym/dist/hooks/outside-recorder.mjs` |
 | `src/hooks/entry/waiver-gate.ts` | `plugins/codeneym/dist/hooks/waiver-gate.mjs` |
 | `src/hooks/entry/stop-gate.ts` | `plugins/codeneym/dist/hooks/stop-gate.mjs` |
-| `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs` |
+| `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs`, `dist/cli/orchestration.mjs` (runs, tasks and verdicts, loaded only for those commands) and `dist/cli/chunk.mjs` (what both use) |
 | `src/guard/entry/bash-guard.ts` | `plugins/codeneym-guard/dist/hooks/bash-guard.mjs` |
 | `src/guard/entry/write-guard.ts` | `plugins/codeneym-guard/dist/hooks/write-guard.mjs` |
 | `src/guard/entry/browser-guard.ts` | `plugins/codeneym-guard/dist/hooks/browser-guard.mjs` |
 
 Entry files are thin wrappers around `runHook` in `src/lib/hook-io.ts`; the logic is in handlers beside them.
-Bundles are limited to 150 KB (180 KB for the CLI), aren't minified, and are committed.
+Each file is limited to 150 KB, isn't minified, and is committed.
 
 ## `src/lib`, the shared core
 
@@ -148,7 +148,7 @@ Decided after Stage 4 (2026-12-23; [design](specs/2026-12-23-orchestration-enfor
 | OE-3 | `verdict check` needs a review of the whole change | one task's approval let the rest through |
 | OE-4 | contracts with gaps, and plans that can't be read, are refused | dependencies were lost silently, and workers had to guess |
 | OE-5 | `task integrate` copies files; no merge, no patches | workers may not commit, so merging their branches brought nothing; patches as text can damage files |
-| OE-6 | the CLI bundle may be 180 KB, hooks stay at 150 KB | the CLI is started by skills, not at every tool call |
+| OE-6 | the CLI bundle may be 180 KB, hooks stay at 150 KB (replaced by CL-1) | the CLI is started by skills, not at every tool call |
 
 Integrations (2026-12-23; [design](specs/2026-12-23-integrations.md)):
 
@@ -190,6 +190,12 @@ Guard (2026-12-28):
 | GU-3 | the user can switch rules off by name; a project can't, and a project's `deny` overrules it | people who deploy all day would otherwise remove the whole guard |
 | GU-4 | `git restore` and `git checkout` of files ask only if something would be lost | the guard can see that with one `git diff` |
 | GU-5 | a password in a database address counts only for a host on the internet | the write rule blocks by default, and local databases have throwaway passwords |
+
+Command line (2026-12-28):
+
+| ID | Decision | Why |
+|---|---|---|
+| CL-1 | the CLI is three files, and the 150 KB limit applies to each file again | it had reached 179.3 of 180 KB. Minifying would have saved more, but then nobody could read what is installed |
 
 ## History
 

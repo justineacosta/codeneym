@@ -2,8 +2,7 @@
 
 import { describeIntegrations } from "../lib/integrations.ts";
 import type { Parsed } from "./args.ts";
-import { ok, project, type Result } from "./common.ts";
-import { pluginRoot } from "./orchestration.ts";
+import { ok, pluginRoot, project, type Result } from "./common.ts";
 
 export function integrations(p: Parsed): Result {
   const { text, ...data } = describeIntegrations(pluginRoot(p), project(p));

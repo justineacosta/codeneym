@@ -108,7 +108,7 @@ it installs, upgrades from the previous tags when present, reinstalls and uninst
 | a skill's text | 5,000 tokens | – | `check:skills` |
 | an agent's text | 1,200 tokens | – | `check:agents` |
 | a playbook, a module | 1,600 and 2,000 tokens | – | `check:playbooks` |
-| one bundle | 150 KB; the CLI 180 KB | CLI: 173 KB | `build` |
+| one bundled file | 150 KB; a test wants 20% of it free | largest: 84 KB (`cli/orchestration.mjs`) | `build` |
 | one hook | 150 ms at the 95th percentile on Windows | 44 to 104 ms | measured for each release |
 
 The capability index is nearly used up: something new needs something else to go.

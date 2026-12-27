@@ -2,8 +2,11 @@
 export interface Bundle {
   entry: string;
   out: string;
-  /** Own size budget; MAX_BUNDLE_BYTES otherwise. */
-  maxBytes?: number;
+  /**
+   * Further files of the same bundle: what `await import()` loads, by the name of its source, and `chunk.mjs`
+   * with the code they share.
+   */
+  chunks?: string[];
 }
 
 export const BUNDLES: Bundle[] = [
@@ -13,8 +16,11 @@ export const BUNDLES: Bundle[] = [
   { entry: "src/hooks/entry/outside-recorder.ts", out: "plugins/codeneym/dist/hooks/outside-recorder.mjs" },
   { entry: "src/hooks/entry/waiver-gate.ts", out: "plugins/codeneym/dist/hooks/waiver-gate.mjs" },
   { entry: "src/hooks/entry/stop-gate.ts", out: "plugins/codeneym/dist/hooks/stop-gate.mjs" },
-  // Started only when a skill calls it, not for every tool call as the hooks are.
-  { entry: "src/cli/main.ts", out: "plugins/codeneym/dist/cli.mjs", maxBytes: 180 * 1024 },
+  {
+    entry: "src/cli/main.ts",
+    out: "plugins/codeneym/dist/cli.mjs",
+    chunks: ["plugins/codeneym/dist/cli/chunk.mjs", "plugins/codeneym/dist/cli/orchestration.mjs"],
+  },
   { entry: "src/guard/entry/bash-guard.ts", out: "plugins/codeneym-guard/dist/hooks/bash-guard.mjs" },
   { entry: "src/guard/entry/write-guard.ts", out: "plugins/codeneym-guard/dist/hooks/write-guard.mjs" },
   { entry: "src/guard/entry/browser-guard.ts", out: "plugins/codeneym-guard/dist/hooks/browser-guard.mjs" },

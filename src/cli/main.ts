@@ -7,7 +7,7 @@ function out(fd: 1 | 2, s: string): void {
   writeSync(fd, s.endsWith("\n") ? s : `${s}\n`);
 }
 
-export function run(argv: readonly string[]): number {
+export async function run(argv: readonly string[]): Promise<number> {
   let json = argv.includes("--json");
   try {
     const parsed = parseArgs(argv);
@@ -19,7 +19,7 @@ export function run(argv: readonly string[]): number {
     }
     const cmd = COMMANDS[name];
     if (!cmd) throw new CnError("CN_ARG_UNKNOWN_COMMAND", name, 2);
-    const r = cmd(parsed);
+    const r = await cmd(parsed);
     out(1, json ? JSON.stringify(r.json, null, 2) : r.text);
     return r.exit;
   } catch (err) {
@@ -35,4 +35,4 @@ export function run(argv: readonly string[]): number {
   }
 }
 
-process.exitCode = run(process.argv.slice(2));
+process.exitCode = await run(process.argv.slice(2));
