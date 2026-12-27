@@ -21,7 +21,7 @@ export interface ProjectConfig {
   tracks: { minimum: { paths: string[]; track: Track }[] };
   paths: { specs: string; plans: string; adr: string };
   guard: { protectedBranches: string[]; destructive: GuardDecision; protectedPaths: string[] };
-  stopGate: { maxBlocks: number };
+  stopGate: { maxBlocks: number; waivers: "record" | "ask" };
   orchestration: { maxParallel: number; arena: "ask" | "off"; autonomy: "ask" | "off" };
 }
 
@@ -39,7 +39,7 @@ export function defaultConfig(): ProjectConfig {
     tracks: { minimum: [] },
     paths: { specs: "docs/specs", plans: "docs/plans", adr: "docs/adr" },
     guard: { protectedBranches: ["main", "master", "release/*"], destructive: "ask", protectedPaths: [] },
-    stopGate: { maxBlocks: 2 },
+    stopGate: { maxBlocks: 2, waivers: "record" },
     orchestration: { maxParallel: MAX_PARALLEL, arena: "ask", autonomy: "ask" },
   };
 }
@@ -210,13 +210,16 @@ export function validateConfig(raw: unknown): ValidationResult {
   if (raw.stopGate !== undefined) {
     if (!isObj(raw.stopGate)) errors.push(`"stopGate" must be an object`);
     else {
-      checkKeys(raw.stopGate, ["maxBlocks"], "stopGate", errors);
+      checkKeys(raw.stopGate, ["maxBlocks", "waivers"], "stopGate", errors);
       const mb = raw.stopGate.maxBlocks;
       if (mb !== undefined) {
         if (Number.isInteger(mb) && (mb as number) >= 1 && (mb as number) <= 3)
           cfg.stopGate.maxBlocks = mb as number;
         else errors.push("stopGate.maxBlocks must be an integer from 1 to 3");
       }
+      const wv = raw.stopGate.waivers;
+      if (wv === "record" || wv === "ask") cfg.stopGate.waivers = wv;
+      else if (wv !== undefined) errors.push(`stopGate.waivers must be "record" or "ask"`);
     }
   }
   if (raw.orchestration !== undefined) {

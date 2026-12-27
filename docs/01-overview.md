@@ -21,7 +21,7 @@ flowchart TD
     agents["8 agents"]
     wf["review-lenses<br/>workflow"]
     cli["Helper CLI"]
-    hooks["5 hooks"]
+    hooks["6 hooks"]
   end
   subgraph guard["Plugin codeneym-guard"]
     g["3 hooks before shell<br/>commands, file writes<br/>and pages"]
@@ -74,7 +74,7 @@ skill text.
 | Integration guides | 3 | `plugins/codeneym/integrations/` |
 | JSON schemas | 4 | `plugins/codeneym/schemas/` |
 | Workflow | 1 | `plugins/codeneym/workflows/` |
-| Hook scripts | 5 | `plugins/codeneym/dist/hooks/` |
+| Hook scripts | 6 | `plugins/codeneym/dist/hooks/` |
 | CLI | 1 | `plugins/codeneym/dist/cli.mjs` |
 
 `codeneym-guard` has three hook scripts and nothing else.

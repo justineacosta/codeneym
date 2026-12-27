@@ -11,7 +11,7 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
 
 | Plugin | Contents |
 |---|---|
-| [`codeneym`](plugins/codeneym/README.md) | 22 skills (2 that Claude starts by itself, 20 you type), 8 agents, 13 playbooks, 5 hooks, a review workflow and a helper CLI |
+| [`codeneym`](plugins/codeneym/README.md) | 22 skills (2 that Claude starts by itself, 20 you type), 8 agents, 13 playbooks, 6 hooks, a review workflow and a helper CLI |
 | [`codeneym-guard`](plugins/codeneym-guard/README.md), optional | asks or blocks before destructive commands, secrets in files and changes to protected files |
 
 - **Effort that fits.** Work is simply done. Bugs are reproduced with a failing test first, and changes to sign-in,

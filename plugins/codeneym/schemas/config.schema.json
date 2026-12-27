@@ -100,7 +100,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "maxBlocks": { "type": "integer", "minimum": 1, "maximum": 3, "default": 2 }
+        "maxBlocks": { "type": "integer", "minimum": 1, "maximum": 3, "default": 2 },
+        "waivers": {
+          "description": "record: Claude may waive a check with a reason, which is shown to the user. ask: Claude Code asks the user before each waiver.",
+          "enum": ["record", "ask"],
+          "default": "record"
+        }
       }
     },
     "orchestration": {

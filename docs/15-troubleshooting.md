@@ -16,6 +16,8 @@ Start with `/codeneym:doctor`.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Tests passed but still "unverified" | piped, `;`, `\|\|`, background, or unknown runner | run the command directly |
+| "passed, but no test has run on this code" | only a linter or type checker ran | run the tests; without tests, list your checks in `verify.commands` |
+| Tests passed but aren't recorded | the output says no test ran, or a flag such as `--passWithNoTests` allows that | run them without the flag, and check the filter |
 | Your command is never recorded | not on the built-in list, or `verify.commands` is set and doesn't include it | add it to `verify.commands` |
 | Built-in runners stopped counting | `verify.commands` replaces the list | list every check |
 | Verified, then stale | a later edit, including by a formatter or script | run the check again |

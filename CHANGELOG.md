@@ -7,6 +7,7 @@ What changed in the repository as a whole. Each plugin has its own version and i
 
 No plugin version has changed.
 
+- **codeneym: stricter evidence**, see its [changelog](plugins/codeneym/CHANGELOG.md).
 - **Documentation rewritten** from the code, with diagrams. Start at the [documentation index](docs/README.md). The
   earlier documents are in [the archive](docs/archive/README.md).
 - `orchestration/delegate.md` links the delegation principles.

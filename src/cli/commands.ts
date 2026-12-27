@@ -400,6 +400,7 @@ export function ledger(p: Parsed): Result {
     const text = [
       `Evidence: ${ev.state} (generation ${l.gen}, ${ev.editsSinceLastPass} edit(s) since last pass)`,
       ev.missing ? `Not run yet on this code: ${ev.missing.join(", ")}` : "",
+      ev.untested ? `Only ${ev.untested} passed: no test has run on this code` : "",
       l.lastEdit ? `Last edit: ${l.lastEdit.path} at gen ${l.lastEdit.gen}` : "Last edit: none",
       `Records (latest ${Math.min(8, l.records.length)} of ${l.records.length}):`,
       recent || "  none",

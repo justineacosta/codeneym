@@ -297,8 +297,59 @@ describe("ledger", () => {
     assert.equal(evidence(l).state, "verified", "a chained pass covers every runner in it");
     run("pnpm test", "fail");
     recordEdit(l, "src/a.ts", null);
-    run("pnpm lint", "pass");
+    run("pnpm test", "pass");
     assert.equal(evidence(l).state, "verified", "new code starts afresh");
+  });
+  describe("a linter or type checker alone", () => {
+    const setup = () => {
+      const l = newLedger("s", "/p");
+      const run = (runner: string, outcome: "pass" | "fail", isStatic = false) =>
+        recordVerify(l, {
+          cmd: runner,
+          runner,
+          outcome,
+          exit: outcome === "pass" ? 0 : 1,
+          agentType: null,
+          ...(isStatic ? { static: true as const } : {}),
+        });
+      recordEdit(l, "src/a.ts", null);
+      return { l, run };
+    };
+    it("doesn't make code verified, and is named", () => {
+      const { l, run } = setup();
+      run("pnpm lint", "pass", true);
+      assert.deepEqual([evidence(l).state, evidence(l).untested], ["unverified", "pnpm lint"]);
+      assert.equal(l.editsSinceLastPass, 1);
+      run("pnpm test", "pass");
+      assert.deepEqual([evidence(l).state, evidence(l).untested], ["verified", undefined]);
+      run("pnpm lint", "pass", true);
+      assert.equal(evidence(l).state, "verified", "a later linter run takes nothing away");
+    });
+    it("doesn't settle tests that failed before the last edit", () => {
+      const { l, run } = setup();
+      run("pnpm test", "fail");
+      recordEdit(l, "src/a.ts", null);
+      run("pnpm lint", "pass", true);
+      assert.equal(evidence(l).state, "unverified");
+    });
+    it("still shows its own failure", () => {
+      const { l, run } = setup();
+      run("pnpm test", "pass");
+      run("pnpm lint", "fail", true);
+      assert.equal(evidence(l).state, "failed");
+    });
+    it("is enough when it is the check that was asked for", () => {
+      const { l, run } = setup();
+      run("pnpm lint", "pass", true);
+      assert.equal(evidence(l, ["pnpm lint"]).state, "verified");
+      assert.deepEqual(evidence(l, ["pnpm lint", "pnpm test"]).missing, ["pnpm test"]);
+    });
+    it("doesn't replace a waiver", () => {
+      const { l, run } = setup();
+      recordWaiver(l, "needs hardware we do not have");
+      run("pnpm lint", "pass", true);
+      assert.equal(evidence(l).state, "waived");
+    });
   });
   it("a waived failure stays shown as waived until that check passes", () => {
     const l = newLedger("s", "/p");

@@ -11,6 +11,7 @@ export const BUNDLES: Bundle[] = [
   { entry: "src/hooks/entry/change-tracker.ts", out: "plugins/codeneym/dist/hooks/change-tracker.mjs" },
   { entry: "src/hooks/entry/evidence-recorder.ts", out: "plugins/codeneym/dist/hooks/evidence-recorder.mjs" },
   { entry: "src/hooks/entry/outside-recorder.ts", out: "plugins/codeneym/dist/hooks/outside-recorder.mjs" },
+  { entry: "src/hooks/entry/waiver-gate.ts", out: "plugins/codeneym/dist/hooks/waiver-gate.mjs" },
   { entry: "src/hooks/entry/stop-gate.ts", out: "plugins/codeneym/dist/hooks/stop-gate.mjs" },
   // Started only when a skill calls it, not for every tool call as the hooks are.
   { entry: "src/cli/main.ts", out: "plugins/codeneym/dist/cli.mjs", maxBytes: 180 * 1024 },

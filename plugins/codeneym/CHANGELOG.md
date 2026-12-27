@@ -1,5 +1,19 @@
 # Changelog: codeneym
 
+## Unreleased
+
+"Verified" is harder to get, and more checks are recognised:
+
+- **A linter or type checker alone no longer makes code verified.** The note says that no test has run. If your project has
+  no tests, list its checks in `verify.commands` in `.codeneym/config.json`; then they are enough.
+- An edit made while the tests ran, for example by a parallel agent, no longer counts as tested.
+- Runs that skip the tests don't count, such as `mvn -DskipTests verify` or `cargo test --no-run`, nor do runs whose output says
+  that no test ran.
+- Recognised now: tests in a workspace (`pnpm -r test`, `pnpm --filter api test`, `npm -w api test`), `npm t`, turbo, nx,
+  `uv run`, `poetry run` and similar, `timeout 60 …`, and the test commands of Django, Rails, Laravel, Swift, Flutter,
+  Dart, Bazel, CMake, Zig, sbt, Xcode, Cypress and others.
+- New setting `stopGate.waivers: "ask"`: Claude Code asks you before Claude waives a check. A new hook does this.
+
 ## 0.4.0-rc.3 (pre-release, 2026-12-23)
 
 **Most skills now wait for you.** Only `debug` and `audit` start by themselves. For the other ways of working type a command,

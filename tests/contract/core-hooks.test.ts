@@ -13,8 +13,9 @@ import { makeContext } from "../../src/hooks/common.ts";
 import { handleEvidence, parseExitCode } from "../../src/hooks/evidence-recorder.ts";
 import { buildDigest, DIGEST_MAX_CHARS, handleSessionStart } from "../../src/hooks/session-digest.ts";
 import { handleStop } from "../../src/hooks/stop-gate.ts";
+import { handleWaiver } from "../../src/hooks/waiver-gate.ts";
 import type { HookInput } from "../../src/lib/hook-io.ts";
-import { readLedger } from "../../src/lib/ledger.ts";
+import { evidence, readLedger } from "../../src/lib/ledger.ts";
 
 let project: string;
 let data: string;
@@ -56,7 +57,7 @@ function bash(
       tool_input: { command },
       error: `Exit code ${exitCode}\nFAIL src/a.test.ts`,
       is_interrupt: false,
-      duration_ms: 50,
+      duration_ms: 0,
     });
     handleEvidence("fail", i, ctx(i));
   }
@@ -275,6 +276,127 @@ describe("HK-3/4 evidence-recorder", () => {
     assert.equal(readLedger(data, SID)!.records.length, 0);
     bash("make verify");
     assert.equal(readLedger(data, SID)!.records.length, 1);
+  });
+});
+
+describe("a check only proves the code it started with", () => {
+  const state = () => evidence(readLedger(data, SID)!).state;
+  /** A check that ran for `ms` until now. */
+  const ran = (command: string, ms: number, exit = 0) => {
+    const i = input({
+      tool_name: "Bash",
+      tool_input: { command },
+      duration_ms: ms,
+      ...(exit ? { error: `Exit code ${exit}` } : { tool_response: { stdout: "", interrupted: false } }),
+    });
+    handleEvidence(exit ? "fail" : "pass", i, ctx(i));
+  };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  it("an edit while the tests ran leaves the new code unverified", () => {
+    edit("src/a.ts");
+    edit("src/b.ts", "codeneym:implementer");
+    ran("pnpm test", 60_000);
+    assert.equal(state(), "unverified");
+    assert.equal(readLedger(data, SID)!.records[0]!.gen, 1);
+    assert.match(String(stop()?.systemMessage), /since the last passing check/);
+  });
+  it("an edit before the check started doesn't", async () => {
+    edit("src/a.ts");
+    bash("ls");
+    await wait(30);
+    ran("pnpm test", 5);
+    assert.equal(state(), "verified");
+  });
+  it("without a duration it counts as before", () => {
+    edit("src/a.ts");
+    bash("pnpm test");
+    assert.equal(state(), "verified");
+  });
+});
+
+describe("a pass that tested nothing", () => {
+  it("isn't recorded when the output says no test ran", () => {
+    edit("src/a.ts");
+    bash("pnpm test", 0, {
+      stdout: "No test files found, exiting with code 0",
+      stderr: "",
+      interrupted: false,
+    });
+    assert.equal(readLedger(data, SID)!.records.length, 0);
+    assert.ok(stop()?.systemMessage);
+  });
+  it("is recorded when a linter prints the same words", () => {
+    edit("src/a.ts");
+    bash("pnpm lint", 0, { stdout: "no tests found", stderr: "", interrupted: false });
+    assert.equal(readLedger(data, SID)!.records.length, 1);
+  });
+});
+
+describe("linted, not tested", () => {
+  it("the note says so and suggests the tests, not the linter", () => {
+    edit("src/a.ts");
+    bash("pnpm test");
+    edit("src/a.ts");
+    bash("pnpm lint");
+    const m = String(stop()?.systemMessage);
+    assert.match(m, /pnpm lint passed, but no test has run on this code/);
+    assert.match(m, /Not verified: run pnpm test,/);
+  });
+  it("enforce sends Claude back", () => {
+    env.CLAUDE_PLUGIN_OPTION_ENFORCEMENT = "enforce";
+    edit("src/a.ts");
+    bash("pnpm lint");
+    assert.equal(stop()?.decision, "block");
+  });
+  it("a project whose only configured checks are linters is verified by them", () => {
+    mkdirSync(join(project, ".codeneym"), { recursive: true });
+    writeFileSync(
+      join(project, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, verify: { commands: ["pnpm lint"] } }),
+    );
+    edit("src/a.ts");
+    bash("pnpm lint");
+    assert.equal(stop(), undefined);
+  });
+});
+
+describe("waiver-gate", () => {
+  const WAIVE =
+    'node "/plugin/dist/cli.mjs" ledger waive --data-dir "/d" --session s --reason "no harness for this"';
+  const config = (waivers?: string) => {
+    mkdirSync(join(project, ".codeneym"), { recursive: true });
+    writeFileSync(
+      join(project, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, stopGate: waivers ? { waivers } : {} }),
+    );
+  };
+  const gate = (command: string, tool = "Bash") => {
+    const i = input({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: { command } });
+    return handleWaiver(i, ctx(i)) as { hookSpecificOutput: Record<string, string> } | undefined;
+  };
+  it("asks the user when the project wants that, and shows the command's reason", () => {
+    config("ask");
+    for (const tool of ["Bash", "PowerShell"]) {
+      const o = gate(WAIVE, tool)!.hookSpecificOutput;
+      assert.equal(o.hookEventName, "PreToolUse");
+      assert.equal(o.permissionDecision, "ask");
+      assert.match(o.permissionDecisionReason!, /waive/);
+    }
+    assert.ok(gate(`cd api && ${WAIVE}`));
+    assert.ok(gate(WAIVE.replace("ledger waive", "--json ledger waive")));
+  });
+  it("is silent for other commands and by default", () => {
+    config("ask");
+    for (const c of ["pnpm test", WAIVE.replace("waive", "show"), "node cli.mjs status"])
+      assert.equal(gate(c), undefined);
+    config();
+    assert.equal(gate(WAIVE), undefined);
+  });
+  it("the block message tells Claude that the user decides", () => {
+    config("ask");
+    env.CLAUDE_PLUGIN_OPTION_ENFORCEMENT = "enforce";
+    edit("src/a.ts");
+    assert.match(String(stop()?.reason), /the user has to approve it/);
   });
 });
 

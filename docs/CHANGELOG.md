@@ -15,6 +15,12 @@ Format of an entry:
 
 ## 2026-12-27
 
+- hooks: linters alone no longer verify code; edits during a check and runs without tests don't count; more test commands are
+  recognised; new hook `waiver-gate` with the setting `stopGate.waivers` (documents: `01-overview.md`, `03-architecture.md`,
+  `09-hooks-and-evidence.md`, `12-configuration-and-state.md`, `15-troubleshooting.md`, `SECURITY.md`, the READMEs)
+- references: `evidence.md` and one line of the session digest say what counts now (documents: `09-hooks-and-evidence.md`)
+- CLI: `ledger show` and the refusal of VERIFIED name a linter that was the only check (documents: none needed: the commands are
+  the same)
 - documentation: rewritten from the code with Mermaid diagrams; the earlier documents and root changelog moved to
   [the archive](archive/README.md) (documents: all of `docs/`, the READMEs, CONTRIBUTING)
 - orchestration: `delegate.md` links `principles/delegation.md` (documents: none needed: a pointer only)

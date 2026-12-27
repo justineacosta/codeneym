@@ -105,8 +105,34 @@ describe("core bundles end to end", () => {
     assert.equal(st2.out, "");
   });
 
+  it("waiver-gate asks only in a project that wants it", () => {
+    const p = mkdtempSync(join(tmpdir(), "cn-proc-waive-"));
+    mkdirSync(join(p, ".git"));
+    mkdirSync(join(p, ".codeneym"));
+    const payload = {
+      ...base,
+      cwd: p,
+      hook_event_name: "PreToolUse",
+      tool_name: "Bash",
+      tool_input: { command: 'node "/x/dist/cli.mjs" ledger waive --reason "no harness for this"' },
+    };
+    const run = () => runHook(join(CORE, "waiver-gate.mjs"), payload, { ...env, CLAUDE_PROJECT_DIR: p });
+    assert.deepEqual([run().code, run().out], [0, ""]);
+    writeFileSync(
+      join(p, ".codeneym", "config.json"),
+      JSON.stringify({ version: 1, stopGate: { waivers: "ask" } }),
+    );
+    assert.equal(JSON.parse(run().out).hookSpecificOutput.permissionDecision, "ask");
+  });
+
   it("fails open: garbage stdin, empty stdin and missing env all exit 0 silently", () => {
-    for (const b of ["session-digest.mjs", "change-tracker.mjs", "evidence-recorder.mjs", "stop-gate.mjs"]) {
+    for (const b of [
+      "session-digest.mjs",
+      "change-tracker.mjs",
+      "evidence-recorder.mjs",
+      "stop-gate.mjs",
+      "waiver-gate.mjs",
+    ]) {
       for (const payload of ["not json", "", "[]"]) {
         const r = runHook(join(CORE, b), payload, {});
         assert.equal(r.code, 0, `${b} with ${JSON.stringify(payload)}`);

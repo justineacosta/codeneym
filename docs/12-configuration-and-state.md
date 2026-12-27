@@ -18,7 +18,7 @@
   "tracks": { "minimum": [{ "paths": ["src/payments/**"], "track": "full" }] },
   "paths": { "specs": "docs/specs", "plans": "docs/plans", "adr": "docs/adr" },
   "guard": { "protectedBranches": ["staging"], "destructive": "ask", "protectedPaths": ["infra/**"] },
-  "stopGate": { "maxBlocks": 2 },
+  "stopGate": { "maxBlocks": 2, "waivers": "record" },
   "orchestration": { "maxParallel": 2, "arena": "ask", "autonomy": "off" }
 }
 ```
@@ -26,7 +26,7 @@
 | Key | Default | Rules |
 |---|---|---|
 | `version` | — | must be 1 |
-| `verify.commands` | `[]` | replaces the built-in list; no-op commands rejected |
+| `verify.commands` | `[]` | replaces the built-in list; no-op commands rejected. If it names tests too, a linter alone isn't enough |
 | `verify.required` | `any` | `all` requires each command separately; no chained entries |
 | `enforcement.floor` | `off` | off, advise, enforce |
 | `evidence.ignore` | `**/*.md`, `docs/**`, `.codeneym/**` | yours replaces the default (`.codeneym/**` stays); match-everything patterns rejected |
@@ -36,6 +36,7 @@
 | `guard.destructive` | `ask` | ask or deny |
 | `guard.protectedPaths` | `[]` | globs |
 | `stopGate.maxBlocks` | 2 | 1–3 |
+| `stopGate.waivers` | `record` | record, or ask: Claude Code asks you before each waiver |
 | `orchestration.maxParallel` | 4 | 1–4 |
 | `orchestration.arena`, `.autonomy` | `ask` | ask or off |
 

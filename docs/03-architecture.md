@@ -12,7 +12,7 @@ flowchart TD
     agents["8 agents"]
     wf["review-lenses<br/>workflow"]
     cli["Helper CLI"]
-    hooks["5 hooks"]
+    hooks["6 hooks"]
   end
   subgraph guard["Plugin codeneym-guard"]
     g["3 hooks before shell<br/>commands, file writes<br/>and pages"]
@@ -46,6 +46,7 @@ flowchart TD
 | `src/hooks/entry/change-tracker.ts` | `plugins/codeneym/dist/hooks/change-tracker.mjs` |
 | `src/hooks/entry/evidence-recorder.ts` | `plugins/codeneym/dist/hooks/evidence-recorder.mjs` |
 | `src/hooks/entry/outside-recorder.ts` | `plugins/codeneym/dist/hooks/outside-recorder.mjs` |
+| `src/hooks/entry/waiver-gate.ts` | `plugins/codeneym/dist/hooks/waiver-gate.mjs` |
 | `src/hooks/entry/stop-gate.ts` | `plugins/codeneym/dist/hooks/stop-gate.mjs` |
 | `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs` |
 | `src/guard/entry/bash-guard.ts` | `plugins/codeneym-guard/dist/hooks/bash-guard.mjs` |
@@ -169,6 +170,16 @@ Leaner (2026-12-23; [evidence and steps](specs/2026-12-23-leaner-codeneym.md)):
 | LC-2 | the digest no longer explains routing and tracks; it lets Claude suggest `orchestrate` in one line | the user decides when the process is worth it |
 | LC-3 | the switch stays, although it misses its cost target: 27% above plain Claude instead of 15% | the same results as before for 13% less; plain Claude failed 3 of the 20 scenarios |
 | LC-4 | the eight agents and the principles stay ([the trim](specs/2026-12-23-trim.md) was put aside) | merging agents would save about 1% and could weaken the security review; principles cost nothing until they are read |
+
+Evidence (2026-12-27):
+
+| ID | Decision | Why |
+|---|---|---|
+| EV-1 | linters, formatters and type checkers alone don't make code verified, unless the project or the task names only them | a lint pass hid tests that had failed before the last edit |
+| EV-2 | a check proves the code it started with; the start comes from `duration_ms` | an edit by a parallel agent during a test run counted as tested. A hook before every command would cost a process each time |
+| EV-3 | a passing test command doesn't count if a flag skips the tests or the output says none ran | `mvn -DskipTests verify` counted as tested |
+| EV-4 | workspace names are part of a check's name | a pass in one workspace would settle a failure in another |
+| EV-5 | `stopGate.waivers: "ask"` makes Claude Code ask you before a waiver; the default stays `record` | with `enforce`, Claude could waive its own checks. Asking is for teams that choose it |
 
 ## History
 
