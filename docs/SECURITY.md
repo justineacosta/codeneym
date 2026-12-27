@@ -31,7 +31,7 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 | out-of-scope changes block integration and VERIFIED | CLI |
 | checks are recorded from real exit codes | hooks |
 | stop advice or blocking | stop hook |
-| risky commands, secrets, protected files, outside addresses ask or deny | guard |
+| risky commands, secrets in files or on their way out, protected files, outside addresses ask or deny | guard |
 | project config can't loosen settings | config loader |
 
 ## Instructions to Claude only

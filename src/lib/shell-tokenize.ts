@@ -128,6 +128,14 @@ export function tokenize(line: string): Segment[] {
       i++;
       continue;
     }
+    if (c === "{" && n === "}") {
+      // The place of a name in `find -exec` and `xargs -I {}`.
+      word += "{}";
+      inWord = true;
+      raw += "{}";
+      i++;
+      continue;
+    }
     if (c === "(" || c === ")" || c === "`" || c === "{" || c === "}") {
       // Subshells, PowerShell script blocks and backtick substitutions become separate segments.
       if ((c === "{" || c === "}") && inWord) {
@@ -197,4 +205,36 @@ export function normaliseFlags(words: readonly string[]): string[] {
     }
   }
   return out;
+}
+
+const RUN_VALUE =
+  /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
+
+/** The command that `npx`, `uv run`, `timeout 60` and the like start. */
+export function unwrap(words: readonly string[]): string[] {
+  let w = commandWords(words);
+  for (;;) {
+    const p = programName(w[0] ?? "");
+    let i: number;
+    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
+    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
+    else if (p === "bundle" && w[1] === "exec") i = 2;
+    else return w;
+    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]!) ? 2 : 1;
+    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
+    w = commandWords(w.slice(i));
+  }
+}
+
+const XARGS_VALUE = /^(-[IndLPsaE]|--(max-args|max-procs|replace|delimiter|arg-file))$/;
+
+/** The command that really runs, without `then`, `sudo`, `timeout 60`, `npx` or `xargs` before it. */
+export function bare(words: readonly string[]): string[] {
+  let k = 0;
+  while (/^(if|then|elif|else|while|until|do|!)$/.test(words[k] ?? "")) k++;
+  const w = unwrap(words.slice(k));
+  if (programName(w[0] ?? "") !== "xargs") return w;
+  let i = 1;
+  while (w[i]?.startsWith("-")) i += XARGS_VALUE.test(w[i]!) ? 2 : 1;
+  return unwrap(w.slice(i));
 }

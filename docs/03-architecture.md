@@ -181,6 +181,16 @@ Evidence (2026-12-27):
 | EV-4 | workspace names are part of a check's name | a pass in one workspace would settle a failure in another |
 | EV-5 | `stopGate.waivers: "ask"` makes Claude Code ask you before a waiver; the default stays `record` | with `enforce`, Claude could waive its own checks. Asking is for teams that choose it |
 
+Guard (2026-12-28):
+
+| ID | Decision | Why |
+|---|---|---|
+| GU-1 | rules for programs that change something outside the working tree are one table (`service-rules.ts`) | a new command is one line |
+| GU-2 | only deletes, publishing and what can't be taken back ask; `terraform apply`, `kubectl apply` and `docker compose down` don't | a guard that asks too often gets switched off |
+| GU-3 | the user can switch rules off by name; a project can't, and a project's `deny` overrules it | people who deploy all day would otherwise remove the whole guard |
+| GU-4 | `git restore` and `git checkout` of files ask only if something would be lost | the guard can see that with one `git diff` |
+| GU-5 | a password in a database address counts only for a host on the internet | the write rule blocks by default, and local databases have throwaway passwords |
+
 ## History
 
 Research, designs, reports and the earlier documentation are kept in [the archive](archive/README.md).

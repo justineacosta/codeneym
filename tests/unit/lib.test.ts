@@ -195,6 +195,7 @@ describe("config", () => {
     assert.equal(readCoreOptions({ CLAUDE_PLUGIN_OPTION_ENFORCEMENT: "bogus" }).enforcement, "advise");
     assert.deepEqual(readGuardOptions({}), {
       browserHosts: [],
+      skipRules: [],
       destructive: "ask",
       secrets: "deny",
       failClosed: false,

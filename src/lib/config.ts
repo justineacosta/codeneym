@@ -297,6 +297,8 @@ export interface GuardOptions {
   failClosed: boolean;
   /** Hosts the browser may open without a question; only the user can name them. */
   browserHosts: string[];
+  /** Rules for commands that the user switched off. */
+  skipRules: string[];
 }
 
 function opt(env: NodeJS.ProcessEnv, key: string): string | undefined {
@@ -324,6 +326,7 @@ export function readGuardOptions(env: NodeJS.ProcessEnv = process.env): GuardOpt
   const s = opt(env, "secrets");
   return {
     browserHosts: (opt(env, "browserHosts") ?? "").split(/[\s,;]+/).filter(Boolean),
+    skipRules: (opt(env, "skipRules") ?? "").split(/[\s,;]+/).filter(Boolean),
     destructive: d === "deny" ? "deny" : "ask",
     secrets: s === "ask" ? "ask" : "deny",
     failClosed: bool(opt(env, "failClosed"), false),
