@@ -33,11 +33,13 @@ describe("config schema ↔ validator", () => {
     assert.deepEqual(props.tracks.properties.minimum.items.properties.track.enum, [...TRACKS]);
     assert.deepEqual(props.guard.properties.destructive.enum, ["ask", "deny"]);
     assert.deepEqual(props.verify.properties.required.enum, ["any", "all"]);
+    assert.deepEqual(props.stopGate.properties.waivers.enum, ["record", "ask"]);
   });
   it("defaults match", () => {
     const d = defaultConfig();
     assert.equal(props.enforcement.properties.floor.default, d.enforcement.floor);
     assert.equal(props.stopGate.properties.maxBlocks.default, d.stopGate.maxBlocks);
+    assert.equal(props.stopGate.properties.waivers.default, d.stopGate.waivers);
     assert.equal(props.paths.properties.specs.default, d.paths.specs);
     assert.equal(props.guard.properties.destructive.default, d.guard.destructive);
   });
@@ -62,6 +64,8 @@ describe("config schema ↔ validator", () => {
   it("limits match", () => {
     assert.equal(props.stopGate.properties.maxBlocks.maximum, 3);
     assert.equal(validateConfig({ version: 1, stopGate: { maxBlocks: 4 } }).ok, false);
+    assert.equal(validateConfig({ version: 1, stopGate: { waivers: "ask" } }).config.stopGate.waivers, "ask");
+    assert.equal(validateConfig({ version: 1, stopGate: { waivers: "never" } }).ok, false);
     assert.equal(validateConfig({ version: 1, verify: { commands: Array(51).fill("x") } }).ok, false);
   });
 });

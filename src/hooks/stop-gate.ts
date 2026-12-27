@@ -62,7 +62,9 @@ export function handleStop(input: HookInput | null, ctx: HookContext): Record<st
         ? `${ev.lastFail!.runner || "verification"} failed (exit ${ev.lastFail!.exit}) and hasn't passed since`
         : ev.missing
           ? `not run yet on this code: ${ev.missing.join(", ")}`
-          : `${plural(ev.editsSinceLastPass || 1, "code edit")} since the last passing check`;
+          : ev.untested
+            ? `${ev.untested} passed, but no test has run on this code`
+            : `${plural(ev.editsSinceLastPass || 1, "code edit")} since the last passing check`;
     const cmds = ev.missing ? ev.missing.slice(0, 3).join(", ") : suggestedCommands(ctx, runner);
 
     const advise = (): Record<string, unknown> | undefined => {
@@ -76,14 +78,15 @@ export function handleStop(input: HookInput | null, ctx: HookContext): Record<st
     if (level === "advise") return advise();
 
     // enforce
-    const maxBlocks = ctx.config.config.stopGate.maxBlocks;
+    const { maxBlocks, waivers } = ctx.config.config.stopGate;
+    const asks = waivers === "ask";
     if (l.stopGate.blocks >= maxBlocks || hasRunningShellTask(input)) return advise();
     l.stopGate.blocks += 1;
     return {
       decision: "block",
       reason:
         `codeneym (enforce): ${what}. Before finishing, run the project's checks (${cmds}) and report the result. ` +
-        `If verification is genuinely impossible, record a waiver with a specific reason: ${waiveCommand(ctx)}. ` +
+        `If verification is genuinely impossible, record a waiver with a specific reason${asks ? " (the user has to approve it)" : ""}: ${waiveCommand(ctx)}. ` +
         `Block ${l.stopGate.blocks} of ${maxBlocks} for this change.`,
     };
   });

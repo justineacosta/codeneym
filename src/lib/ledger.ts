@@ -20,6 +20,8 @@ export interface VerifyRecord {
   runner: string;
   /** Every runner a passing `a && b` line covered; absent when it is only `runner`. */
   runners?: string[];
+  /** Only linters, formatters or type checkers ran. */
+  static?: true;
   outcome: "pass" | "fail";
   exit: number | null;
   agentType: string | null;
@@ -53,6 +55,8 @@ export interface Ledger {
   tree?: TreeState | null;
   /** A shell command that isn't a check ran since then, so files may have changed. */
   shell?: boolean;
+  /** When the last of those commands ended. */
+  shellAt?: string;
   /** What the browser showed. Not part of the evidence state. */
   browser?: BrowserRecord[];
   /** Hashes of texts aimed at AI agents that the user was already told about. */
@@ -161,11 +165,24 @@ export function currentLedger(dataDir: string, sessionId: string): Ledger | unde
 
 export function recordVerify(
   l: Ledger,
-  r: Omit<VerifyRecord, "kind" | "gen" | "at">,
+  r: Omit<VerifyRecord, "kind" | "gen" | "at"> & { gen?: number },
   now = new Date(),
 ): void {
   l.records.push({ kind: "verify", gen: l.gen, ...r, at: now.toISOString() });
-  if (r.outcome === "pass") l.editsSinceLastPass = 0;
+  if (r.outcome === "pass" && !r.static && (r.gen ?? l.gen) === l.gen) l.editsSinceLastPass = 0;
+}
+
+/**
+ * Look at the files, and tell which generation a check that began at `began` has tested. Code that
+ * changed while it ran may not have been in it, so its result belongs to the generation before.
+ */
+export function testedGen(l: Ledger, look: Look, began: Date | null, now = new Date()): number {
+  const after = (at?: string) => began !== null && at !== undefined && Date.parse(at) > began.getTime();
+  const edited = after(l.lastEdit?.at);
+  const shell = l.shell === true && after(l.shellAt);
+  const before = l.gen;
+  observeTree(l, look, now);
+  return edited ? before - 1 : shell ? before : l.gen;
 }
 
 export function recordWaiver(l: Ledger, reason: string, now = new Date()): void {
@@ -183,6 +200,8 @@ export interface Evidence {
   waiver?: WaiverRecord;
   /** Required checks without a pass at this generation, when only they keep it from being verified. */
   missing?: string[];
+  /** The linter or type checker that passed, when no test has run at this generation. */
+  untested?: string;
 }
 
 /**
@@ -190,41 +209,50 @@ export interface Evidence {
  * A failure stays open until the same runner passes: another check passing says nothing about it.
  * A waiver covers the failures before it, and the state stays `waived` while one of them is open.
  * With `required`, each of those checks needs its own pass (`verify.required: "all"`).
+ * Linters and type checkers alone aren't enough, unless they are what `required` asks for.
  */
 export function evidence(l: Ledger, required: readonly string[] = []): Evidence {
   const atGen = l.records.filter((r) => r.gen === l.gen);
   const verifies = l.records.filter((r): r is VerifyRecord => r.kind === "verify");
-  const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass");
+  const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass" && !r.static);
   const last = atGen[atGen.length - 1];
   const open = new Map<string, VerifyRecord>();
   const waived = new Map<string, VerifyRecord>();
   const passed = new Set<string>();
   let waiver: WaiverRecord | undefined;
+  // Since the last waiver.
+  let tested = false;
+  let untested: string | undefined;
   for (const r of atGen) {
     if (r.kind === "waiver") {
       waiver = r;
       for (const [k, f] of open) waived.set(k, f);
       open.clear();
+      tested = false;
     } else if (r.outcome === "fail") {
       // Re-inserted, so the most recent failure is the last entry.
       open.delete(r.runner);
       open.set(r.runner, r);
-    } else
+    } else {
+      if (r.static) untested = r.runner;
+      else tested = true;
       for (const k of r.runners ?? [r.runner]) {
         open.delete(k);
         waived.delete(k);
         passed.add(k);
       }
+    }
   }
   const base = { gen: l.gen, editsSinceLastPass: l.editsSinceLastPass, lastPass };
   if (l.gen === 0) return { state: "no-changes", ...base };
   const lastFail = [...open.values()].at(-1);
   if (lastFail) return { state: "failed", ...base, lastFail };
-  if (waiver && (waived.size > 0 || last === waiver)) return { state: "waived", ...base, waiver };
+  if (waiver && (waived.size > 0 || last === waiver || (!tested && required.length === 0)))
+    return { state: "waived", ...base, waiver };
   const missing = required.filter((k) => !passed.has(k));
   if (last && missing.length > 0) return { state: "unverified", ...base, missing };
-  if (last) return { state: "verified", ...base };
-  return { state: "unverified", ...base };
+  if (tested || (last && required.length > 0)) return { state: "verified", ...base };
+  return { state: "unverified", ...base, ...(untested ? { untested } : {}) };
 }
 
 /** Delete ledgers whose last modification is older than `days`. Returns the number removed. */

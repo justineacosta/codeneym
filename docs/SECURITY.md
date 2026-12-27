@@ -47,9 +47,11 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 
 ## Limits of the guarantees
 
-- A recorded pass means a recognized command exited 0. A weak or empty test suite passes too.
+- A recorded pass means a recognized command exited 0. A weak test suite passes too. An empty one is noticed only by its flags
+  and by the messages of common test runners.
 - The CLI trusts `--by` on a verdict: it compares names, not identities.
-- `task set-status` accepts a recorded waiver as evidence.
+- `task set-status` accepts a recorded waiver as evidence, and Claude can record one itself, unless the project sets
+  `stopGate.waivers` to `ask`. A script that calls the CLI gets past that question.
 - Shell-edit detection needs git and has size limits.
 - The guard can be bypassed by anything it can't read, such as a script file or an expanded variable.
 - Hooks fail open. A broken hook removes its protection without stopping work.

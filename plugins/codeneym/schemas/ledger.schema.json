@@ -40,6 +40,11 @@
       ]
     },
     "shell": { "type": "boolean", "description": "A shell command that isn't a check ran since then." },
+    "shellAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the last such command ended."
+    },
     "edited": { "type": "boolean", "description": "An edit tool changed a file since then." },
     "records": {
       "type": "array",
@@ -59,6 +64,7 @@
                 "items": { "type": "string" },
                 "description": "Every runner a passing `a && b` line covered; absent when it is only `runner`."
               },
+              "static": { "const": true, "description": "Only linters, formatters or type checkers ran." },
               "outcome": { "enum": ["pass", "fail"] },
               "exit": { "type": ["integer", "null"] },
               "agentType": { "type": ["string", "null"] },

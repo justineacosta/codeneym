@@ -35,7 +35,7 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
           .slice(0, 6)
           .map((c) => quoteData(c, 60))
           .join(", ")}.`
-      : "- No project verify commands configured; common test, lint and type-check runners count as evidence.",
+      : "- No project verify commands configured; common test runners count as evidence; a linter or type checker alone doesn't.",
   );
   const minimum = minimumTracksLine(cfg.config.tracks.minimum);
   if (minimum) lines.push(minimum);

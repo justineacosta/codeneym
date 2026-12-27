@@ -7,6 +7,7 @@ Declared in `plugins/codeneym/hooks/hooks.json`. Each runs `node <script>` witho
 | Event | Matcher | Script | Effect |
 |---|---|---|---|
 | SessionStart | startup, resume, clear, compact, fork | session-digest | inject facts; create the ledger; prune old ones |
+| PreToolUse | Bash, PowerShell, `node` commands only | waiver-gate | ask before a waiver, if the project wants that |
 | PostToolUse | Edit, Write, MultiEdit, NotebookEdit | change-tracker | raise the generation |
 | PostToolUse | Bash, PowerShell | evidence-recorder `pass` | record a passing check |
 | PostToolUseFailure | Bash, PowerShell | evidence-recorder `fail` | record a failing check |
@@ -32,7 +33,7 @@ item and run, the offer to use orchestrate for large requests, and warnings.
 | `lastEdit` | path, generation, agent |
 | `records` | check results and waivers |
 | `stopGate` | blocks used and last advised generation |
-| `tree`, `shell` | file hashes, and whether a non-check shell command ran since |
+| `tree`, `shell`, `shellAt` | file hashes, whether a non-check shell command ran since, and when the last one ended |
 | `browser`, `planted` | browser steps; warnings already shown |
 
 A project is in scope when the file is inside it and doesn't match `evidence.ignore`. The default ignores `**/*.md`,
@@ -51,11 +52,12 @@ With `verify.commands` configured, **only those commands count** (prefix match, 
 
 | Tool | Forms |
 |---|---|
-| npm, pnpm, yarn, bun | `test*`, `check*`, `lint*`, `typecheck`, `type-check`, `verify`, `ci` scripts; `bun test`; `exec <tool>` |
-| npx, bunx, pnpx | any tool below |
-| JS | vitest, jest, mocha, ava, eslint, `playwright test`, `tsc --noEmit` or `-b`, `biome check\|lint\|ci`, `node --test`, `deno test\|check\|lint` |
-| Python | pytest, mypy, pyright, tox, nox, ruff, `python -m pytest\|unittest\|tox\|mypy` |
-| Others | `go test\|vet`, `cargo test\|clippy\|nextest`, `dotnet test`, `mvn test\|verify`, `gradle test\|check`, `make\|just test\|check`, `mix test`, rspec, phpunit, Invoke-Pester |
+| npm, pnpm, yarn, bun | `test*`, `check*`, `lint*`, `typecheck`, `type-check`, `verify`, `ci` scripts, `t`, also after workspace flags such as `-r`, `--filter api`, `-w api`, `--prefix api`, `yarn workspace api`; `exec <tool>`; except for npm also `<tool>` alone |
+| turbo, nx, composer, `deno task` | tasks with those names; `nx run-many` and `nx affected` with `-t` |
+| npx, bunx, pnpx, `uv\|poetry\|pipenv\|pdm\|rye\|hatch run`, `bundle exec`, `timeout <time>`, cross-env | any check in this table |
+| JS | vitest, jest, mocha, ava, eslint, `playwright test`, `tsc` or `vue-tsc` with `--noEmit` or `-b`, svelte-check, `prettier --check`, `biome check\|lint\|ci`, `cypress run`, `node --test`, `deno test\|check\|lint` |
+| Python | pytest, mypy, pyright, tox, nox, ruff, `hatch test`, `manage.py test`, `python -m pytest\|unittest\|tox\|mypy` |
+| Others | `go test\|vet`, `golangci-lint run`, `cargo test\|clippy\|nextest\|check`, `cargo fmt --check`, `swift test`, `flutter\|dart test\|analyze`, ctest, `bazel test`, `zig build test`, `sbt test`, `xcodebuild test`, `rails\|rake test\|spec`, `php artisan test`, `dotnet test`, `mvn test\|verify`, `gradle test\|check`, `make\|just test\|check`, `mix test`, rspec, phpunit, Invoke-Pester |
 
 The exit code must belong to the check:
 
@@ -70,13 +72,29 @@ The exit code must belong to the check:
 | `pnpm test &` or a background run | no |
 | `pnpm test --help`, `--version`, `--list`, `--dry-run` | no |
 | an interrupted command | no |
+| `mvn -DskipTests verify`, `gradle check -x test`, `cargo test --no-run`, `--passWithNoTests`, `--if-present` | no (tests skipped, or allowed to be missing) |
+| a test command whose output says that no test ran | no |
+
+### Linters and type checkers
+
+ESLint, Biome, Prettier, Ruff, mypy, Pyright, `tsc`, `go vet`, Clippy and the like, and scripts named `lint*`, `typecheck` or
+`check:types`, are recorded, and a failure counts. A pass alone doesn't make code `verified`: the note says "passed, but no test has
+run on this code". It is enough if `verify.commands` names nothing else, if `verify.required` is `all` and every command passed, or if
+it is the check that a task's contract names. **A project without tests** should list its checks in `verify.commands`. A script
+named `check` counts as a test, because it often runs everything.
+
+### Edits during a check
+
+A check proves the code it started with. If a file was edited while it ran, for example by a parallel agent, its result
+belongs to the code before that edit, and the new code stays `unverified`. Shell edits are noticed too, except when an edit tool
+also changed something since the last check.
 
 ## Evidence states
 
 | State | When |
 |---|---|
 | `no-changes` | generation 0 |
-| `verified` | a pass at this generation and no open failure (all required checks if `verify.required: "all"`) |
+| `verified` | a pass at this generation, not only of a linter or type checker, and no open failure (all required checks if `verify.required: "all"`) |
 | `failed` | a check failed at this generation and **that same check** hasn't passed since |
 | `waived` | a waiver covers it |
 | `unverified` | code changed, nothing covers it |
@@ -88,6 +106,9 @@ node "<plugin>/dist/cli.mjs" ledger waive --data-dir <dir> --session <id> --reas
 ```
 
 A waiver covers the current generation only, is redacted, and is shown to you once at the next stop.
+
+With `"stopGate": { "waivers": "ask" }` in the project config, Claude Code asks you before Claude runs this command. The hook reads
+the command only: a script that calls the CLI gets past it.
 
 ## Stop gate
 

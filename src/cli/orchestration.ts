@@ -1227,7 +1227,7 @@ function taskSetStatus(p: Parsed, root: string, work: string, r: RunState): Resu
     if (ev.state !== "verified" && ev.state !== "waived")
       throw new CnError(
         "CN_TASK_UNVERIFIED",
-        `ledger evidence is ${ev.state} at generation ${l.gen}${ev.missing ? ` (not run yet: ${ev.missing.join(", ")})` : ""}`,
+        `ledger evidence is ${ev.state} at generation ${l.gen}${ev.missing ? ` (not run yet: ${ev.missing.join(", ")})` : ev.untested ? ` (only ${ev.untested} passed, no test has run)` : ""}`,
         8,
       );
     if (t.dispatch?.session === sid && t.dispatch.gen !== null && l.gen < t.dispatch.gen)

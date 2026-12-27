@@ -61,7 +61,11 @@ The hooks can only trust an exit code that belongs to the verification command:
   command's exit code) and not `pnpm test; echo done` or `pnpm test || true`.
 - Background runs (`run_in_background`) aren't recorded; run checks in the foreground.
 - Chaining with `&&` is fine: `cd api && pnpm test`.
-- Runs that only print something (`--help`, `--version`, `--list`, `--dry-run`) don't count.
+- Runs that only print something (`--help`, `--version`, `--list`, `--dry-run`) don't count, nor do runs that skip the
+  tests or accept that there are none (`-DskipTests`, `--no-run`, `--passWithNoTests`, `--if-present`).
+- A linter or type checker alone doesn't make code `verified`: run the tests too. It is enough when the project or
+  the task names only such checks.
+- A check proves the code it started with. After an edit during the run, by you or another agent, run it again.
 - With `verify.required: "all"` in the project config, every configured command needs its own pass;
   `ledger show` names the ones still missing.
 
@@ -88,7 +92,7 @@ production credentials), record a waiver with a specific reason of at least 15 c
 node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" ledger waive --data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}" --reason "<specific reason>"
 ```
 
-Waivers are always shown to the user at the next stop. "No time" or "it's simple" are not
+Waivers are always shown to the user at the next stop; in some projects the user is asked first. "No time" or "it's simple" are not
 reasons. A later passing check replaces the waiver; if the waiver covered a failing
 check, only that check does.
 

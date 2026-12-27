@@ -1,5 +1,5 @@
 {
-  "description": "codeneym core hooks: session digest, change tracking, verification evidence, browser steps, planted text and the stop gate. All run bundled Node scripts in exec form (no shell), fail open, and write only to the plugin data folder.",
+  "description": "codeneym core hooks: session digest, change tracking, verification evidence, browser steps, planted text, waivers and the stop gate. All run bundled Node scripts in exec form (no shell), fail open, and write only to the plugin data folder.",
   "hooks": {
     "SessionStart": [
       {
@@ -9,6 +9,27 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/session-digest.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(node *)",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/waiver-gate.mjs"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(node *)",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/hooks/waiver-gate.mjs"],
             "timeout": 10
           }
         ]

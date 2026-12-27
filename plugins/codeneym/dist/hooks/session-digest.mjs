@@ -94,7 +94,7 @@ function defaultConfig() {
     tracks: { minimum: [] },
     paths: { specs: "docs/specs", plans: "docs/plans", adr: "docs/adr" },
     guard: { protectedBranches: ["main", "master", "release/*"], destructive: "ask", protectedPaths: [] },
-    stopGate: { maxBlocks: 2 },
+    stopGate: { maxBlocks: 2, waivers: "record" },
     orchestration: { maxParallel: MAX_PARALLEL, arena: "ask", autonomy: "ask" }
   };
 }
@@ -237,13 +237,16 @@ function validateConfig(raw) {
   if (raw.stopGate !== void 0) {
     if (!isObj(raw.stopGate)) errors.push(`"stopGate" must be an object`);
     else {
-      checkKeys(raw.stopGate, ["maxBlocks"], "stopGate", errors);
+      checkKeys(raw.stopGate, ["maxBlocks", "waivers"], "stopGate", errors);
       const mb = raw.stopGate.maxBlocks;
       if (mb !== void 0) {
         if (Number.isInteger(mb) && mb >= 1 && mb <= 3)
           cfg.stopGate.maxBlocks = mb;
         else errors.push("stopGate.maxBlocks must be an integer from 1 to 3");
       }
+      const wv = raw.stopGate.waivers;
+      if (wv === "record" || wv === "ask") cfg.stopGate.waivers = wv;
+      else if (wv !== void 0) errors.push(`stopGate.waivers must be "record" or "ask"`);
     }
   }
   if (raw.orchestration !== void 0) {
@@ -790,36 +793,43 @@ function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
 function evidence(l, required = []) {
   const atGen = l.records.filter((r) => r.gen === l.gen);
   const verifies = l.records.filter((r) => r.kind === "verify");
-  const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass");
+  const lastPass = [...verifies].reverse().find((r) => r.outcome === "pass" && !r.static);
   const last = atGen[atGen.length - 1];
   const open = /* @__PURE__ */ new Map();
   const waived = /* @__PURE__ */ new Map();
   const passed = /* @__PURE__ */ new Set();
   let waiver;
+  let tested = false;
+  let untested;
   for (const r of atGen) {
     if (r.kind === "waiver") {
       waiver = r;
       for (const [k, f] of open) waived.set(k, f);
       open.clear();
+      tested = false;
     } else if (r.outcome === "fail") {
       open.delete(r.runner);
       open.set(r.runner, r);
-    } else
+    } else {
+      if (r.static) untested = r.runner;
+      else tested = true;
       for (const k of r.runners ?? [r.runner]) {
         open.delete(k);
         waived.delete(k);
         passed.add(k);
       }
+    }
   }
   const base = { gen: l.gen, editsSinceLastPass: l.editsSinceLastPass, lastPass };
   if (l.gen === 0) return { state: "no-changes", ...base };
   const lastFail = [...open.values()].at(-1);
   if (lastFail) return { state: "failed", ...base, lastFail };
-  if (waiver && (waived.size > 0 || last === waiver)) return { state: "waived", ...base, waiver };
+  if (waiver && (waived.size > 0 || last === waiver || !tested && required.length === 0))
+    return { state: "waived", ...base, waiver };
   const missing = required.filter((k) => !passed.has(k));
   if (last && missing.length > 0) return { state: "unverified", ...base, missing };
-  if (last) return { state: "verified", ...base };
-  return { state: "unverified", ...base };
+  if (tested || last && required.length > 0) return { state: "verified", ...base };
+  return { state: "unverified", ...base, ...untested ? { untested } : {} };
 }
 function pruneLedgers(dataDir, days, now = Date.now()) {
   let removed = 0;
@@ -926,7 +936,7 @@ function buildDigest(ctx, ledgerSummary) {
   );
   const cmds = cfg.config.verify.commands;
   lines.push(
-    cmds.length > 0 ? `- Project verify commands (.codeneym/config.json): ${cmds.slice(0, 6).map((c) => quoteData(c, 60)).join(", ")}.` : "- No project verify commands configured; common test, lint and type-check runners count as evidence."
+    cmds.length > 0 ? `- Project verify commands (.codeneym/config.json): ${cmds.slice(0, 6).map((c) => quoteData(c, 60)).join(", ")}.` : "- No project verify commands configured; common test runners count as evidence; a linter or type checker alone doesn't."
   );
   const minimum = minimumTracksLine(cfg.config.tracks.minimum);
   if (minimum) lines.push(minimum);

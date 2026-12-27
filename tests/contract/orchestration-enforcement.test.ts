@@ -351,6 +351,24 @@ describe("evidence and done", () => {
     s.pass("pnpm test");
     assert.equal(s.verified("T1").code, 0);
   });
+  it("a linter alone doesn't make a task VERIFIED, and the record says why", () => {
+    const s = setup();
+    s.done("--verify", "./bench.sh");
+    s.verdict("codeneym:reviewer", "approve", "T1");
+    updateLedger(s.at[1]!, SID, s.dir, (l) => {
+      recordEdit(l, "src/a.ts", null);
+      recordVerify(l, {
+        cmd: "eslint",
+        runner: "eslint",
+        static: true,
+        outcome: "pass",
+        exit: 0,
+        agentType: null,
+      });
+    });
+    refused(s.verified("T1"), /^CN_TASK_UNVERIFIED.*only eslint passed, no test has run/);
+    assert.match(s.cli("ledger", "show", ...s.at).out, /Only eslint passed: no test has run on this code/);
+  });
   it("a check codeneym doesn't recognise is named, not silently counted", () => {
     const s = setup();
     s.done("--verify", "./bench.sh");

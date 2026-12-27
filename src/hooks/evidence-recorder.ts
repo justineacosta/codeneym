@@ -4,16 +4,9 @@
 // decides on a route without telling the user).
 
 import type { HookInput } from "../lib/hook-io.ts";
-import {
-  lookAtTree,
-  observeTree,
-  readLedger,
-  recordEdit,
-  recordVerify,
-  updateLedger,
-} from "../lib/ledger.ts";
+import { lookAtTree, readLedger, recordEdit, recordVerify, testedGen, updateLedger } from "../lib/ledger.ts";
 import { redact } from "../lib/redact.ts";
-import { classifyCommand } from "../lib/verify-classifier.ts";
+import { classifyCommand, ranNoTests } from "../lib/verify-classifier.ts";
 import { inScope } from "./change-tracker.ts";
 import { agentType, type HookContext, signIn } from "./common.ts";
 
@@ -56,10 +49,24 @@ const doesMore = (command: string) => /[\n;>]|&&/.test(command.trim().replace(/^
 /** Remember that a shell command ran: the next look at the files may find edits. */
 function noteShell(ctx: HookContext): void {
   const l = readLedger(ctx.dataDir!, ctx.sessionId!);
-  if (l && !l.shell)
+  if (l)
     updateLedger(ctx.dataDir!, ctx.sessionId!, ctx.project, (x) => {
       x.shell = true;
+      x.shellAt = ctx.now.toISOString();
     });
+}
+
+/** When the command started, if Claude Code says how long it took. */
+const startedAt = (input: HookInput, now: Date): Date | null =>
+  typeof input.duration_ms === "number" && input.duration_ms >= 0
+    ? new Date(now.getTime() - input.duration_ms)
+    : null;
+
+/** Everything the command printed. */
+function printed(toolResponse: unknown): string {
+  if (typeof toolResponse === "string") return toolResponse;
+  const r = (toolResponse ?? {}) as { stdout?: unknown; stderr?: unknown };
+  return [r.stdout, r.stderr].filter((x) => typeof x === "string").join("\n");
 }
 
 export type EvidenceOutput = {
@@ -93,6 +100,10 @@ export function handleEvidence(
       : [];
 
   const cls = classifyCommand(command, ctx.config.config.verify.commands);
+  // Exit code 0, but not one test ran.
+  const empty =
+    mode === "pass" && cls.isVerification && !cls.static && ranNoTests(printed(input.tool_response));
+  const counts = cls.isVerification && !empty;
   let exit: number | null = 0;
   if (mode === "pass") {
     const resp = input.tool_response as { interrupted?: unknown } | undefined;
@@ -109,24 +120,27 @@ export function handleEvidence(
     if (exit === null) return undefined; // the shell never started; not evidence either way
   }
 
-  if (!cls.isVerification && changed.length === 0) {
+  if (!counts && changed.length === 0) {
+    if (empty) ctx.log.log("verify-empty", { runner: cls.runner });
     if (cls.unreliable) ctx.log.log("verify-unreliable", { runner: cls.runner, why: cls.unreliable });
     noteShell(ctx);
     return undefined;
   }
 
-  const look = cls.isVerification ? lookAtTree(ctx.project) : null;
+  const look = counts ? lookAtTree(ctx.project) : null;
   updateLedger(ctx.dataDir, ctx.sessionId, ctx.project, (l) => {
-    if (cls.isVerification) {
+    if (look) {
       // Edits made through the shell before this check belong to an earlier generation than its result.
       if (doesMore(command)) l.shell = true;
-      if (look) observeTree(l, look, ctx.now);
+      const gen = testedGen(l, look, startedAt(input, ctx.now), ctx.now);
       recordVerify(
         l,
         {
+          gen,
           cmd: redact(command).slice(0, MAX_CMD),
           runner: cls.runner ?? "",
           ...(mode === "pass" && (cls.runners?.length ?? 0) > 1 ? { runners: cls.runners } : {}),
+          ...(cls.static ? { static: true as const } : {}),
           outcome: mode,
           exit,
           agentType: agentType(input),

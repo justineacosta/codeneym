@@ -34,10 +34,11 @@ const start = (source = "startup") => {
   const i = input({ hook_event_name: "SessionStart", source });
   handleSessionStart(i, ctx(i));
 };
-const bash = (command: string, exit = 0) => {
+const bash = (command: string, exit = 0, ms?: number) => {
   const i = input({
     tool_name: "Bash",
     tool_input: { command },
+    ...(ms === undefined ? {} : { duration_ms: ms }),
     ...(exit ? { error: `Exit code ${exit}\nFAIL` } : { tool_response: { stdout: "", interrupted: false } }),
   });
   handleEvidence(exit ? "fail" : "pass", i, ctx(i));
@@ -70,6 +71,22 @@ beforeEach(() => {
 });
 
 describe("edits through the shell", () => {
+  it("a shell edit while the tests ran leaves the new code unverified", () => {
+    toolEdit("src/a.js", "2\n");
+    bash("npm test");
+    shellEdit("src/a.js", "3\n");
+    bash("npm test", 0, 60_000);
+    assert.equal(state(), "unverified");
+    bash("npm test");
+    assert.equal(state(), "verified");
+  });
+  it("a shell command that changed nothing doesn't", () => {
+    toolEdit("src/a.js", "2\n");
+    bash("npm test");
+    bash("ls");
+    bash("npm test", 0, 60_000);
+    assert.equal(state(), "verified");
+  });
   it("a shell edit after a passing check makes the evidence stale", () => {
     toolEdit("src/a.js", "2\n");
     bash("npm test");
