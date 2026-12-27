@@ -30,6 +30,7 @@ Where a document and the code differ, the code is right. Earlier documentation i
 | [14 Evaluations](14-evaluations.md) | how behavior is measured |
 | [15 Troubleshooting](15-troubleshooting.md) | symptoms, causes, fixes |
 | [17 Compatibility and release](17-release.md) | tested versions, updating, removing, releasing |
+| [Change log](CHANGELOG.md) | what changed, and which documents were updated with it |
 | [Security and limits](SECURITY.md) | what is enforced and what isn't |
 
 ## Words used throughout
