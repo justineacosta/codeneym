@@ -1,7 +1,7 @@
 # Evaluation documents
 
 How the evals were rebuilt in Stage 3.1, and what they found. To run them now, see
-[Development and testing](../../DEVELOPMENT_AND_TESTING.md#behavioural-evaluations); results of the release candidate are in the
+[Development and testing](../../14-evaluations.md#behavioural-evaluations); results of the release candidate are in the
 [Stage 4 report](../../../reports/STAGE_4_REPORT.md#8-eval-system-validation). Start here with the
 [completion report](STAGE_3_1_EVAL_COMPLETION_REPORT.md).
 

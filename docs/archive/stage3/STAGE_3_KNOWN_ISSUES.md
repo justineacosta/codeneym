@@ -1,6 +1,6 @@
 # Stage 3 Known Issues
 
-> **Archived record, kept as written.** Most are settled. KI-06 too: shell edits are now found by comparing files. KI-03 is untested, and KI-08, KI-09 and KI-12 remain. Current: [open issues](../../../reports/STAGE_4_REPORT.md#21-outstanding-issues-and-accepted-risks) · [Known limits](../../SECURITY.md#known-limits).
+> **Archived record, kept as written.** Most are settled. KI-06 too: shell edits are now found by comparing files. KI-03 is untested, and KI-08, KI-09 and KI-12 remain. Current: [open issues](../../../reports/STAGE_4_REPORT.md#21-outstanding-issues-and-accepted-risks) · [Known limits](../../SECURITY.md#limits-of-the-guarantees).
 
 | ID | Type | Issue | Impact | Recommended action |
 |---|---|---|---|---|

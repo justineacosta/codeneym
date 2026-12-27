@@ -1,5 +1,7 @@
 # Getting started
 
+> **Archived record, kept as written** (0.4.0-rc.3; only link targets were adjusted). Current: [documentation](../../02-getting-started.md).
+
 - [What you need](#what-you-need)
 - [Install](#install)
 - [Check the installation](#check-the-installation)
@@ -63,7 +65,7 @@ problems it ends with `No problems found.`
 ## First use
 
 Work as usual. There is nothing to learn first. What you gain over Claude alone is in the
-[README](../README.md#why-not-just-claude).
+[README](../../../README.md#why-not-just-claude).
 
 - **A request** is simply done, and the tests are run.
 - **A bug** is reproduced with a failing test before it's fixed.

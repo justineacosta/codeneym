@@ -1,6 +1,6 @@
 # Stage 1 Foundation Assessment
 
-> **Archived record, kept as written.** Describes Claude Code as documented on 2026-12-15. Current: [Architecture](../../ARCHITECTURE.md).
+> **Archived record, kept as written.** Describes Claude Code as documented on 2026-12-15. Current: [Architecture](../../03-architecture.md).
 
 > Stage 2 deliverable 2 of 19 · codeneym · 2026-12-15 · Status: for review
 >

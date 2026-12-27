@@ -1,6 +1,6 @@
 # Stage 3 Implementation Report: codeneym
 
-> **Archived record, kept as written.** Orchestration was added and many defects were fixed since. Current: [Architecture](../../ARCHITECTURE.md).
+> **Archived record, kept as written.** Orchestration was added and many defects were fixed since. Current: [Architecture](../../03-architecture.md).
 
 - Date: 2026-12-20
 - Branch: `claude/stage3-implementation` (from Stage 2 commit `5c3c730`); nothing pushed

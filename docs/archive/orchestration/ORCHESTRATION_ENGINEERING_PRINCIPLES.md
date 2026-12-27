@@ -1,6 +1,6 @@
 # Orchestration Engineering Principles
 
-> **Archived record, kept as written.** Approved and built as five files in `plugins/codeneym/principles/`. Current: [Architecture](../../ARCHITECTURE.md#overview).
+> **Archived record, kept as written.** Approved and built as five files in `plugins/codeneym/principles/`. Current: [Architecture](../../03-architecture.md).
 
 > Stage 3.1 design deliverable 9 · 2026-12-20 · Status: **design, awaiting approval**.
 

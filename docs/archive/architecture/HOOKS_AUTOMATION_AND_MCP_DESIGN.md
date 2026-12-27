@@ -1,6 +1,6 @@
 # codeneym: Hooks, Automation and MCP Design
 
-> **Archived record, kept as written.** Since then: edits through the shell count, a failed check stays open until it passes, the evidence hook shows the route, and the guard has more rules. Current: [Hooks](../../ARCHITECTURE.md#hooks) · [The guard plugin](../../USER_GUIDE.md#the-guard-plugin).
+> **Archived record, kept as written.** Since then: edits through the shell count, a failed check stays open until it passes, the evidence hook shows the route, and the guard has more rules. Current: [Hooks](../../09-hooks-and-evidence.md) · [The guard plugin](../../10-guard.md).
 
 > Stage 2 deliverable 11 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified · [A] assumption · [R] recommendation · [U] unresolved. Doc paths are

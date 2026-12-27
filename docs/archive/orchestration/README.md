@@ -2,7 +2,7 @@
 
 Design for the orchestration layer. The owner approved it, and it was built on 2026-12-20. Where the documents still say
 "awaiting approval", that was their status when they were written. Current:
-[Architecture](../../ARCHITECTURE.md#orchestration). Start with
+[Architecture](../../04-orchestration.md). Start with
 [STAGE_3_1_COMPLETION_REPORT.md](STAGE_3_1_COMPLETION_REPORT.md).
 
 Reading order:

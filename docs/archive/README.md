@@ -11,6 +11,7 @@ at the top of each says what has changed since and which document is current. Fo
 | [`stage3/`](stage3/STAGE_3_COMPLETION_REPORT.md) | Stage 3, 2026-12-20 | [implementation report](stage3/STAGE_3_IMPLEMENTATION_REPORT.md), [status](stage3/IMPLEMENTATION_STATUS.md), [traceability](stage3/IMPLEMENTATION_TRACEABILITY_MATRIX.md), [build and installation](stage3/BUILD_AND_INSTALLATION_REPORT.md), [known issues](stage3/STAGE_3_KNOWN_ISSUES.md) |
 | [`orchestration/`](orchestration/README.md) | Stage 3.1, 2026-12-20 | design of the orchestration system, study of Pstack, [completion report](orchestration/STAGE_3_1_COMPLETION_REPORT.md) |
 | [`evals/`](evals/README.md) | Stage 3.1, 2026-12-22 | [results](evals/EVAL_RESULTS.md), [failures and their causes](evals/EVAL_FAILURE_ANALYSIS.md), checks of the graders, [second held-out check](evals/HELDOUT2_JUDGEMENT.md) |
+| [`0.4.0-rc.3/`](0.4.0-rc.3/USER_GUIDE.md) | 0.4.0-rc.3, archived 2026-12-27 | the earlier documentation: [user guide](0.4.0-rc.3/USER_GUIDE.md), [architecture](0.4.0-rc.3/ARCHITECTURE.md), [getting started](0.4.0-rc.3/GETTING_STARTED.md), [security](0.4.0-rc.3/SECURITY.md), [troubleshooting and release](0.4.0-rc.3/TROUBLESHOOTING_AND_RELEASE.md), [development and testing](0.4.0-rc.3/DEVELOPMENT_AND_TESTING.md) |
 
 Stage 4, 2026-12-22, has no folder here: its [report](../../reports/STAGE_4_REPORT.md) describes the current release
 candidate.

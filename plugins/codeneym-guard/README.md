@@ -41,6 +41,6 @@ A project's `.codeneym/config.json` can tighten these (`guard.destructive`, extr
 
 The guard fails open by default and reads command text only; it's a safety net, not a sandbox. An
 ordinary `git push` isn't one of its rules. If Node can't start, calls proceed. See the
-[guard documentation](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#the-guard-plugin).
+[guard documentation](https://github.com/justineacosta/codeneym/blob/main/docs/10-guard.md).
 
 No telemetry, no network access. License: MIT.

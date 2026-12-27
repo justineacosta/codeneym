@@ -12,7 +12,7 @@ evidence hooks, helper CLI) and the optional `codeneym-guard` (asks or denies be
   and report the result.
 - Skills must pass `pnpm check:skills` (anatomy, budgets, no `$<digit>` placeholders, links).
 - One document per topic: `docs/*.md`, listed in the README. New design decisions go into
-  `docs/ARCHITECTURE.md` (Decisions). `docs/archive/` holds records of earlier stages: don't change
+  `docs/03-architecture.md` (Decisions). `docs/archive/` holds records of earlier stages: don't change
   their text. Only the note at the top of each, which names the current document, is kept up to date.
 - Don't add runtime dependencies, network calls or telemetry.
 - Every fix gets a test that failed before it. A change users will notice gets a line in that plugin's `CHANGELOG.md`.
@@ -39,7 +39,7 @@ old code. `tests/unit` imports `src/`.
 ## Architecture
 
 Skills judge, hooks check, agents isolate, files remember. Rules that must not depend on Claude's judgement belong in
-the hooks or the CLI, not in skill text. The full picture is in `docs/ARCHITECTURE.md`.
+the hooks or the CLI, not in skill text. The full picture is in `docs/03-architecture.md`.
 
 - **Entry points.** `scripts/build-config.ts` maps each bundle to its source. Files in `src/hooks/entry/` and
   `src/guard/entry/` are thin wrappers around `runHook` (`src/lib/hook-io.ts`), which catches every error and exits 0;
@@ -53,7 +53,7 @@ the hooks or the CLI, not in skill text. The full picture is in `docs/ARCHITECTU
   The CLI enforces contracts, allowed status changes (`TRANSITIONS` in `src/lib/task.ts`), non-overlapping files and
   approvals, which are tied to the reviewed code by `git patch-id`.
 - **What code can't guarantee.** Tracks, minimum tracks, approvals, a task's permissions and an autopilot's scope are
-  instructions to Claude. `docs/USER_GUIDE.md` lists what is enforced; keep that list true when you change a hook or the CLI.
+  instructions to Claude. `docs/SECURITY.md` lists what is enforced; keep that list true when you change a hook or the CLI.
 - **State.** The ledger is in the plugin data folder; work items are in `.codeneym/run/<id>/` (ignored by git); team
   settings are in `.codeneym/config.json`. Repository content isn't trusted: a project may only make settings stricter.
 
@@ -73,13 +73,13 @@ the hooks or the CLI, not in skill text. The full picture is in `docs/ARCHITECTU
 | When you change | Also |
 |---|---|
 | the set of skills, agents, playbooks, modules or principles (a design decision) | `scripts/lib/catalog.ts` |
-| skill or agent frontmatter | `pnpm gen:commands` (tables in `docs/USER_GUIDE.md`) |
+| skill or agent frontmatter | `pnpm gen:commands` (tables in `docs/05-skills.md`) |
 | skill descriptions, session digest, capability index | their budgets are nearly used up; something else may have to go |
-| the config format in `src/lib/config.ts` | `plugins/codeneym/schemas/config.schema.json` (a unit test compares them) and the table in `docs/USER_GUIDE.md` |
-| a CLI command, guard rule or what counts as a check | its table in `docs/USER_GUIDE.md` |
+| the config format in `src/lib/config.ts` | `plugins/codeneym/schemas/config.schema.json` (a unit test compares them) and the table in `docs/12-configuration-and-state.md` |
+| a CLI command, guard rule or what counts as a check | its table in `docs/11-cli-reference.md`, `docs/10-guard.md` or `docs/09-hooks-and-evidence.md` |
 | cases in `scripts/gen-evals.ts` | `pnpm gen:evals`; don't edit the generated `evals/cases/` |
 | `evals/dataset/` | `pnpm eval selftest`, `pnpm eval lock --reason "…"`, `pnpm eval docs` |
 | the wording of a skill, agent or playbook | it changes behaviour: affected evals before and after (live, so ask) |
 
-Skill and agent format rules, eval grading and the dataset are described in `docs/DEVELOPMENT_AND_TESTING.md`; release
-steps are in `docs/TROUBLESHOOTING_AND_RELEASE.md`.
+Skill and agent format rules, eval grading and the dataset are described in `docs/13-development.md` and `docs/14-evaluations.md`; release
+steps are in `docs/17-release.md`.

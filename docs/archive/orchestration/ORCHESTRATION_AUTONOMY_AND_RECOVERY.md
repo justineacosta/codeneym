@@ -1,6 +1,6 @@
 # Orchestration Autonomy and Recovery
 
-> **Archived record, kept as written.** Approved and built. The CLI counts rounds and failures; paths and permissions of a contract are rules for Claude. Current: [Autopilot](../../USER_GUIDE.md#autopilot).
+> **Archived record, kept as written.** Approved and built. The CLI counts rounds and failures; paths and permissions of a contract are rules for Claude. Current: [Autopilot](../../README.md).
 
 > Stage 3.1 design deliverable 10 · 2026-12-20 · Status: **design, awaiting approval**.
 

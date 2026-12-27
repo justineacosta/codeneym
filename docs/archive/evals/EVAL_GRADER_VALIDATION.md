@@ -1,6 +1,6 @@
 # Grader Validation
 
-> **Archived record, kept as written.** Graders are at version 7. The judge model still decides nothing. Current: [Graders and scoring](../../DEVELOPMENT_AND_TESTING.md#graders-and-scoring).
+> **Archived record, kept as written.** Graders are at version 7. The judge model still decides nothing. Current: [Graders and scoring](../../14-evaluations.md#graders).
 
 ## Status
 

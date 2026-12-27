@@ -1,0 +1,175 @@
+# Architecture
+
+## The layers
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#121314","primaryColor":"#202122","mainBkg":"#202122","primaryTextColor":"#cccccc","textColor":"#cccccc","primaryBorderColor":"#1f6a8f","nodeBorder":"#1f6a8f","lineColor":"#1f6a8f","clusterBkg":"#121314","clusterBorder":"#333333","titleColor":"#cccccc","edgeLabelBackground":"#121314"}}}%%
+flowchart TD
+  you(["You"]) --> cc["Claude Code: tools,<br/>permissions, agent loop"]
+  subgraph core["Plugin codeneym"]
+    skills["22 skills<br/>2 start by themselves,<br/>20 when typed"]
+    orch["Orchestration files<br/>12 modules, 13 playbooks,<br/>5 principles"]
+    agents["8 agents"]
+    wf["review-lenses<br/>workflow"]
+    cli["Helper CLI"]
+    hooks["5 hooks"]
+  end
+  subgraph guard["Plugin codeneym-guard"]
+    g["3 hooks before shell<br/>commands, file writes<br/>and pages"]
+  end
+  cc --> skills
+  cc -- "events" --> hooks
+  cc -- "before a tool runs" --> g
+  g -- "ask or deny" --> cc
+  skills --> orch
+  skills -- "Agent tool" --> agents
+  skills -- "Workflow tool" --> wf
+  skills -- "node cli.mjs" --> cli
+  run[(".codeneym/run<br/>work items and runs")]
+  ledger[("Session ledger<br/>plugin data folder")]
+  config[(".codeneym/config.json")]
+  cli --> run
+  cli --> ledger
+  cli --> config
+  hooks --> ledger
+  hooks --> config
+  g --> config
+```
+
+## Source to shipped code
+
+`scripts/build-config.ts` lists each bundle.
+
+| Source entry | Bundle |
+|---|---|
+| `src/hooks/entry/session-digest.ts` | `plugins/codeneym/dist/hooks/session-digest.mjs` |
+| `src/hooks/entry/change-tracker.ts` | `plugins/codeneym/dist/hooks/change-tracker.mjs` |
+| `src/hooks/entry/evidence-recorder.ts` | `plugins/codeneym/dist/hooks/evidence-recorder.mjs` |
+| `src/hooks/entry/outside-recorder.ts` | `plugins/codeneym/dist/hooks/outside-recorder.mjs` |
+| `src/hooks/entry/stop-gate.ts` | `plugins/codeneym/dist/hooks/stop-gate.mjs` |
+| `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs` |
+| `src/guard/entry/bash-guard.ts` | `plugins/codeneym-guard/dist/hooks/bash-guard.mjs` |
+| `src/guard/entry/write-guard.ts` | `plugins/codeneym-guard/dist/hooks/write-guard.mjs` |
+| `src/guard/entry/browser-guard.ts` | `plugins/codeneym-guard/dist/hooks/browser-guard.mjs` |
+
+Entry files are thin wrappers around `runHook` in `src/lib/hook-io.ts`; the logic is in handlers beside them.
+Bundles are limited to 150 KB (180 KB for the CLI), aren't minified, and are committed.
+
+## `src/lib`, the shared core
+
+| Module | Job |
+|---|---|
+| `hook-io` | read hook JSON from stdin, never throw, find the project root |
+| `config` | project config and user options, stricter-only merge |
+| `ledger` | session record of edits, checks and waivers |
+| `tree` | file hashes, to notice edits made through the shell |
+| `verify-classifier`, `shell-tokenize` | decide whether a command's exit code is evidence |
+| `run`, `task`, `verdicts`, `patch-id`, `worktree`, `plan` | orchestration state and rules |
+| `workspace`, `journal` | work items and the event log |
+| `capabilities`, `integrations` | routing index built from frontmatter; outside tools |
+| `browser`, `planted` | browser step records; detect text aimed at AI agents |
+| `redact`, `log` | secret redaction; optional local log |
+| `paths`, `glob`, `fsx`, `git`, `frontmatter`, `errors`, `bar-check` | utilities |
+
+## Life of one change
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"darkMode":true,"background":"#121314","primaryColor":"#202122","mainBkg":"#202122","primaryTextColor":"#cccccc","textColor":"#cccccc","primaryBorderColor":"#1f6a8f","nodeBorder":"#1f6a8f","lineColor":"#1f6a8f","clusterBkg":"#121314","clusterBorder":"#333333","titleColor":"#cccccc","edgeLabelBackground":"#121314"}}}%%
+flowchart TD
+  a["1. Session starts<br/>session-digest injects facts,<br/>the ledger is created"]
+  b["2. Claude edits<br/>change-tracker: generation 1"]
+  c["3. Claude runs tests<br/>evidence-recorder: result at generation 1"]
+  d["4. Claude edits again<br/>generation 2, the old pass no longer counts"]
+  e["5. Claude stops<br/>stop-gate: no pass at generation 2"]
+  f["6. Claude verifies<br/>pass at generation 2"]
+  g(["verified"])
+  a --> b --> c --> d --> e
+  e -- "advise or block" --> f --> g
+```
+
+## Coding conventions
+
+- Hooks never throw and print only documented JSON. The guard never returns `allow`.
+- Programs are started with argument lists, never through a shell.
+- Look at the tree (slow, runs git) before taking the ledger lock, never inside it.
+- Compare paths with `relativeInside` and `samePlace`, never as text.
+- Errors are one line starting with a `CN_` code.
+- TypeScript is erasable (no enums or parameter properties); relative imports end in `.ts`.
+
+## When something is missing
+
+| Missing | Then |
+|---|---|
+| Node, or hooks switched off by you or an administrator | skills still work; evidence is called "self-reported"; tasks can't become VERIFIED |
+| a git repository | no work items, review packages or runs; shell edits aren't noticed |
+| the Workflow tool | lenses run one after another |
+| an agent | the main conversation does the step and labels it "not independent" |
+| `gh` | reviews use the local branch; you get a link for opening the pull request |
+| Context7 | official pages, then the installed package, labelled |
+| Playwright | the project's browser tests; otherwise UI checks are listed as not checked |
+
+## Decisions
+
+The reasons in full, with alternatives, are in
+[the decision log up to Stage 3.1](archive/architecture/TECHNICAL_DECISIONS.md). **New decisions go here.**
+
+| Decision | Why |
+|---|---|
+| Two plugins | safety checks are useful without the way of working, and the other way round |
+| Skills as commands, no `commands/` folder | one mechanism; Claude Code offers every skill as a command |
+| Hooks may ask or deny, never allow | a plugin must not widen permissions |
+| Hooks fail open | a broken hook must not stop your work; the guard can be set to block instead |
+| A project may only make settings stricter | repository content isn't trusted |
+| `advise` by default | blocking is for teams that choose it |
+| One coordinator with files, not many coordinator skills | the skill list is limited, and similar skills compete |
+| Coordination stays in the main conversation | plugin agents can't start agents or ask you |
+| Rules that matter are in the CLI | reminders in text were skipped in live runs |
+| Bundles are committed and readable | an installation builds nothing, and anyone can check them |
+| No MCP server of its own, no telemetry, no runtime dependencies | nothing codeneym does locally needs them; servers the user has are used, with a fallback |
+
+Decided in Stage 4 (2026-12-22):
+
+| ID | Decision | Why |
+|---|---|---|
+| S4-1 | paths are compared by their real location | valid worktrees were refused and edits missed through symlinks and short names |
+| S4-2 | a copied git index keeps the original's time | review diffs could miss an edit on Linux and macOS |
+| S4-3 | the guard looks into `bash -c`, `cmd /c`, `powershell -Command` and `eval`, and follows `cd` | easy ways around rules it promises |
+| S4-4 | standard-track work is reviewed before the final reply; sensitive changes start at the standard track | held-out runs skipped both |
+| S4-5 | tests of the eval tooling run on Node 24 only | test output and SQLite differ between Node versions; the tooling isn't shipped |
+| S4-6 | releases are archives made from a commit with `git archive` | reproducible without a build tool |
+
+Decided after Stage 4 (2026-12-23; [design](specs/2026-12-23-orchestration-enforcement.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| OE-1 | the CLI compares files itself instead of trusting a worker's report | unreported edits, and results of earlier attempts, passed as finished work |
+| OE-2 | from level 3 only a review counts, by someone who isn't the author under any name | other spellings, other kinds of verdict and a lower level went around it |
+| OE-3 | `verdict check` needs a review of the whole change | one task's approval let the rest through |
+| OE-4 | contracts with gaps, and plans that can't be read, are refused | dependencies were lost silently, and workers had to guess |
+| OE-5 | `task integrate` copies files; no merge, no patches | workers may not commit, so merging their branches brought nothing; patches as text can damage files |
+| OE-6 | the CLI bundle may be 180 KB, hooks stay at 150 KB | the CLI is started by skills, not at every tool call |
+
+Integrations (2026-12-23; [design](specs/2026-12-23-integrations.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| IN-1 | Context7 and Playwright are used if the user has them; a registry file per integration | mandatory servers would bring network access and downloads to everyone |
+| IN-2 | one browser agent, no new skills | journeys, sizes and accessibility need the same tools and rights; the skill list is full |
+| IN-3 | browser steps are recorded, but never make code "verified" | Playwright counts an error page as opened; only a test can be run again by anyone |
+| IN-4 | the agent gets the server's tools minus a list, not a list of allowed ones | the list of agents, with their tools, is part of every session; two spellings of twenty tools would cost hundreds of tokens each time |
+| IN-5 | the guard asks before a page outside this computer; only the user can name exceptions | Playwright's own origin lists aren't a security boundary |
+| IN-6 | the index shows an agent's rights instead of its tools | shorter and clearer; it stays within 2,000 tokens |
+| IN-7 | a hook tells the user about planted text | Claude never followed it in live runs, but often didn't mention it, and a line in the digest didn't change that |
+
+Leaner (2026-12-23; [evidence and steps](specs/2026-12-23-leaner-codeneym.md)):
+
+| ID | Decision | Why |
+|---|---|---|
+| LC-1 | only `debug` and `audit` start by themselves | `debug` has a measured effect; `audit` guards subjects where a mistake is expensive. The others showed none and cost 30% to 56% more |
+| LC-2 | the digest no longer explains routing and tracks; it lets Claude suggest `orchestrate` in one line | the user decides when the process is worth it |
+| LC-3 | the switch stays, although it misses its cost target: 27% above plain Claude instead of 15% | the same results as before for 13% less; plain Claude failed 3 of the 20 scenarios |
+| LC-4 | the eight agents and the principles stay ([the trim](specs/2026-12-23-trim.md) was put aside) | merging agents would save about 1% and could weaken the security review; principles cost nothing until they are read |
+
+## History
+
+Research, designs, reports and the earlier documentation are kept in [the archive](archive/README.md).

@@ -1,6 +1,6 @@
 # codeneym: Stage 3 Documentation Deltas
 
-> **Archived record, kept as written.** Claude Code 2.1.346 is still the only version tested. Current: [Compatibility](../../TROUBLESHOOTING_AND_RELEASE.md#compatibility).
+> **Archived record, kept as written.** Claude Code 2.1.346 is still the only version tested. Current: [Compatibility](../../17-release.md#compatibility).
 
 > Stage 3 entry checklist item 2 (DEVELOPMENT_ROADMAP §2). Date: 2026-12-15.
 > Method: re-downloaded the official pages listed below from `https://code.claude.com/docs/en/<page>.md`

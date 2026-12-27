@@ -1,6 +1,6 @@
 # Regression Strategy
 
-> **Archived record, kept as written.** The rules moved to the development guide. Current: [Regression and baselines](../../DEVELOPMENT_AND_TESTING.md#regression-and-baselines).
+> **Archived record, kept as written.** The rules moved to the development guide. Current: [Regression and baselines](../../14-evaluations.md#regression-and-baselines).
 
 ## What runs when
 

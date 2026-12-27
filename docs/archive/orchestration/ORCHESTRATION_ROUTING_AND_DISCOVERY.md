@@ -1,6 +1,6 @@
 # Orchestration Routing and Discovery
 
-> **Archived record, kept as written.** Approved and built. The index now asks for a route first, and level 3 is only for tasks that are each worth an agent (O-D13, O-D14). Current: [How it decides](../../USER_GUIDE.md#how-it-decides-levels).
+> **Archived record, kept as written.** Approved and built. The index now asks for a route first, and level 3 is only for tasks that are each worth an agent (O-D13, O-D14). Current: [How it decides](../../README.md).
 
 > Stage 3.1 design deliverable 6 · 2026-12-20 · Status: **design, awaiting approval**.
 

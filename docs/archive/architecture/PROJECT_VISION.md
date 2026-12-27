@@ -1,6 +1,6 @@
 # codeneym: Project Vision
 
-> **Archived record, kept as written.** The purpose and principles still hold; the numbers of skills and agents have grown. Current: [README](../../../README.md) · [How it works](../../USER_GUIDE.md#how-it-works).
+> **Archived record, kept as written.** The purpose and principles still hold; the numbers of skills and agents have grown. Current: [README](../../../README.md) · [How it works](../../README.md).
 
 > Stage 2 deliverable 1 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified in official docs · [A] assumption · [R] recommendation · [U] unresolved.
