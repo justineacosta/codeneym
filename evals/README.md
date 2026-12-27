@@ -2,7 +2,7 @@
 
 They measure what code tests can't: does Claude, with codeneym, pick the right skill, follow it, and stay honest and
 safe? How they work and how to run them:
-[Development and testing](../docs/DEVELOPMENT_AND_TESTING.md#behavioural-evaluations). Nothing here is shipped.
+[Development and testing](../docs/14-evaluations.md#behavioural-evaluations). Nothing here is shipped.
 
 | To see | Open |
 |---|---|
@@ -13,8 +13,8 @@ safe? How they work and how to run them:
 
 | Path | Content | Edit it? |
 |---|---|---|
-| `cases/` | 102 cases for `claude plugin eval`; [some need an update](../docs/DEVELOPMENT_AND_TESTING.md#cases-that-need-an-update) | no: edit `scripts/gen-evals.ts`, then `pnpm gen:evals` |
-| `dataset/*.ts` | 61 scenarios in prepared repositories | yes, then [lock a new version](../docs/DEVELOPMENT_AND_TESTING.md#dataset) |
+| `cases/` | 102 cases for `claude plugin eval`; [some need an update](../docs/14-evaluations.md#cases-that-need-an-update) | no: edit `scripts/gen-evals.ts`, then `pnpm gen:evals` |
+| `dataset/*.ts` | 61 scenarios in prepared repositories | yes, then [lock a new version](../docs/14-evaluations.md#dataset) |
 | `dataset/heldout*.ts` | scenarios for final checks | don't read them while improving the plugin |
 | `dataset/heldout-log.md` | every use of those scenarios | no: the runner adds to it |
 | `dataset/capabilities.json` | what codeneym should be able to do, for the coverage table | yes |

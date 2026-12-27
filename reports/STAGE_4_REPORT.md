@@ -234,7 +234,7 @@ batches and two routing cases the source tool doesn't record the commit; they ra
 
 ## 9. Security Assessment
 
-The threat model and protections are in [Security](../docs/SECURITY.md).
+The threat model and protections are in [Security](../docs/archive/0.4.0-rc.3/SECURITY.md).
 
 | Check | Result |
 |---|---|
@@ -355,7 +355,7 @@ No outside person has tried it.
 To build it again: `node scripts/package.ts --ref e8985c5 --test`. The file is in `release/`, which isn't in git.
 
 **Recommendation:** distribute through the GitHub repository as a marketplace, so updates reach users. Compared options:
-[Ways to distribute](../docs/TROUBLESHOOTING_AND_RELEASE.md#ways-to-distribute).
+[Ways to distribute](../docs/archive/0.4.0-rc.3/TROUBLESHOOTING_AND_RELEASE.md#ways-to-distribute).
 
 ## 15. License and Provenance Review
 
@@ -390,7 +390,7 @@ One more Markdown file than you asked for: `evals/REFERENCE.md`. It's generated 
 
 ## 17. CI/CD and Automated Quality Gates
 
-What runs when: [Quality gates and CI](../docs/DEVELOPMENT_AND_TESTING.md#quality-gates-and-ci).
+What runs when: [Quality gates and CI](../docs/archive/0.4.0-rc.3/DEVELOPMENT_AND_TESTING.md#quality-gates-and-ci).
 
 | Run | Result |
 |---|---|

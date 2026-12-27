@@ -1,6 +1,6 @@
 # Orchestration Testing and Evaluation
 
-> **Archived record, kept as written.** The 20 scenarios exist as cases. Whole tasks run in a runner of our own (O-D11). Current: [Behavioural evaluations](../../DEVELOPMENT_AND_TESTING.md#behavioural-evaluations).
+> **Archived record, kept as written.** The 20 scenarios exist as cases. Whole tasks run in a runner of our own (O-D11). Current: [Behavioural evaluations](../../14-evaluations.md#behavioural-evaluations).
 
 > Stage 3.1 design deliverable 12 · 2026-12-20 · Status: **design, awaiting approval**.
 

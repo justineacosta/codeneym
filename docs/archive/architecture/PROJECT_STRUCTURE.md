@@ -1,6 +1,6 @@
 # codeneym: Project Structure
 
-> **Archived record, kept as written.** Followed in Stage 3, with orchestration files and the eval tooling added later. Current: [Project structure](../../DEVELOPMENT_AND_TESTING.md#project-structure).
+> **Archived record, kept as written.** Followed in Stage 3, with orchestration files and the eval tooling added later. Current: [Project structure](../../13-development.md#layout).
 
 > Stage 2 deliverable 12 of 19 · 2026-12-15 · Status: for review · **Design only. Do not
 > scaffold until Stage 3 is approved.**

@@ -1,5 +1,7 @@
 # User guide
 
+> **Archived record, kept as written** (0.4.0-rc.3; only link targets were adjusted). Current: [documentation](../../README.md).
+
 Everything codeneym does and how to steer it. New here? Start with [Getting started](GETTING_STARTED.md).
 
 - [How it works](#how-it-works)
@@ -311,7 +313,7 @@ Runs keep their files next to the work item, in `.codeneym/run/<work-id>/`:
 - The arena's judge is the same kind of model as the candidates.
 - Arena, interrogate and autopilot have been tested far less than the rest, and five playbooks not at all in live
   sessions: `multi-phase`, `performance`, `prototype`, `ship`, `skill-dev`. See the
-  [Stage 4 report](../reports/STAGE_4_REPORT.md#7-orchestration-system-validation).
+  [Stage 4 report](../../../reports/STAGE_4_REPORT.md#7-orchestration-system-validation).
 - Agents cost more. In tests, a feature with three parts cost about $0.70, three modules built by agents about $2.80.
 
 ## Hooks and the evidence gate

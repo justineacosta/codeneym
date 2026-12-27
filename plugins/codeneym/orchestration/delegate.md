@@ -9,7 +9,7 @@ read_at: dispatch
 ## Purpose
 
 Hand one task to one worker so it can succeed without the conversation, and get a result the CLI
-can check.
+can check. The rules behind this: `principles/delegation.md`.
 
 ## When to read
 

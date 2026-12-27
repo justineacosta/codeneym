@@ -1,6 +1,6 @@
 # Orchestration Skills Catalog
 
-> **Archived record, kept as written.** Approved and built, with 11 modules instead of 10. Current: [Skills, commands and agents](../../USER_GUIDE.md#skills-commands-and-agents).
+> **Archived record, kept as written.** Approved and built, with 11 modules instead of 10. Current: [Skills, commands and agents](../../README.md).
 
 > Stage 3.1 design deliverable 3 · 2026-12-20 · Status: **design, awaiting approval**.
 

@@ -1,6 +1,6 @@
 # codeneym: System Component Catalog
 
-> **Archived record, kept as written.** Stage 3.1 added orchestration modules, playbooks, principles, skills and an agent. Current: [Architecture](../../ARCHITECTURE.md#overview).
+> **Archived record, kept as written.** Stage 3.1 added orchestration modules, playbooks, principles, skills and an agent. Current: [Architecture](../../03-architecture.md).
 
 > Stage 2 deliverable 6 of 19 · 2026-12-15 · Status: for review
 > Each component is described by: purpose · responsibilities · inputs/outputs · invocation ·

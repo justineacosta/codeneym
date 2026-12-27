@@ -1,34 +1,32 @@
 # Changelog
 
-Each plugin has its own version. The details are in the changelogs of
+What changed in the repository as a whole. Each plugin has its own version and its own changelog with the details:
 [codeneym](plugins/codeneym/CHANGELOG.md) and [codeneym-guard](plugins/codeneym-guard/CHANGELOG.md).
 
-## codeneym 0.4.0-rc.3 and codeneym-guard 0.2.0-rc.2
+## Unreleased
 
-Pre-release of 2026-12-23, the first version published on GitHub.
+No plugin version has changed.
 
-- **Skills:** only `debug` and `audit` start by themselves; the others wait for their command.
-- **Orchestration:** the CLI checks what workers really changed, and copies their files into your working tree.
-- **Context7 and Playwright** are used if you have them, with a new agent for trying out pages.
-- **Guard:** asks before Playwright opens a page that isn't on your computer.
+- **Documentation rewritten** from the code, with diagrams. Start at the [documentation index](docs/README.md). The
+  earlier documents are in [the archive](docs/archive/README.md).
+- `orchestration/delegate.md` links the delegation principles.
 
-## codeneym 0.4.0-rc.2
+## codeneym 0.4.0-rc.3 and codeneym-guard 0.2.0-rc.2 (pre-release, 2026-12-23)
 
-Release candidate of 2026-12-23, not published. The guard stays at 0.2.0-rc.1.
+The first version published on GitHub.
 
-- **Status:** `/codeneym:status` shows your own evidence level and counts edits made through the shell.
+### Changed
 
-## codeneym 0.4.0-rc.1 and codeneym-guard 0.2.0-rc.1
+- Only `debug` and `audit` start by themselves. Every other skill waits for its command.
+- The CLI checks which files workers really changed, and copies a worktree worker's files into your working tree.
 
-Release candidate of 2026-12-22, not published.
+### Added
 
-- **Orchestration:** levels, 13 playbooks, task contracts, safe parallel work, and the commands `arena`, `interrogate`,
-  `autopilot` and `pickup`.
-- **Evidence:** edits through the shell count; a failed check stays open until it passes; review diffs no longer miss
-  quick edits on Linux and macOS; projects reached through a symlink or short name work.
-- **Guard:** covers nested shells, `cd`, `find`, stashes and forced checkouts, and asks before deleting files git has
-  no copy of.
+- Context7 and Playwright are used if you have them. Neither is installed for you.
+- The `browser-tester` agent, which tries out a running application.
+- Guard: a question before Playwright opens a page that isn't on your computer.
 
-## codeneym 0.3.0 and codeneym-guard 0.1.0
+## Earlier versions
 
-Tagged locally on 2026-12-20 at the end of Stage 3, never published: skills, agents, hooks, guard and CLI.
+0.4.0-rc.2, 0.4.0-rc.1 and 0.3.0, none of them published, are in the
+[archived changelog](docs/archive/0.4.0-rc.3/CHANGELOG.md).

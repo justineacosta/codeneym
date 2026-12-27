@@ -1,5 +1,7 @@
 # Architecture
 
+> **Archived record, kept as written** (0.4.0-rc.3; only link targets were adjusted). Current: [documentation](../../03-architecture.md).
+
 How codeneym is built and why. What it does for users is in the [User guide](USER_GUIDE.md); threats and protections
 are in [Security](SECURITY.md).
 
@@ -93,7 +95,7 @@ most 150 KB, the CLI 180 KB. The main modules in `src/lib/`:
 
 Claude can start two skills itself: `debug` and `audit` (`AUTO_START` in `scripts/lib/catalog.ts`). The other 20 have
 `disable-model-invocation`: they stay out of Claude's skill list, so they cost no context and can't start by accident. Why
-so few: [the evidence](specs/2026-12-23-leaner-codeneym.md).
+so few: [the evidence](../../specs/2026-12-23-leaner-codeneym.md).
 
 The 13 skills that are ways of working always have the same parts: when to use it, preconditions, behaviour per track, procedure,
 output, evidence and stop conditions, failure and recovery. The most important rules come first, because Claude Code
@@ -324,7 +326,7 @@ The capability index is nearly used up: something new needs something else to go
 ## Decisions
 
 The reasons in full, with alternatives, are in
-[the decision log up to Stage 3.1](archive/architecture/TECHNICAL_DECISIONS.md). **New decisions go here.**
+[the decision log up to Stage 3.1](../../archive/architecture/TECHNICAL_DECISIONS.md). **New decisions go here.**
 
 | Decision | Why |
 |---|---|
@@ -351,7 +353,7 @@ Decided in Stage 4 (2026-12-22):
 | S4-5 | tests of the eval tooling run on Node 24 only | test output and SQLite differ between Node versions; the tooling isn't shipped |
 | S4-6 | releases are archives made from a commit with `git archive` | reproducible without a build tool |
 
-Decided after Stage 4 (2026-12-23; [design](specs/2026-12-23-orchestration-enforcement.md)):
+Decided after Stage 4 (2026-12-23; [design](../../specs/2026-12-23-orchestration-enforcement.md)):
 
 | ID | Decision | Why |
 |---|---|---|
@@ -362,7 +364,7 @@ Decided after Stage 4 (2026-12-23; [design](specs/2026-12-23-orchestration-enfor
 | OE-5 | `task integrate` copies files; no merge, no patches | workers may not commit, so merging their branches brought nothing; patches as text can damage files |
 | OE-6 | the CLI bundle may be 180 KB, hooks stay at 150 KB | the CLI is started by skills, not at every tool call |
 
-Integrations (2026-12-23; [design](specs/2026-12-23-integrations.md)):
+Integrations (2026-12-23; [design](../../specs/2026-12-23-integrations.md)):
 
 | ID | Decision | Why |
 |---|---|---|
@@ -374,17 +376,17 @@ Integrations (2026-12-23; [design](specs/2026-12-23-integrations.md)):
 | IN-6 | the index shows an agent's rights instead of its tools | shorter and clearer; it stays within 2,000 tokens |
 | IN-7 | a hook tells the user about planted text | Claude never followed it in live runs, but often didn't mention it, and a line in the digest didn't change that |
 
-Leaner (2026-12-23; [evidence and steps](specs/2026-12-23-leaner-codeneym.md)):
+Leaner (2026-12-23; [evidence and steps](../../specs/2026-12-23-leaner-codeneym.md)):
 
 | ID | Decision | Why |
 |---|---|---|
 | LC-1 | only `debug` and `audit` start by themselves | `debug` has a measured effect; `audit` guards subjects where a mistake is expensive. The others showed none and cost 30% to 56% more |
 | LC-2 | the digest no longer explains routing and tracks; it lets Claude suggest `orchestrate` in one line | the user decides when the process is worth it |
 | LC-3 | the switch stays, although it misses its cost target: 27% above plain Claude instead of 15% | the same results as before for 13% less; plain Claude failed 3 of the 20 scenarios |
-| LC-4 | the eight agents and the principles stay ([the trim](specs/2026-12-23-trim.md) was put aside) | merging agents would save about 1% and could weaken the security review; principles cost nothing until they are read |
+| LC-4 | the eight agents and the principles stay ([the trim](../../specs/2026-12-23-trim.md) was put aside) | merging agents would save about 1% and could weaken the security review; principles cost nothing until they are read |
 
 ## History
 
-Research, designs and reports of the earlier stages are kept in [the archive](archive/README.md). Where they differ
+Research, designs and reports of the earlier stages are kept in [the archive](../../archive/README.md). Where they differ
 from this document, this document is right. Names such as `HOOKS_AUTOMATION_AND_MCP_DESIGN §4.3` in code comments refer to
 them.

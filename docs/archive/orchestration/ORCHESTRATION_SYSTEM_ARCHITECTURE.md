@@ -1,6 +1,6 @@
 # Orchestration System Architecture
 
-> **Archived record, kept as written.** Approved and built, with 11 modules instead of 10. Current: [Orchestration](../../ARCHITECTURE.md#orchestration).
+> **Archived record, kept as written.** Approved and built, with 11 modules instead of 10. Current: [Orchestration](../../04-orchestration.md).
 
 > Stage 3.1 design deliverable 2 · 2026-12-20 · Status: **design, awaiting approval**.
 > Builds on the Stage 3 implementation ([STAGE_3_IMPLEMENTATION_INVENTORY.md](STAGE_3_IMPLEMENTATION_INVENTORY.md))

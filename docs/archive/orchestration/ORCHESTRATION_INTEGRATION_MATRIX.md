@@ -1,6 +1,6 @@
 # Orchestration Integration Matrix
 
-> **Archived record, kept as written.** Approved and built. Current: [Architecture](../../ARCHITECTURE.md#overview).
+> **Archived record, kept as written.** Approved and built. Current: [Architecture](../../03-architecture.md).
 
 > Stage 3.1 design deliverable 14 · 2026-12-20 · Status: **design, awaiting approval**.
 

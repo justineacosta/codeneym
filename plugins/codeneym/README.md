@@ -20,7 +20,7 @@ bug with a failing test before fixing it, and records which checks really ran.
 - **8 agents**: `codeneym:implementer`, `codeneym:reviewer` (read-only), `codeneym:security-auditor`
   (read-only), `codeneym:plan-critic` (read-only), `codeneym:verifier`, `codeneym:researcher`,
   `codeneym:interrogator` (runs code, can't edit), `codeneym:browser-tester` (uses a page, needs Playwright).
-- **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md#orchestration)): 13 playbooks, 12 coordinator
+- **Orchestration** ([guide](https://github.com/justineacosta/codeneym/blob/main/docs/04-orchestration.md)): 13 playbooks, 12 coordinator
   modules and 5 principle files, read only when needed (no always-loaded cost).
 - **5 hooks**: session digest, change tracker, evidence recorder, outside recorder (browser steps, planted text), stop gate (bundled Node scripts in
   `dist/hooks/`, started without a shell, fail-open, no network).
@@ -53,10 +53,10 @@ all of its own commands.
 
 ## Documentation
 
-[Getting started](https://github.com/justineacosta/codeneym/blob/main/docs/GETTING_STARTED.md) ·
-[User guide](https://github.com/justineacosta/codeneym/blob/main/docs/USER_GUIDE.md) ·
+[Getting started](https://github.com/justineacosta/codeneym/blob/main/docs/02-getting-started.md) ·
+[User guide](https://github.com/justineacosta/codeneym/blob/main/docs/README.md) ·
 [Security](https://github.com/justineacosta/codeneym/blob/main/docs/SECURITY.md) ·
-[Troubleshooting](https://github.com/justineacosta/codeneym/blob/main/docs/TROUBLESHOOTING_AND_RELEASE.md)
+[Troubleshooting](https://github.com/justineacosta/codeneym/blob/main/docs/15-troubleshooting.md)
 
 ## Privacy and security
 

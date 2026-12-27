@@ -1,6 +1,6 @@
 # codeneym: System Architecture
 
-> **Archived record, kept as written.** Built in Stage 3. Since then: 22 skills instead of 17, 7 agents, the orchestration layer, and edits made through the shell count. Current: [Architecture](../../ARCHITECTURE.md).
+> **Archived record, kept as written.** Built in Stage 3. Since then: 22 skills instead of 17, 7 agents, the orchestration layer, and edits made through the shell count. Current: [Architecture](../../03-architecture.md).
 
 > Stage 2 deliverable 5 of 19 · 2026-12-15 · Status: for review
 > Labels: [V] verified (official docs) · [A] assumption · [R] recommendation · [U] unresolved.

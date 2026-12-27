@@ -1,5 +1,5 @@
 // Generates the evaluation reference (gates, rubric, coverage, scenario catalog) and the label review sheet
-// from the data, so they can't drift. How evaluation works is in docs/DEVELOPMENT_AND_TESTING.md.
+// from the data, so they can't drift. How evaluation works is in docs/14-evaluations.md.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -306,7 +306,7 @@ function outputs(): Record<string, string> {
     GENERATED,
     "",
     "What a run must meet, what is covered, and every scenario. How to run and extend the evaluations is in",
-    "[Development and testing](../docs/DEVELOPMENT_AND_TESTING.md#behavioural-evaluations).",
+    "[Evaluations](../docs/14-evaluations.md#behavioural-evaluations).",
     "",
     "Contents: [Rubric and gates](#rubric-and-gates) · [Coverage](#coverage) · [Scenario catalog](#scenario-catalog)",
     "",

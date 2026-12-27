@@ -1,6 +1,6 @@
 # Evaluation Execution Guide
 
-> **Archived record, kept as written.** The commands moved to the development guide. Current: [Behavioural evaluations](../../DEVELOPMENT_AND_TESTING.md#behavioural-evaluations).
+> **Archived record, kept as written.** The commands moved to the development guide. Current: [Behavioural evaluations](../../14-evaluations.md#behavioural-evaluations).
 
 Needs Node 22.18 or newer, pnpm, git, and for live runs Claude Code 2.1.346 or newer with a login.
 Run everything from the repository root.

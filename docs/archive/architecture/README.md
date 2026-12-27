@@ -2,7 +2,7 @@
 
 Design documents for **codeneym**, a native Claude Code plugin ecosystem for evidence-driven
 engineering. The owner approved them on 2026-12-15, and Stage 3 built them. Where the documents still say "for review",
-that was their status when they were written. Current: [Architecture](../../ARCHITECTURE.md).
+that was their status when they were written. Current: [Architecture](../../03-architecture.md).
 
 Suggested reading order:
 

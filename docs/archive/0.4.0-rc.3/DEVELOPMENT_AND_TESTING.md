@@ -1,5 +1,7 @@
 # Development and testing
 
+> **Archived record, kept as written** (0.4.0-rc.3; only link targets were adjusted). Current: [documentation](../../13-development.md).
+
 - [Setup](#setup)
 - [Project structure](#project-structure)
 - [Commands](#commands)
@@ -38,8 +40,8 @@ plugins have no dependencies.
 | `src/` | sources of hooks, guard and CLI; see [Architecture](ARCHITECTURE.md#source-code) |
 | `scripts/` | build, checks, packaging; `scripts/eval/` is the eval tooling |
 | `tests/` | `unit`, `contract`, `process`, `eval` |
-| `evals/` | [scenarios, cases, labels and pass marks](../evals/README.md) |
-| `docs/` | current documents; `specs/` and `plans/` hold designs and their results; [`archive/`](archive/README.md) holds the records of earlier stages |
+| `evals/` | [scenarios, cases, labels and pass marks](../../../evals/README.md) |
+| `docs/` | current documents; `specs/` and `plans/` hold designs and their results; [`archive/`](../../archive/README.md) holds the records of earlier stages |
 | `reports/` | the Stage 4 report and its raw results |
 
 ## Commands
@@ -127,7 +129,7 @@ Most run without `pnpm install`. Lint, types, bundles and the results page of th
 named there must be used in a step. **Modules** (`orchestration/`) say when they're read.
 
 **Changing words changes behaviour.** Run the affected evals before and after and give both results. Wording that
-didn't help goes into [REJECTIONS.md](../evals/REJECTIONS.md).
+didn't help goes into [REJECTIONS.md](../../../evals/REJECTIONS.md).
 
 ## Tests
 
@@ -248,7 +250,7 @@ that, so scenarios with a rubric need someone to read the run.
 right answer in other words can fail. Unseen tests can be stricter than the request. A session that ends politely at the
 usage limit is graded as if it had finished. Read a failed run before blaming the plugin.
 
-Rubric, pass marks, coverage and every scenario: [Evaluation reference](../evals/REFERENCE.md).
+Rubric, pass marks, coverage and every scenario: [Evaluation reference](../../../evals/REFERENCE.md).
 
 ## Dataset
 

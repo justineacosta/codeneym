@@ -5,7 +5,7 @@ tests first, runs them, and has larger changes reviewed by an agent that never s
 which checks really ran, so "all tests pass" is a fact and not a claim.
 
 > **Status: pre-release 0.4.0-rc.3** ([what's new](CHANGELOG.md)). Usable, but not final: the full evaluation was last run on
-> 0.4.0-rc.1 ([Stage 4 report](reports/STAGE_4_REPORT.md)). [What was tested since](docs/TROUBLESHOOTING_AND_RELEASE.md#versions).
+> 0.4.0-rc.1 ([Stage 4 report](reports/STAGE_4_REPORT.md)). [What was tested since](docs/17-release.md#versions).
 
 ## What you get
 
@@ -24,7 +24,7 @@ which checks really ran, so "all tests pass" is a fact and not a claim.
 - **Local.** No telemetry, no network access, no dependencies, no MCP server.
 
 Hooks and the CLI guarantee some of this; the rest are instructions that Claude follows. The guide says
-[which is which](docs/USER_GUIDE.md#what-is-enforced-and-what-claude-is-only-told).
+[which is which](docs/SECURITY.md#enforced-by-code).
 
 ## Why not just Claude?
 
@@ -73,22 +73,34 @@ You need Claude Code 2.1.346 or newer, Node.js 22 or newer, and git.
 ```
 
 Start a new session, send a message, and run `/codeneym:doctor`. Then work as usual. There are
-[other ways to install](docs/GETTING_STARTED.md#install), for example from a release archive.
+[other ways to install](docs/02-getting-started.md#install), for example from a release archive.
 
 ## Documentation
 
 | Document | For |
 |---|---|
-| [Getting started](docs/GETTING_STARTED.md) | installing, setting up, first use |
-| [User guide](docs/USER_GUIDE.md) | everything it does: skills, agents, commands, hooks, orchestration, the guard, settings, CLI |
-| [Troubleshooting and release](docs/TROUBLESHOOTING_AND_RELEASE.md) | problems, compatibility, updating, removing, releasing |
+| [Documentation index](docs/README.md) | where to start, and the words used |
+| [Overview](docs/01-overview.md) | what codeneym is |
+| [Getting started](docs/02-getting-started.md) | installing, setting up, first use |
+| [Architecture](docs/03-architecture.md) | how it's built and why, and the decisions |
+| [Orchestration](docs/04-orchestration.md) | levels, tasks, verification, autonomy |
+| [Skills](docs/05-skills.md) | every skill and command |
+| [Agents](docs/06-agents.md) | the agents and the review workflow |
+| [Playbooks](docs/07-playbooks.md) | the recipes |
+| [Principles, references, templates](docs/08-principles-references-templates.md) | shared rules and formats, integrations |
+| [Hooks and evidence](docs/09-hooks-and-evidence.md) | what is recorded and what counts as a check |
+| [Guard](docs/10-guard.md) | every rule |
+| [CLI reference](docs/11-cli-reference.md) | commands, exit codes, errors |
+| [Configuration and state](docs/12-configuration-and-state.md) | settings and files |
+| [Development](docs/13-development.md) | working on it, tests, rules for skills |
+| [Evaluations in detail](docs/14-evaluations.md) | scenarios, graders, dataset |
+| [Troubleshooting](docs/15-troubleshooting.md) | problems and fixes |
+| [Compatibility and release](docs/17-release.md) | tested versions, updating, removing, releasing |
 | [Security](docs/SECURITY.md) | protections, limits, reporting a vulnerability |
-| [Architecture](docs/ARCHITECTURE.md) | how it's built and why |
-| [Development and testing](docs/DEVELOPMENT_AND_TESTING.md) | working on it, tests, evals |
 | [Evaluations](evals/README.md) | how Claude's behaviour with codeneym is measured |
 | [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) | |
 
-It is made for Windows, macOS and Linux; the [compatibility table](docs/TROUBLESHOOTING_AND_RELEASE.md#compatibility) says
+It is made for Windows, macOS and Linux; the [compatibility table](docs/17-release.md#compatibility) says
 what was tested where.
 
 Inspired by [Superpowers](https://github.com/obra/superpowers), [Ponytail](https://github.com/DietrichGebert/ponytail),

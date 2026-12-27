@@ -1,4 +1,4 @@
-// Generates the skill, command and agent tables in docs/USER_GUIDE.md from skill and agent frontmatter, so the reference can't drift.
+// Generates the skill, command and agent tables in docs/05-skills.md from skill and agent frontmatter, so the reference can't drift.
 // Usage: node scripts/gen-command-reference.ts [--check]   (--check exits 1 if the file is stale)
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -42,7 +42,7 @@ const workflows = readdirSync("plugins/codeneym/workflows")
 
 const START = "<!-- generated:commands -->";
 const END = "<!-- /generated:commands -->";
-const target = "docs/USER_GUIDE.md";
+const target = "docs/05-skills.md";
 const guide = readFileSync(target, "utf8").replaceAll("\r\n", "\n");
 const [head, rest] = guide.split(START);
 const tail = rest?.split(END)[1];
