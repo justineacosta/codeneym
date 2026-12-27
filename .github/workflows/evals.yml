@@ -1,5 +1,6 @@
-# Live behavioural evals (TESTING_AND_EVALUATION_STRATEGY §3). Costs model usage: nightly and manual
-# only, never on pull requests from forks. Needs the ANTHROPIC_API_KEY repository secret.
+# Live behavioural evals (docs/14-evaluations.md). They cost money, so they run by themselves only after the
+# owner has switched them on: repository variable NIGHTLY_EVALS = on, and secret ANTHROPIC_API_KEY. Until then the
+# nightly run is skipped. Starting it by hand always works. Never on pull requests.
 name: evals
 on:
   schedule:
@@ -9,16 +10,45 @@ permissions:
   contents: read
 jobs:
   eval:
-    if: github.repository_owner == 'justineacosta'
+    if: github.repository_owner == 'justineacosta' &&
+      (github.event_name == 'workflow_dispatch' || vars.NIGHTLY_EVALS == 'on')
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      # Claude Code refuses cases with a shell where it can't confine them. Ubuntu needs a profile for it.
+      - name: Set up the sandbox for shell commands
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap socat
+          sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+            include if exists <local/bwrap>
+          }
+          EOF
+          sudo systemctl reload apparmor
+      - name: Check that the sandbox works
+        run: bwrap --ro-bind / / --dev /dev --proc /proc --unshare-user --unshare-pid --unshare-net true && socat -V > /dev/null
+      - name: Check that there is a key
+        run: ': "${ANTHROPIC_API_KEY:?Add the repository secret ANTHROPIC_API_KEY to run the evals}"'
       - run: npm install -g @anthropic-ai/claude-code@2.1.346
-      - name: Run plugin evals (two arms, isolation per evals/README.md)
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node scripts/run-evals.ts --threshold 0.6
+      # Only the skills that Claude starts by itself: the other cases need an update first (docs/14-evaluations.md).
+      - name: Run plugin evals, with and without the plugin
+        run: node scripts/run-evals.ts --only debug,audit --runs 1 --max-cost-usd 5 --threshold 0.6
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-results
+          path: evals/results/
+          if-no-files-found: ignore
+          retention-days: 30

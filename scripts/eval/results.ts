@@ -51,6 +51,26 @@ export function runStatus(
   return { status: "pass", reason: "" };
 }
 
+/** How the reason of a run that never began starts. */
+export const NEVER_STARTED = "never started";
+
+/**
+ * What a batch showed, for the command line, and its exit code: the eval tool's own, but 2 when runs never
+ * started, because then the suite is not tested, whatever the others scored.
+ */
+export function conclusion(runs: RunRecord[], toolExit: number): { text: string; exit: number } {
+  const by = [...groupBy(runs, (x) => x.status)].map(([status, v]) => `${v.length} ${status}`);
+  const line = `${runs.length} runs: ${by.join(", ")}`;
+  const missing = runs.filter((x) => x.reason.startsWith(NEVER_STARTED));
+  if (missing.length === 0) return { text: line, exit: toolExit };
+  const what = missing.length === runs.length ? "NOTHING WAS TESTED" : "NOT FULLY TESTED";
+  const why = missing[0]!.reason;
+  const help = /cannot confine it/.test(why)
+    ? "\nCases with a shell need a sandbox: install bubblewrap and socat on Linux, use WSL2 on Windows, or leave them out with --no-shell."
+    : "";
+  return { text: `${line}\n${what}: ${missing.length} of ${runs.length} runs ${why}${help}`, exit: 2 };
+}
+
 /** Results are evidence: overwriting an existing file is refused. */
 export function writeResults(path: string, r: Results): void {
   mkdirSync(dirname(path), { recursive: true });

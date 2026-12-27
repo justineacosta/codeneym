@@ -90,7 +90,7 @@ Not accepted: runtime dependencies, network access, telemetry, or a guard rule t
 - `pnpm audit` for development dependencies;
 - plugin validation, smoke install and a test of the release archive with Claude Code 2.1.346.
 
-`evals.yml` runs the live evals nightly and on demand, for the repository owner, with an API key secret.
+`evals.yml` runs some live evals on demand, and nightly once the owner has [switched it on](14-evaluations.md#the-nightly-run).
 
 ## Release
 

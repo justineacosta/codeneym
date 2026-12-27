@@ -12,12 +12,27 @@ marked free below calls no model.
 
 `run-evals.ts` flags: `--no-shell` (skip shell cases and name them), `--only <skills>`, `--without-orchestrate` (ablation).
 
+If runs never started, for example because there is no sandbox for the shell, `run-evals.ts` says `NOTHING WAS TESTED` or
+`NOT FULLY TESTED` and exits with 2. In the results they are errors. The table that `claude plugin eval` prints itself may still
+show a score of 1.00 for them: "the skill didn't start" is true of a run that never began.
+
+### The nightly run
+
+`.github/workflows/evals.yml` runs the cases for `debug` and `audit` once with and once without the plugin: 26 sessions, stopped at
+$5. **It is off until you switch it on**, because it spends money every night:
+
+1. Add the repository secret `ANTHROPIC_API_KEY` on GitHub.
+2. Set the repository variable `NIGHTLY_EVALS` to `on`.
+
+Without the variable the nightly run is skipped. You can start the workflow by hand at any time; that needs only the secret. The
+results are kept as an artifact for 30 days.
+
 ### Cases that need an update
 
 Since 2026-12-23 Claude starts only `debug` and `audit` by itself. The cases weren't adapted, so these fail for a reason that has
 nothing to do with quality:
 
-- cases for `claude plugin eval` that expect one of the other 11 skills to start, or a `ROUTE:` line. The nightly run includes them.
+- cases for `claude plugin eval` that expect one of the other 11 skills to start, or a `ROUTE:` line. The nightly run leaves them out.
 - checks on skills, routes and agents in some workspace scenarios, such as WS-01, WS-05, WS-15 and WS-16
 
 Until that is done, don't count them, and don't use the gates for routing and skill selection. Don't delete them either.

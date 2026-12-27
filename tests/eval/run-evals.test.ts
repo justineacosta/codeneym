@@ -32,11 +32,11 @@ describe("run-evals arguments", () => {
     assert.equal(evalArgs(["--runs", "1"]).model, undefined);
     assert.equal(evalArgs(["--runs", "1", "--model"]).model, undefined);
   });
-  it("no model is preset in the nightly workflow", () => {
+  it("no model is preset in the workflow, and it passes nothing else on by accident", () => {
     const line = /run-evals\.ts (.+)/.exec(readFileSync(".github/workflows/evals.yml", "utf8"))![1]!;
     const a = evalArgs(line.trim().split(/\s+/));
     assert.equal(a.model, undefined);
-    assert.deepEqual(a.passThrough, ["--threshold", "0.6"]);
+    assert.deepEqual(a.passThrough, ["--runs", "1", "--max-cost-usd", "5", "--threshold", "0.6"]);
   });
   it("batches started in the same second don't share an output folder", () => {
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^path$/i.test(k)));
