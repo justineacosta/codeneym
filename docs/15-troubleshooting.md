@@ -47,6 +47,7 @@ Start with `/codeneym:doctor`.
 
 | Symptom | Fix |
 |---|---|
+| Asked too often about one kind of command | add the rule's name, in brackets in the question, to `skipRules` |
 | Asked about every address | add hosts to `browserHosts` |
 | A test fixture key is blocked | it asks in test and fixture paths; elsewhere use an environment variable |
 | Broad delete denied | delete specific paths; this one can't be configured away |

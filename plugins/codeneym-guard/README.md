@@ -10,8 +10,12 @@ what Claude Code would otherwise allow. It works with or without the core `coden
   directory, the whole project or a path outside it.
 - **Asked (or blocked if you choose `deny`):** force-pushes; history rewrites; `git reset --hard`
   and forced checkouts on a dirty tree; deleting files git has no copy of (`git clean -f`,
-  `rm -rf data`); remote scripts run directly; `chmod -R 777`; shell writes to credential stores
-  (`~/.ssh`, `~/.aws`, `.npmrc`, …); destructive SQL; package publishing.
+  `rm -rf data`) or that you haven't committed (`git restore src`); recursive deletes of a name that isn't
+  known yet (`rm -rf "$X"`); remote scripts run directly or after a download; `chmod -R 777`; shell writes to credential stores
+  (`~/.ssh`, `~/.aws`, `.npmrc`, …); package publishing.
+- **The same for things outside your project:** deleting cloud and cluster resources (`terraform destroy`,
+  `kubectl delete`), container volumes and databases; merging or deleting on GitHub and GitLab; deployments;
+  erasing disks; sending `.env` files and keys to another computer.
 - **Writes:** blocks content that looks like a real secret (cloud keys, tokens, private keys),
   asking instead inside test fixtures; always asks before editing `.env`, key and certificate files.
 - **Pages:** asks before Playwright opens an address that isn't on this computer.
@@ -33,6 +37,7 @@ Claude Code 2.1.346 or newer and Node.js 22+ on PATH.
 | Secrets in written files | `deny`, `ask` | `deny` |
 | Fail closed on internal errors | on/off | off |
 | Hosts the browser may open | `host`, `host:port`, `*.host` | none |
+| Rules to switch off | names such as `deploy, remote-repo-change` | none |
 
 A project's `.codeneym/config.json` can tighten these (`guard.destructive`, extra
 `protectedBranches` and `protectedPaths`) but never loosen them.

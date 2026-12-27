@@ -16,6 +16,17 @@ export function guardEnvs(
   const opts = readGuardOptions(env);
   const cfg = loadProjectConfig(project).config;
   const home = homedir();
+  const lines = (args: string[], cwd: string): string[] =>
+    execFileSync("git", args, {
+      cwd,
+      timeout: 1500,
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    })
+      .toString()
+      .split("\0")
+      .filter(Boolean);
   let branch: string | null | undefined;
   let dirty: boolean | null | undefined;
   return {
@@ -60,20 +71,22 @@ export function guardEnvs(
               "--",
               rel === "" ? "." : `./${rel}`,
             ];
-            const out = execFileSync("git", args, {
-              cwd: project,
-              timeout: 1500,
-              maxBuffer: 16 * 1024 * 1024,
-              stdio: ["ignore", "pipe", "ignore"],
-              windowsHide: true,
-            }).toString();
-            for (const f of out.split("\0")) if (f) found.add(f);
+            for (const f of lines(args, project)) found.add(f);
           } catch {
             // Not a repository, or git is missing or too slow: the normal permissions decide.
           }
         }
         return [...found];
       },
+      changed: (paths, cwd, staged) => {
+        try {
+          return lines(["diff", "--name-only", "-z", ...(staged ? ["HEAD"] : []), "--", ...paths], cwd);
+        } catch {
+          return []; // not a repository, or no commit yet: the normal permissions decide
+        }
+      },
+      // Switching a rule off would loosen a project that wants these commands blocked.
+      skip: cfg.guard.destructive === "deny" ? [] : opts.skipRules,
     },
     write: { project, home, secrets: opts.secrets, protectedPaths: cfg.guard.protectedPaths },
   };

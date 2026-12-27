@@ -138,7 +138,26 @@ var SECRET_DETECTORS = [
   { id: "stripe-live-key", label: "Stripe live key", re: /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b/g },
   { id: "google-api-key", label: "Google API key", re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
   { id: "anthropic-key", label: "Anthropic API key", re: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g },
-  { id: "openai-key", label: "OpenAI-style API key", re: /\bsk-(?:proj-)?[A-Za-z0-9]{32,}\b/g },
+  {
+    id: "openai-key",
+    label: "OpenAI-style API key",
+    re: /\bsk-(?:[A-Za-z0-9]{32,}\b|(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,})/g
+  },
+  { id: "gitlab-token", label: "GitLab token", re: /\bglpat-[A-Za-z0-9_-]{20,}/g },
+  { id: "npm-token", label: "npm token", re: /\bnpm_[A-Za-z0-9]{36}\b/g },
+  { id: "huggingface-token", label: "Hugging Face token", re: /\bhf_[A-Za-z0-9]{34,}\b/g },
+  { id: "sendgrid-key", label: "SendGrid API key", re: /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}/g },
+  {
+    id: "aws-secret-key",
+    label: "AWS secret access key",
+    re: /\baws_secret_access_key["']?\s*[:=]\s*["']?[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+])/gi
+  },
+  {
+    // Only for a host on the internet: local databases and compose services often have throwaway passwords.
+    id: "database-password",
+    label: "database password",
+    re: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s:@/"']*:(?!password|passwd|secret|changeme|example)[^\s:@/"'${}<>]{8,}@(?!127\.|10\.|192\.168\.|0\.)[\w-]+(?:\.[\w-]+)*\.(?!local\b|internal\b|example\b|test\b)[a-z0-9]{2,}\b/gi
+  },
   {
     id: "private-key",
     label: "private key block",
@@ -2345,6 +2364,13 @@ function tokenize(line) {
       i++;
       continue;
     }
+    if (c === "{" && n === "}") {
+      word += "{}";
+      inWord = true;
+      raw += "{}";
+      i++;
+      continue;
+    }
     if (c === "(" || c === ")" || c === "`" || c === "{" || c === "}") {
       if ((c === "{" || c === "}") && inWord) {
         word += c;
@@ -2389,6 +2415,21 @@ function commandWords(words) {
 function programName(word) {
   const base = word.replace(/\\/g, "/").split("/").pop() ?? word;
   return base.toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, "");
+}
+var RUN_VALUE = /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
+function unwrap(words) {
+  let w = commandWords(words);
+  for (; ; ) {
+    const p = programName(w[0] ?? "");
+    let i;
+    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
+    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
+    else if (p === "bundle" && w[1] === "exec") i = 2;
+    else return w;
+    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]) ? 2 : 1;
+    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
+    w = commandWords(w.slice(i));
+  }
 }
 
 // src/lib/verify-classifier.ts
@@ -2460,21 +2501,6 @@ function packageManager(p, a) {
   } else if (p === "npm") return null;
   const tool = a[i] ? toolMatch(programName(a[i]), a.slice(i + 1)) : null;
   return tool && scope.length > 0 ? { ...tool, name: `${prefix} ${tool.name}` } : tool;
-}
-var RUN_VALUE = /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
-function unwrap(words) {
-  let w = commandWords(words);
-  for (; ; ) {
-    const p = programName(w[0] ?? "");
-    let i;
-    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
-    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
-    else if (p === "bundle" && w[1] === "exec") i = 2;
-    else return w;
-    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]) ? 2 : 1;
-    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
-    w = commandWords(w.slice(i));
-  }
 }
 function builtin(words) {
   const w = unwrap(words);

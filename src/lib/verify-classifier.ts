@@ -8,7 +8,7 @@
 //   - a `;` or `&` after the runner → not evidence (the line's exit code belongs to a later command).
 // A runner joined only by `&&` or preceded by `;` is evidence.
 
-import { commandWords, programName, type Segment, tokenize } from "./shell-tokenize.ts";
+import { commandWords, programName, type Segment, tokenize, unwrap } from "./shell-tokenize.ts";
 
 export interface Classification {
   isVerification: boolean;
@@ -102,25 +102,6 @@ function packageManager(p: string, a: string[]): Hit | null {
   } else if (p === "npm") return null;
   const tool = a[i] ? toolMatch(programName(a[i]!), a.slice(i + 1)) : null;
   return tool && scope.length > 0 ? { ...tool, name: `${prefix} ${tool.name}` } : tool;
-}
-
-const RUN_VALUE =
-  /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
-
-/** The command that `npx`, `uv run`, `timeout 60` and the like start. */
-function unwrap(words: string[]): string[] {
-  let w = commandWords(words);
-  for (;;) {
-    const p = programName(w[0] ?? "");
-    let i: number;
-    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
-    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
-    else if (p === "bundle" && w[1] === "exec") i = 2;
-    else return w;
-    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]!) ? 2 : 1;
-    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
-    w = commandWords(w.slice(i));
-  }
 }
 
 function builtin(words: string[]): Hit | null {

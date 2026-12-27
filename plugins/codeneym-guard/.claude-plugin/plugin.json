@@ -39,6 +39,12 @@
       "title": "Hosts the browser may open",
       "description": "Pages on this computer never ask. Name test environments that shouldn't ask either, separated by commas: host, host:port, or *.host for everything below it. Leave it empty to be asked for every other address. A project can't set this.",
       "default": ""
+    },
+    "skipRules": {
+      "type": "string",
+      "title": "Rules to switch off",
+      "description": "Names of command rules that shouldn't ask you, separated by commas, for example: deploy, remote-repo-change. The name is in brackets in every question. Broad recursive deletes stay blocked, and a project that blocks risky commands overrules this.",
+      "default": ""
     }
   }
 }

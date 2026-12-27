@@ -1,5 +1,22 @@
 # Changelog: codeneym-guard
 
+## Unreleased
+
+Asks about many more commands that can't be taken back:
+
+- Cloud and cluster resources (`terraform destroy`, `kubectl delete`, `aws s3 rm --recursive`), container volumes, database resets
+  and `DELETE` without `WHERE`, merging or deleting with `gh` and `glab`, deployments, and erasing disks.
+- `git restore src` and `git checkout -- file`, if something uncommitted would be lost.
+- `rm -rf "$X"` and `xargs rm -r`, when the name isn't known. `rm -rf dist/$X` doesn't ask.
+- Sending `.env` files and keys to another computer, and running a file that was just downloaded.
+- **New option "Rules to switch off"**, for example `deploy, remote-repo-change`. A project can't set it.
+
+More kinds of secrets are blocked in files: OpenAI project keys, GitLab, npm, Hugging Face and SendGrid tokens, AWS secret keys, and
+database addresses with a password for a host on the internet.
+
+- Fix: `timeout 60`, `then`, `do` and similar words before a command hid it, so `if true; then rm -rf /; fi` wasn't blocked.
+- Fix: `scp -i key.pem …` and `git restore --staged .` no longer ask.
+
 ## 0.2.0-rc.2 (pre-release, 2026-12-23)
 
 - New: asks before Playwright opens a page that isn't on this computer. Name hosts that shouldn't ask in the new option

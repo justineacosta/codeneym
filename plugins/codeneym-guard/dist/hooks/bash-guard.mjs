@@ -302,6 +302,7 @@ function readGuardOptions(env = process.env) {
   const s = opt(env, "secrets");
   return {
     browserHosts: (opt(env, "browserHosts") ?? "").split(/[\s,;]+/).filter(Boolean),
+    skipRules: (opt(env, "skipRules") ?? "").split(/[\s,;]+/).filter(Boolean),
     destructive: d === "deny" ? "deny" : "ask",
     secrets: s === "ask" ? "ask" : "deny",
     failClosed: bool(opt(env, "failClosed"), false)
@@ -478,6 +479,13 @@ function tokenize(line) {
       i++;
       continue;
     }
+    if (c === "{" && n === "}") {
+      word += "{}";
+      inWord = true;
+      raw += "{}";
+      i++;
+      continue;
+    }
     if (c === "(" || c === ")" || c === "`" || c === "{" || c === "}") {
       if ((c === "{" || c === "}") && inWord) {
         word += c;
@@ -520,8 +528,8 @@ function commandWords(words) {
   return words.slice(i);
 }
 function programName(word) {
-  const base = word.replace(/\\/g, "/").split("/").pop() ?? word;
-  return base.toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, "");
+  const base2 = word.replace(/\\/g, "/").split("/").pop() ?? word;
+  return base2.toLowerCase().replace(/\.(exe|cmd|bat|ps1)$/, "");
 }
 function normaliseFlags(words) {
   const out = [];
@@ -535,6 +543,252 @@ function normaliseFlags(words) {
     }
   }
   return out;
+}
+var RUN_VALUE = /^(-p|-C|-k|-s|--(with|with-editable|with-requirements|extra|group|package|python|project|directory|env-file|signal|kill-after))$/;
+function unwrap(words) {
+  let w = commandWords(words);
+  for (; ; ) {
+    const p = programName(w[0] ?? "");
+    let i;
+    if (/^(npx|bunx|pnpx|g?timeout|cross-env)$/.test(p)) i = 1;
+    else if (/^(uv|poetry|pipenv|pdm|rye|hatch)$/.test(p) && w[1] === "run") i = 2;
+    else if (p === "bundle" && w[1] === "exec") i = 2;
+    else return w;
+    while (w[i]?.startsWith("-")) i += RUN_VALUE.test(w[i]) ? 2 : 1;
+    if (p.endsWith("timeout") && !/^[\d.]+[smhd]?$/.test(w[i++] ?? "")) return [];
+    w = commandWords(w.slice(i));
+  }
+}
+var XARGS_VALUE = /^(-[IndLPsaE]|--(max-args|max-procs|replace|delimiter|arg-file))$/;
+function bare(words) {
+  let k = 0;
+  while (/^(if|then|elif|else|while|until|do|!)$/.test(words[k] ?? "")) k++;
+  const w = unwrap(words.slice(k));
+  if (programName(w[0] ?? "") !== "xargs") return w;
+  let i = 1;
+  while (w[i]?.startsWith("-")) i += XARGS_VALUE.test(w[i]) ? 2 : 1;
+  return unwrap(w.slice(i));
+}
+
+// src/guard/service-rules.ts
+var VALUE_FLAGS = /^(?:--(?:access|tag|registry|otp|filter|workspace|prefix|dir|cwd|manifest-path|repo|namespace|context|kubeconfig|profile|region|output|project|subscription|host|cluster|stage|only)|-[FwCRnHlo])$/;
+function plainArgs(args) {
+  return args.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.test(args[i - 1] ?? ""));
+}
+var harmless = (a) => a.some((x) => /^(--help|--dry-?run(=(?!none|false).*)?)$/.test(x)) || a.at(-1) === "-h";
+var PACKAGE_MANAGERS = /^(npm|pnpm|yarn|bun)$/;
+var LOCAL_TOOLS = /^(prisma|vercel|wrangler|netlify|firebase|sequelize|sequelize-cli|serverless|sls|cdk|supabase|typeorm)$/;
+function localTool(w) {
+  if (!PACKAGE_MANAGERS.test(programName(w[0] ?? ""))) return w;
+  let i = 1;
+  if (/^(exec|dlx|x)$/.test(w[1] ?? "")) i = w[2] === "--" ? 3 : 2;
+  return LOCAL_TOOLS.test(w[i] ?? "") ? w.slice(i) : w;
+}
+var has = (a, ...any) => a.some((x) => any.includes(x));
+var INFRA = "This deletes or replaces cloud, cluster or infrastructure resources, which can't be undone from here.";
+var DATA = "This deletes container volumes, and with them the data in them.";
+var DB = "This drops, resets or empties a database.";
+var REPO = "This deletes or merges something on the hosting site, where others see it.";
+var DEPLOY = "This deploys or uploads a build to a place that others use.";
+var DISK = "This overwrites or formats a disk.";
+var deletesVolumes = (a, p) => p[0] === "volume" && has(p, "rm", "remove", "prune") || p[0] === "system" && p[1] === "prune" && has(a, "--volumes") || p[0] === "compose" && has(p, "down") && has(a.slice(a.indexOf("down")), "-v", "--volumes");
+var railsTask = (_, p) => p.some((x) => /^db:(drop|reset|purge|truncate_all|schema:load|migrate:reset)(:|$)/.test(x));
+var RULES = [
+  [
+    /^(terraform|tofu|terragrunt)$/,
+    "infrastructure-delete",
+    INFRA,
+    (a, p) => has(p, "destroy") || has(p, "apply") && a.some((x) => /^--?(auto-approve|destroy)(=true)?$/.test(x))
+  ],
+  [
+    /^pulumi$/,
+    "infrastructure-delete",
+    INFRA,
+    (_, p) => p[0] === "destroy" || p[0] === "stack" && p[1] === "rm"
+  ],
+  [/^(cdk|eksctl)$/, "infrastructure-delete", INFRA, (_, p) => has(p.slice(0, 1), "destroy", "delete")],
+  [/^(serverless|sls)$/, "infrastructure-delete", INFRA, (_, p) => p[0] === "remove"],
+  [/^(kubectl|oc)$/, "infrastructure-delete", INFRA, (_, p) => p[0] === "delete"],
+  [/^helm$/, "infrastructure-delete", INFRA, (_, p) => has(p.slice(0, 1), "uninstall", "delete", "un")],
+  [
+    /^aws$/,
+    "infrastructure-delete",
+    INFRA,
+    (a, p) => p[0] === "s3" ? p[1] === "rb" || p[1] === "rm" && has(a, "--recursive") || p[1] === "sync" && has(a, "--delete") : /^(delete|terminate|purge)-/.test(p[1] ?? "")
+  ],
+  [/^(gcloud|az|doctl)$/, "infrastructure-delete", INFRA, (_, p) => has(p, "delete", "purge")],
+  [
+    /^gsutil$/,
+    "infrastructure-delete",
+    INFRA,
+    (a, p) => has(p, "rb") || has(p, "rm") && has(a, "-r", "-R")
+  ],
+  [
+    /^(fly|flyctl|heroku)$/,
+    "infrastructure-delete",
+    INFRA,
+    (_, p) => p.some((x) => /^(apps:)?destroy$/.test(x))
+  ],
+  [/^(docker|podman|nerdctl)$/, "container-data-delete", DATA, deletesVolumes],
+  [
+    /^(docker|podman)-compose$/,
+    "container-data-delete",
+    DATA,
+    (a, p) => deletesVolumes(a, ["compose", ...p])
+  ],
+  [/^redis-cli$/, "database-destruction", DB, (_, p) => p.some((x) => /^flush(all|db)$/i.test(x))],
+  [
+    /^prisma$/,
+    "database-destruction",
+    DB,
+    (a, p) => p[0] === "migrate" && p[1] === "reset" || p[0] === "db" && p[1] === "push" && has(a, "--force-reset", "--accept-data-loss")
+  ],
+  [/^(rails|rake)$/, "database-destruction", DB, railsTask],
+  [
+    /^php$/,
+    "database-destruction",
+    DB,
+    (_, p) => p[0] === "artisan" && /^(migrate:(fresh|reset|refresh)|db:wipe)$/.test(p[1] ?? "")
+  ],
+  [
+    /^python3?$/,
+    "database-destruction",
+    DB,
+    (_, p) => /(^|\/)manage\.py$/.test(p[0] ?? "") && has(p.slice(1, 2), "flush", "reset_db")
+  ],
+  [/^sequelize(-cli)?$/, "database-destruction", DB, (_, p) => has(p, "db:drop", "db:migrate:undo:all")],
+  [/^typeorm$/, "database-destruction", DB, (_, p) => has(p, "schema:drop")],
+  [/^mix$/, "database-destruction", DB, (_, p) => has(p, "ecto.drop", "ecto.reset")],
+  [/^supabase$/, "database-destruction", DB, (_, p) => p[0] === "db" && p[1] === "reset"],
+  [
+    /^(gh|glab)$/,
+    "remote-repo-change",
+    REPO,
+    (a, p) => has(p.slice(0, 1), "repo", "release") && p[1] === "delete" || has(p.slice(0, 1), "pr", "mr") && p[1] === "merge" || p[0] === "api" && /(^| )(-X ?|--method[ =])delete( |$)/i.test(a.join(" "))
+  ],
+  [
+    /^vercel$/,
+    "deploy",
+    DEPLOY,
+    (a, p) => has(a, "--prod", "--target=production") || has(p.slice(0, 1), "promote", "rollback")
+  ],
+  [/^netlify$/, "deploy", DEPLOY, (a, p) => p[0] === "deploy" && has(a, "--prod", "-p")],
+  [
+    /^(wrangler|fly|flyctl|firebase|serverless|sls|cdk|eb|sam|gcloud)$/,
+    "deploy",
+    DEPLOY,
+    (_, p) => has(p, "deploy")
+  ],
+  [
+    /^(docker|podman)$/,
+    "deploy",
+    DEPLOY,
+    (_, p) => p[0] === "push" && !/^(localhost|127\.)/.test(p[1] ?? "")
+  ],
+  [
+    /^dd$/,
+    "disk-erase",
+    DISK,
+    (a) => a.some((x) => /^of=\/dev\/(?!(null|zero|stdout|stderr|tty|shm)\b)/.test(x))
+  ],
+  [/^(mkfs(\..+)?|wipefs|shred)$/, "disk-erase", DISK, (_, p) => p.some((x) => x.startsWith("/dev/"))],
+  [/^(format-volume|clear-disk|remove-partition|initialize-disk|diskpart)$/, "disk-erase", DISK, () => true],
+  [/^diskutil$/, "disk-erase", DISK, (_, p) => /^(erase|reformat|partitionDisk|zeroDisk)/.test(p[0] ?? "")],
+  [/^format$/, "disk-erase", DISK, (_, p) => /^[a-z]:$/i.test(p[0] ?? "")]
+];
+var RAW_DISK = /^(?:\d?>>?)?\/dev\/(sd|hd|vd|nvme|mmcblk|disk|rdisk)\w*/;
+function serviceRule(words) {
+  const w = localTool(words);
+  const prog = programName(w[0] ?? "");
+  const args = w.slice(1);
+  if (args.some((x, i) => RAW_DISK.test(x) && (x.includes(">") || /^\d?>>?$/.test(args[i - 1] ?? ""))))
+    return { rule: "disk-erase", reason: DISK };
+  if (harmless(args)) return null;
+  const plain = plainArgs(args);
+  for (const [program, rule, reason, test] of RULES)
+    if (program.test(prog) && test(args, plain)) return { rule, reason };
+  return null;
+}
+
+// src/guard/transfer-rules.ts
+var base = (p) => p.replaceAll("\\", "/").split("/").pop() ?? p;
+var unquoted = (w) => w.replace(/^["']|["']$/g, "");
+function isSecretFile(path) {
+  const p = unquoted(path).replaceAll("\\", "/");
+  const name = base(p);
+  if (/\.pub$|^known_hosts/.test(name) || /^\.env\.(example|sample|template|dist|defaults)$/i.test(name))
+    return false;
+  return /^\.env($|\.)/i.test(name) || /^(id_(rsa|dsa|ecdsa|ed25519)|.+\.(pem|key|p12|pfx|jks|keystore))$/i.test(name) || /(^|\/)(\.aws\/credentials|\.npmrc|\.pypirc|\.netrc|_netrc|\.docker\/config\.json|\.git-credentials|\.kube\/config)$/i.test(
+    p
+  );
+}
+var SENDERS = /^(curl|wget|http|https|xh|nc|ncat|netcat|ssh|ftp|iwr|irm|invoke-webrequest|invoke-restmethod)$/;
+var COPIERS = /^(scp|rsync|sftp|aws|gsutil|gcloud|rclone|az)$/;
+var REMOTE = /^(?![a-z]:[\\/])[^\s/\\]+:/i;
+var COPY_VALUE = /^(-[iFoPSJcle]|--rsh|--exclude|--include)$/;
+function sendsFile(prog, args) {
+  if (/^(curl|http|https|xh)$/.test(prog))
+    return args.some((a, i) => {
+      if (/^(-T|--upload-file)$/.test(args[i - 1] ?? "")) return isSecretFile(a);
+      const file = /^(?:-T|--upload-file=)(.+)$/.exec(a)?.[1] ?? /[@<]([^@;,]+)/.exec(a)?.[1] ?? /\$\(\s*(?:cat\s|<)\s*([^)]+)\)/.exec(a)?.[1];
+      return file !== void 0 && isSecretFile(file.trim());
+    });
+  if (prog === "wget")
+    return args.some(
+      (a, i) => isSecretFile(
+        /^--(?:post|body)-file(?:=(.+))?$/.exec(a)?.[1] ?? (/^--(post|body)-file$/.test(args[i - 1] ?? "") ? a : "x")
+      )
+    );
+  if (/^(iwr|irm|invoke-webrequest|invoke-restmethod)$/.test(prog))
+    return args.some((a, i) => /^-infile$/i.test(args[i - 1] ?? "") && isSecretFile(a));
+  if (prog === "gh") return args[0] === "gist" && args[1] === "create" && args.some(isSecretFile);
+  if (!COPIERS.test(prog)) return false;
+  const names = args.filter((a, i) => !a.startsWith("-") && !COPY_VALUE.test(args[i - 1] ?? ""));
+  return REMOTE.test(names.at(-1) ?? "") && names.slice(0, -1).some((n) => !REMOTE.test(n) && isSecretFile(n));
+}
+function sendsSecret(segments) {
+  let piped = false;
+  let sender = false;
+  for (const seg of segments) {
+    const words = bare(seg.words);
+    const prog = programName(words[0] ?? "");
+    const args = words.slice(1);
+    if (seg.op !== "|") piped = false;
+    if (sendsFile(prog, args)) return true;
+    if (piped && SENDERS.test(prog)) return true;
+    const reads = args.some(isSecretFile);
+    if (seg.op === "sub" && sender && reads) return true;
+    sender = SENDERS.test(prog);
+    if (reads && !sender && !COPIERS.test(prog)) piped = true;
+  }
+  return false;
+}
+var DOWNLOADS = /^(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)$/;
+function written(prog, args) {
+  const out = [];
+  const url = args.find((a) => /^https?:|^[\w.-]+\.\w+\//.test(a));
+  const urlName = url ? base(url.split(/[?#]/)[0]) : "";
+  args.forEach((a, i) => {
+    const next = args[i + 1] ?? "";
+    if (/^(-o|--output|-outfile|--output-document|\d?>)$/i.test(a) && !(prog === "curl" && a === "-O"))
+      out.push(base(unquoted(next)));
+    const joined = /^(?:--output=|--output-document=|\d?>)(.+)$/.exec(a)?.[1];
+    if (joined) out.push(base(unquoted(joined)));
+  });
+  if (prog === "wget" || prog === "curl" && args.some((a) => /^(-[a-zA-Z]*O|--remote-name)$/.test(a)))
+    out.push(urlName);
+  return out.filter((x) => x !== "" && x !== "-");
+}
+function runsDownload(segments, isInterpreter) {
+  const files = /* @__PURE__ */ new Set();
+  for (const seg of segments) {
+    const words = bare(seg.words);
+    const prog = programName(words[0] ?? "");
+    if (DOWNLOADS.test(prog)) for (const f of written(prog, words.slice(1))) files.add(f);
+    else if (files.has(base(words[0] ?? "")) || isInterpreter(prog) && files.has(base(words.slice(1).find((a) => !a.startsWith("-")) ?? "")))
+      return true;
+  }
+  return false;
 }
 
 // src/guard/bash-rules.ts
@@ -569,8 +823,8 @@ var DOWNLOADERS = /* @__PURE__ */ new Set([
 ]);
 var RM_PROGRAMS = /* @__PURE__ */ new Set(["rm", "remove-item", "ri", "del", "erase", "rd", "rmdir"]);
 var PUBLISH = [
-  ["npm", (a) => a[0] === "publish"],
-  ["pnpm", (a) => a[0] === "publish"],
+  ["npm", (a) => a[0] === "publish" || a[0] === "unpublish"],
+  ["pnpm", (a) => a[0] === "publish" || a[0] === "unpublish"],
   ["yarn", (a) => a[0] === "publish" || a[0] === "npm" && a[1] === "publish"],
   ["bun", (a) => a[0] === "publish"],
   ["cargo", (a) => a[0] === "publish"],
@@ -599,7 +853,27 @@ var WRITE_PROGRAMS = /* @__PURE__ */ new Set([
   "scp"
 ]);
 var DB_CLIENTS = /\b(psql|mysql|mariadb|sqlite3|sqlcmd|mongosh|mongo|cockroach|clickhouse-client|duckdb|bq|snowsql)\b/i;
-var DB_DESTRUCTIVE = /\b(drop\s+(database|schema|table)|truncate\s+(table\s+)?\w)/i;
+var DB_DESTRUCTIVE = /\b(drop\s+(database|schema|table)|truncate\s+(table\s+)?\w)|\bdropDatabase\(|\.drop\(\)|\bdeleteMany\(\{\s*\}\)/i;
+var DB_DELETE_ALL = /\bdelete\s+from\s(?![^;]*\bwhere\b)/i;
+function assignments(command, known) {
+  const vars = new Map(known ?? []);
+  const seen = /* @__PURE__ */ new Set();
+  const re = /(?:^|[\s;&|(])\$?([A-Za-z_]\w*)\s?=\s?("[^"]*"|'[^']*'|\$\([^)]*\)|[^\s;&|)]+)/g;
+  for (const [, name, raw] of command.matchAll(re)) {
+    const value = raw.replace(/^["']|["']$/g, "");
+    const temp = /^\$\(\s*mktemp\b/.test(value) ? "./.tmp" : null;
+    vars.set(name, seen.has(name) ? null : temp ?? (/[$`]/.test(value) ? null : value));
+    seen.add(name);
+  }
+  return vars;
+}
+var fillIn = (word, env) => word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (all, a, b) => env.vars?.get(a ?? b) ?? all);
+function unknownTarget(raw, env) {
+  const at = raw.search(/\$|`|%\w+%/);
+  if (at < 0) return false;
+  const folder = raw.slice(0, raw.slice(0, at).lastIndexOf("/") + 1);
+  return /^(\.\/)*$/.test(folder) || broadTarget(`${folder}x`, env) !== null;
+}
 function isProtected(branch, env) {
   return env.protectedBranches.some((g) => globToRegExp(g).test(branch));
 }
@@ -636,7 +910,7 @@ function findDelete(words) {
   return { starts: starts.length ? starts : ["."], filtered: args.some((a) => FIND_FILTER.test(a)) };
 }
 function recursiveDelete(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const find = findDelete(words);
   if (find) {
@@ -653,7 +927,7 @@ function recursiveDelete(seg, env) {
   const args = normaliseFlags(words.slice(1));
   const recursive = args.includes("-r") || args.includes("--recursive") || args.includes("-recurse") || args.some((a) => /^\/s$/i.test(a));
   if (!recursive) return null;
-  const targets = words.slice(1).filter((a) => !a.startsWith("-") && !/^\/[sq]$/i.test(a));
+  const targets = words.slice(1).filter((a) => !a.startsWith("-") && !/^\/[sq]$/i.test(a)).map((a) => fillIn(a, env));
   for (const t of targets) {
     const hit = broadTarget(t, env);
     if (hit !== null) {
@@ -664,32 +938,45 @@ function recursiveDelete(seg, env) {
       };
     }
   }
+  const fromInput = programName(unwrap(seg.words)[0] ?? "") === "xargs" || targets.length === 0 && seg.op === "|";
+  if (fromInput || targets.some((t) => unknownTarget(t, env))) return unknownDelete(env);
   return null;
 }
+var unknownDelete = (env) => ({
+  decision: env.destructive,
+  rule: "recursive-delete-unknown",
+  reason: "This deletes folders whose names are only known when the command runs, from a variable or another command. If one is empty or wrong, it can delete far more. Write the paths out, or approve it."
+});
+function listFiles(files) {
+  const show = files.slice(0, 3).map((f) => {
+    const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
+    return `"${clean.length > 60 ? `${clean.slice(0, 59)}…` : clean}"`;
+  });
+  return `${show.join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}`;
+}
 function deleteWithoutCopy(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const find = findDelete(words);
   if (find?.filtered || !find && !RM_PROGRAMS.has(programName(words[0] ?? ""))) return null;
   const targets = (find?.starts ?? words.slice(1)).map((a) => a.replace(/^["']|["']$/g, "")).filter((a) => a && !a.startsWith("-") && !/^\/[a-z]$/i.test(a) && !/[$%`]/.test(a));
   if (targets.length === 0) return null;
   const files = env.withoutCopy(targets, env.cwd);
   if (files.length === 0) return null;
-  const show = files.slice(0, 3).map((f) => {
-    const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
-    return `"${clean.length > 60 ? `${clean.slice(0, 59)}…` : clean}"`;
-  });
-  const more = files.length > 3 ? ` and ${files.length - 3} more` : "";
   return {
     decision: env.destructive,
     rule: "delete-without-copy",
-    reason: `Git has no copy of ${show.join(", ")}${more}, so this delete can't be undone. codeneym-guard asks before doing this.`
+    reason: `Git has no copy of ${listFiles(files)}, so this delete can't be undone. codeneym-guard asks before doing this.`
   };
 }
 function gitRules(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   if (programName(words[0] ?? "") !== "git") return null;
   let i = 1;
-  while (words[i]?.startsWith("-")) i += words[i] === "-C" || words[i] === "-c" ? 2 : 1;
+  let dir = env.cwd;
+  while (words[i]?.startsWith("-")) {
+    if (words[i] === "-C") dir = resolve3(dir, expandHome(words[i + 1] ?? ".", env));
+    i += words[i] === "-C" || words[i] === "-c" ? 2 : 1;
+  }
   const sub = words[i];
   const args = words.slice(i + 1);
   const flags = normaliseFlags(args);
@@ -773,10 +1060,23 @@ function gitRules(seg, env) {
     case "checkout":
     case "restore":
     case "switch": {
+      const has2 = (...f) => args.some((a) => f.includes(a));
+      const worktree = has2("-W", "--worktree");
+      if (sub === "restore" && has2("-S", "--staged") && !worktree) return null;
       const all = sub !== "switch" && args.some((a) => a === "." || a === "./");
       const forced = sub !== "restore" && (flags.includes("-f") || flags.includes("--force") || flags.includes("--discard-changes"));
       if ((all || forced) && env.isDirty() !== false)
         return ask("git-discard-changes", `This \`git ${sub}\` discards uncommitted changes.`);
+      if (sub === "switch" || has2("-b", "-B", "--orphan", "-p", "--patch")) return null;
+      const names = args.filter((a, k) => !a.startsWith("-") && !/^(-s|--source)$/.test(args[k - 1] ?? ""));
+      const end = args.indexOf("--");
+      const fromCommit = end < 0 ? names.length > 1 : args.slice(0, end).some((a) => !a.startsWith("-"));
+      const lost = names.length ? env.changed(names, dir, sub === "restore" ? worktree : fromCommit) : [];
+      if (lost.length > 0)
+        return ask(
+          "git-discard-changes",
+          `This \`git ${sub}\` discards uncommitted changes in ${listFiles(lost)}. Git has no copy of them.`
+        );
       return null;
     }
     default:
@@ -786,7 +1086,7 @@ function gitRules(seg, env) {
 function remoteScript(segments, env) {
   let downloaderSeen = false;
   for (const seg of segments) {
-    const words = commandWords(seg.words);
+    const words = bare(seg.words);
     const prog = programName(words[0] ?? "");
     if (DOWNLOADERS.has(prog)) {
       downloaderSeen = true;
@@ -799,7 +1099,7 @@ function remoteScript(segments, env) {
         reason: "This downloads a script and runs it immediately without review. codeneym-guard asks before running remote code."
       };
     }
-    if (SHELLS.has(prog) && segments.some((s) => s.op === "sub" && DOWNLOADERS.has(programName(commandWords(s.words)[0] ?? "")))) {
+    if (SHELLS.has(prog) && segments.some((s) => s.op === "sub" && DOWNLOADERS.has(programName(bare(s.words)[0] ?? "")))) {
       return {
         decision: env.destructive,
         rule: "remote-script",
@@ -810,7 +1110,7 @@ function remoteScript(segments, env) {
   return null;
 }
 function permissionBlast(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const args = words.slice(1);
   const recursive = args.includes("-R") || args.includes("--recursive") || normaliseFlags(args).includes("-r");
@@ -834,10 +1134,11 @@ function permissionBlast(seg, env) {
   return null;
 }
 function credentialWrite(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const hasRedirect = seg.raw.includes(">");
-  const targetsCred = words.some((w) => CREDENTIAL_PATH_RE.test(expandHome(w.replace(/^\d?>>?/, ""), env)));
+  const names = prog === "scp" || prog === "rsync" ? words.slice(-1) : words;
+  const targetsCred = names.some((w) => CREDENTIAL_PATH_RE.test(expandHome(w.replace(/^\d?>>?/, ""), env)));
   if (targetsCred && (hasRedirect || WRITE_PROGRAMS.has(prog))) {
     return {
       decision: env.destructive,
@@ -848,7 +1149,7 @@ function credentialWrite(seg, env) {
   return null;
 }
 function databaseDestruction(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   if (prog === "dropdb")
     return {
@@ -856,21 +1157,17 @@ function databaseDestruction(seg, env) {
       rule: "database-destruction",
       reason: "`dropdb` deletes a database."
     };
-  if (DB_CLIENTS.test(prog) && DB_DESTRUCTIVE.test(seg.raw)) {
+  if (DB_CLIENTS.test(prog) && (DB_DESTRUCTIVE.test(seg.raw) || DB_DELETE_ALL.test(seg.raw))) {
     return {
       decision: env.destructive,
       rule: "database-destruction",
-      reason: "This SQL drops or truncates data in a database."
+      reason: "This SQL drops tables or deletes all their data in a database."
     };
   }
   return null;
 }
-var VALUE_FLAGS = /^(?:--(?:access|tag|registry|otp|filter|workspace|prefix|dir|cwd|manifest-path|repo)|-[FwCR])$/;
-function plainArgs(args) {
-  return args.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.test(args[i - 1] ?? ""));
-}
 function publish(seg, env) {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const args = plainArgs(words.slice(1));
   for (const [p, test] of PUBLISH) {
@@ -878,7 +1175,7 @@ function publish(seg, env) {
       return {
         decision: env.destructive,
         rule: "package-publish",
-        reason: `\`${p} ${args.slice(0, 2).join(" ")}\` publishes a package or release to a public registry.`
+        reason: `\`${p} ${args.slice(0, 2).join(" ")}\` changes what a public registry offers to others.`
       };
     }
   }
@@ -914,7 +1211,8 @@ var SEGMENT_RULES = [
   permissionBlast,
   credentialWrite,
   databaseDestruction,
-  publish
+  publish,
+  services
 ];
 function innerCommand(words) {
   const prog = programName(words[0] ?? "");
@@ -929,10 +1227,16 @@ function innerCommand(words) {
 }
 var withSlashes = (command) => command.replaceAll("\\", "/");
 var MAX_NESTING = 3;
-function evaluateCommand(command, env, nesting = 0) {
+var PWD_RE = /\$\(pwd\)|`pwd`/g;
+function services(seg, env) {
+  const hit = serviceRule(bare(seg.words));
+  return hit && { decision: env.destructive, ...hit };
+}
+function evaluateCommand(command, outer, nesting = 0) {
+  const env = { ...outer, vars: assignments(command, outer.vars) };
   let segments;
   try {
-    segments = tokenize(command.replace(/\$\(pwd\)|`pwd`/g, () => "$PWD"));
+    segments = tokenize(command.replace(PWD_RE, () => "$PWD"));
   } catch (err) {
     if (err instanceof ParseError) return fallback(command, env);
     throw err;
@@ -944,7 +1248,7 @@ function evaluateCommand(command, env, nesting = 0) {
     return folders.get(0) ?? env.cwd;
   };
   for (const seg of segments) {
-    const words = commandWords(seg.words);
+    const words = bare(seg.words);
     const prog = programName(words[0] ?? "");
     if (/^(?:cd|set-location|pushd|popd)$/.test(prog)) {
       const to = words[1]?.replace(/^["']|["']$/g, "");
@@ -972,8 +1276,25 @@ function evaluateCommand(command, env, nesting = 0) {
   }
   const rs = remoteScript(segments, env);
   if (rs) verdicts.push(rs);
-  if (verdicts.length === 0) return null;
-  return verdicts.find((v) => v.decision === "deny") ?? verdicts[0];
+  else if (runsDownload(segments, (p) => SHELLS.has(p)))
+    verdicts.push({
+      decision: env.destructive,
+      rule: "remote-script",
+      reason: "This downloads a file and runs it without anyone having read it. codeneym-guard asks before that."
+    });
+  if (sendsSecret(segments))
+    verdicts.push({
+      decision: env.destructive,
+      rule: "secret-upload",
+      reason: "This sends a file with keys or passwords to another computer."
+    });
+  if (/\b(rm\s+(-\w+\s+)*-\w*r\w*|remove-item\b[^;&|\n]*-r\w*)\b[^;&|\n]*(\$\(|`)/i.test(
+    command.replace(PWD_RE, "$PWD")
+  ))
+    verdicts.push(unknownDelete(env));
+  const active = verdicts.filter((v) => v.rule === "recursive-delete-broad" || !env.skip.includes(v.rule));
+  if (active.length === 0) return null;
+  return active.find((v) => v.decision === "deny") ?? active[0];
 }
 
 // src/guard/common.ts
@@ -986,6 +1307,13 @@ function guardEnvs(input, env = process.env) {
   const opts = readGuardOptions(env);
   const cfg = loadProjectConfig(project).config;
   const home = homedir();
+  const lines = (args, cwd) => execFileSync("git", args, {
+    cwd,
+    timeout: 1500,
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+    windowsHide: true
+  }).toString().split("\0").filter(Boolean);
   let branch;
   let dirty;
   return {
@@ -1030,19 +1358,21 @@ function guardEnvs(input, env = process.env) {
               "--",
               rel === "" ? "." : `./${rel}`
             ];
-            const out = execFileSync("git", args, {
-              cwd: project,
-              timeout: 1500,
-              maxBuffer: 16 * 1024 * 1024,
-              stdio: ["ignore", "pipe", "ignore"],
-              windowsHide: true
-            }).toString();
-            for (const f of out.split("\0")) if (f) found.add(f);
+            for (const f of lines(args, project)) found.add(f);
           } catch {
           }
         }
         return [...found];
-      }
+      },
+      changed: (paths, cwd, staged) => {
+        try {
+          return lines(["diff", "--name-only", "-z", ...staged ? ["HEAD"] : [], "--", ...paths], cwd);
+        } catch {
+          return [];
+        }
+      },
+      // Switching a rule off would loosen a project that wants these commands blocked.
+      skip: cfg.guard.destructive === "deny" ? [] : opts.skipRules
     },
     write: { project, home, secrets: opts.secrets, protectedPaths: cfg.guard.protectedPaths }
   };

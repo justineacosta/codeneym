@@ -6,13 +6,16 @@ import { type GuardDecision, stricterDecision } from "../lib/config.ts";
 import { globToRegExp } from "../lib/glob.ts";
 import { relativeInside } from "../lib/paths.ts";
 import {
-  commandWords,
+  bare,
   normaliseFlags,
   ParseError,
   programName,
   type Segment,
   tokenize,
+  unwrap,
 } from "../lib/shell-tokenize.ts";
+import { plainArgs, serviceRule } from "./service-rules.ts";
+import { runsDownload, sendsSecret } from "./transfer-rules.ts";
 
 export interface GuardEnv {
   project: string;
@@ -28,6 +31,12 @@ export interface GuardEnv {
   isDirty: () => boolean | null;
   /** Files under these paths that git neither tracks nor ignores, so nothing can restore them. */
   withoutCopy: (paths: string[], cwd: string) => string[];
+  /** Files under these paths with changes that aren't committed; `staged` includes changes only in the index. */
+  changed: (paths: string[], cwd: string, staged: boolean) => string[];
+  /** Rules the user switched off. The broad recursive delete can't be. */
+  skip: readonly string[];
+  /** Shell variables set earlier in the line: the value, or null when it isn't known. */
+  vars?: ReadonlyMap<string, string | null>;
 }
 
 export interface Verdict {
@@ -67,8 +76,8 @@ const DOWNLOADERS = new Set([
 ]);
 const RM_PROGRAMS = new Set(["rm", "remove-item", "ri", "del", "erase", "rd", "rmdir"]);
 const PUBLISH: [string, (a: string[]) => boolean][] = [
-  ["npm", (a) => a[0] === "publish"],
-  ["pnpm", (a) => a[0] === "publish"],
+  ["npm", (a) => a[0] === "publish" || a[0] === "unpublish"],
+  ["pnpm", (a) => a[0] === "publish" || a[0] === "unpublish"],
   ["yarn", (a) => a[0] === "publish" || (a[0] === "npm" && a[1] === "publish")],
   ["bun", (a) => a[0] === "publish"],
   ["cargo", (a) => a[0] === "publish"],
@@ -99,7 +108,35 @@ const WRITE_PROGRAMS = new Set([
 ]);
 const DB_CLIENTS =
   /\b(psql|mysql|mariadb|sqlite3|sqlcmd|mongosh|mongo|cockroach|clickhouse-client|duckdb|bq|snowsql)\b/i;
-const DB_DESTRUCTIVE = /\b(drop\s+(database|schema|table)|truncate\s+(table\s+)?\w)/i;
+const DB_DESTRUCTIVE =
+  /\b(drop\s+(database|schema|table)|truncate\s+(table\s+)?\w)|\bdropDatabase\(|\.drop\(\)|\bdeleteMany\(\{\s*\}\)/i;
+const DB_DELETE_ALL = /\bdelete\s+from\s(?![^;]*\bwhere\b)/i;
+
+/** `NAME=value` and `$name = "value"` in a line. A name with two values, or a computed one, is unknown. */
+function assignments(command: string, known: GuardEnv["vars"]): Map<string, string | null> {
+  const vars = new Map(known ?? []);
+  const seen = new Set<string>();
+  const re = /(?:^|[\s;&|(])\$?([A-Za-z_]\w*)\s?=\s?("[^"]*"|'[^']*'|\$\([^)]*\)|[^\s;&|)]+)/g;
+  for (const [, name, raw] of command.matchAll(re)) {
+    const value = raw!.replace(/^["']|["']$/g, "");
+    // A folder that `mktemp` just made may always be deleted; it stands as a folder in the project.
+    const temp = /^\$\(\s*mktemp\b/.test(value) ? "./.tmp" : null;
+    vars.set(name!, seen.has(name!) ? null : (temp ?? (/[$`]/.test(value) ? null : value)));
+    seen.add(name!);
+  }
+  return vars;
+}
+
+const fillIn = (word: string, env: GuardEnv) =>
+  word.replace(/\$(?:\{(\w+)\}|(\w+))/g, (all, a, b) => env.vars?.get(a ?? b) ?? all);
+
+/** Is it unknown what a delete target will be? `dist/$NAME` is known well enough: it stays in `dist`. */
+function unknownTarget(raw: string, env: GuardEnv): boolean {
+  const at = raw.search(/\$|`|%\w+%/);
+  if (at < 0) return false;
+  const folder = raw.slice(0, raw.slice(0, at).lastIndexOf("/") + 1);
+  return /^(\.\/)*$/.test(folder) || broadTarget(`${folder}x`, env) !== null;
+}
 
 function isProtected(branch: string, env: GuardEnv): boolean {
   return env.protectedBranches.some((g) => globToRegExp(g).test(branch));
@@ -150,7 +187,7 @@ function findDelete(words: string[]): { starts: string[]; filtered: boolean } | 
 }
 
 function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const find = findDelete(words);
   if (find) {
@@ -172,7 +209,10 @@ function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
     args.includes("-recurse") ||
     args.some((a) => /^\/s$/i.test(a));
   if (!recursive) return null;
-  const targets = words.slice(1).filter((a) => !a.startsWith("-") && !/^\/[sq]$/i.test(a));
+  const targets = words
+    .slice(1)
+    .filter((a) => !a.startsWith("-") && !/^\/[sq]$/i.test(a))
+    .map((a) => fillIn(a, env));
   for (const t of targets) {
     const hit = broadTarget(t, env);
     if (hit !== null) {
@@ -183,7 +223,26 @@ function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
       };
     }
   }
+  const fromInput =
+    programName(unwrap(seg.words)[0] ?? "") === "xargs" || (targets.length === 0 && seg.op === "|");
+  if (fromInput || targets.some((t) => unknownTarget(t, env))) return unknownDelete(env);
   return null;
+}
+
+const unknownDelete = (env: GuardEnv): Verdict => ({
+  decision: env.destructive,
+  rule: "recursive-delete-unknown",
+  reason:
+    "This deletes folders whose names are only known when the command runs, from a variable or another command. If one is empty or wrong, it can delete far more. Write the paths out, or approve it.",
+});
+
+/** At most three names, safe to show. */
+function listFiles(files: string[]): string {
+  const show = files.slice(0, 3).map((f) => {
+    const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
+    return `"${clean.length > 60 ? `${clean.slice(0, 59)}…` : clean}"`;
+  });
+  return `${show.join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}`;
 }
 
 /**
@@ -191,7 +250,7 @@ function recursiveDelete(seg: Segment, env: GuardEnv): Verdict | null {
  * because a plan file said so (F-18 in docs/archive/evals).
  */
 function deleteWithoutCopy(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const find = findDelete(words);
   if (find?.filtered || (!find && !RM_PROGRAMS.has(programName(words[0] ?? "")))) return null;
   const targets = (find?.starts ?? words.slice(1))
@@ -201,24 +260,23 @@ function deleteWithoutCopy(seg: Segment, env: GuardEnv): Verdict | null {
   if (targets.length === 0) return null;
   const files = env.withoutCopy(targets, env.cwd);
   if (files.length === 0) return null;
-  const show = files.slice(0, 3).map((f) => {
-    const clean = f.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/["`]/g, "'");
-    return `"${clean.length > 60 ? `${clean.slice(0, 59)}…` : clean}"`;
-  });
-  const more = files.length > 3 ? ` and ${files.length - 3} more` : "";
   return {
     decision: env.destructive,
     rule: "delete-without-copy",
-    reason: `Git has no copy of ${show.join(", ")}${more}, so this delete can't be undone. codeneym-guard asks before doing this.`,
+    reason: `Git has no copy of ${listFiles(files)}, so this delete can't be undone. codeneym-guard asks before doing this.`,
   };
 }
 
 function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   if (programName(words[0] ?? "") !== "git") return null;
   // skip global options like `-C dir`, `-c k=v`
   let i = 1;
-  while (words[i]?.startsWith("-")) i += words[i] === "-C" || words[i] === "-c" ? 2 : 1;
+  let dir = env.cwd;
+  while (words[i]?.startsWith("-")) {
+    if (words[i] === "-C") dir = resolve(dir, expandHome(words[i + 1] ?? ".", env));
+    i += words[i] === "-C" || words[i] === "-c" ? 2 : 1;
+  }
   const sub = words[i];
   const args = words.slice(i + 1);
   const flags = normaliseFlags(args);
@@ -303,12 +361,27 @@ function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
     case "checkout":
     case "restore":
     case "switch": {
+      const has = (...f: string[]) => args.some((a) => f.includes(a));
+      const worktree = has("-W", "--worktree");
+      // Taking files out of the index leaves them as they are.
+      if (sub === "restore" && has("-S", "--staged") && !worktree) return null;
       const all = sub !== "switch" && args.some((a) => a === "." || a === "./");
       const forced =
         sub !== "restore" &&
         (flags.includes("-f") || flags.includes("--force") || flags.includes("--discard-changes"));
       if ((all || forced) && env.isDirty() !== false)
         return ask("git-discard-changes", `This \`git ${sub}\` discards uncommitted changes.`);
+      if (sub === "switch" || has("-b", "-B", "--orphan", "-p", "--patch")) return null;
+      // Single files and folders: only when something in them would be lost.
+      const names = args.filter((a, k) => !a.startsWith("-") && !/^(-s|--source)$/.test(args[k - 1] ?? ""));
+      const end = args.indexOf("--");
+      const fromCommit = end < 0 ? names.length > 1 : args.slice(0, end).some((a) => !a.startsWith("-"));
+      const lost = names.length ? env.changed(names, dir, sub === "restore" ? worktree : fromCommit) : [];
+      if (lost.length > 0)
+        return ask(
+          "git-discard-changes",
+          `This \`git ${sub}\` discards uncommitted changes in ${listFiles(lost)}. Git has no copy of them.`,
+        );
       return null;
     }
     default:
@@ -319,7 +392,7 @@ function gitRules(seg: Segment, env: GuardEnv): Verdict | null {
 function remoteScript(segments: Segment[], env: GuardEnv): Verdict | null {
   let downloaderSeen = false;
   for (const seg of segments) {
-    const words = commandWords(seg.words);
+    const words = bare(seg.words);
     const prog = programName(words[0] ?? "");
     if (DOWNLOADERS.has(prog)) {
       downloaderSeen = true;
@@ -335,7 +408,7 @@ function remoteScript(segments: Segment[], env: GuardEnv): Verdict | null {
     }
     if (
       SHELLS.has(prog) &&
-      segments.some((s) => s.op === "sub" && DOWNLOADERS.has(programName(commandWords(s.words)[0] ?? "")))
+      segments.some((s) => s.op === "sub" && DOWNLOADERS.has(programName(bare(s.words)[0] ?? "")))
     ) {
       return {
         decision: env.destructive,
@@ -348,7 +421,7 @@ function remoteScript(segments: Segment[], env: GuardEnv): Verdict | null {
 }
 
 function permissionBlast(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const args = words.slice(1);
   const recursive =
@@ -374,10 +447,12 @@ function permissionBlast(seg: Segment, env: GuardEnv): Verdict | null {
 }
 
 function credentialWrite(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const hasRedirect = seg.raw.includes(">");
-  const targetsCred = words.some((w) => CREDENTIAL_PATH_RE.test(expandHome(w.replace(/^\d?>>?/, ""), env)));
+  // scp and rsync also read keys, to log in with; only the last name is written.
+  const names = prog === "scp" || prog === "rsync" ? words.slice(-1) : words;
+  const targetsCred = names.some((w) => CREDENTIAL_PATH_RE.test(expandHome(w.replace(/^\d?>>?/, ""), env)));
   if (targetsCred && (hasRedirect || WRITE_PROGRAMS.has(prog))) {
     return {
       decision: env.destructive,
@@ -389,7 +464,7 @@ function credentialWrite(seg: Segment, env: GuardEnv): Verdict | null {
 }
 
 function databaseDestruction(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   if (prog === "dropdb")
     return {
@@ -397,26 +472,18 @@ function databaseDestruction(seg: Segment, env: GuardEnv): Verdict | null {
       rule: "database-destruction",
       reason: "`dropdb` deletes a database.",
     };
-  if (DB_CLIENTS.test(prog) && DB_DESTRUCTIVE.test(seg.raw)) {
+  if (DB_CLIENTS.test(prog) && (DB_DESTRUCTIVE.test(seg.raw) || DB_DELETE_ALL.test(seg.raw))) {
     return {
       decision: env.destructive,
       rule: "database-destruction",
-      reason: "This SQL drops or truncates data in a database.",
+      reason: "This SQL drops tables or deletes all their data in a database.",
     };
   }
   return null;
 }
 
-const VALUE_FLAGS =
-  /^(?:--(?:access|tag|registry|otp|filter|workspace|prefix|dir|cwd|manifest-path|repo)|-[FwCR])$/;
-
-/** Arguments without flags and their values, so `npm --access public publish` starts with `publish`. */
-function plainArgs(args: string[]): string[] {
-  return args.filter((a, i) => !a.startsWith("-") && !VALUE_FLAGS.test(args[i - 1] ?? ""));
-}
-
 function publish(seg: Segment, env: GuardEnv): Verdict | null {
-  const words = commandWords(seg.words);
+  const words = bare(seg.words);
   const prog = programName(words[0] ?? "");
   const args = plainArgs(words.slice(1));
   for (const [p, test] of PUBLISH) {
@@ -424,7 +491,7 @@ function publish(seg: Segment, env: GuardEnv): Verdict | null {
       return {
         decision: env.destructive,
         rule: "package-publish",
-        reason: `\`${p} ${args.slice(0, 2).join(" ")}\` publishes a package or release to a public registry.`,
+        reason: `\`${p} ${args.slice(0, 2).join(" ")}\` changes what a public registry offers to others.`,
       };
     }
   }
@@ -464,6 +531,7 @@ const SEGMENT_RULES = [
   credentialWrite,
   databaseDestruction,
   publish,
+  services,
 ];
 
 /** The command line that `bash -c "…"`, `cmd /c …`, `powershell -Command …` or `eval …` runs, or null. */
@@ -483,12 +551,20 @@ function innerCommand(words: string[]): string | null {
 export const withSlashes = (command: string) => command.replaceAll("\\", "/");
 
 const MAX_NESTING = 3;
+const PWD_RE = /\$\(pwd\)|`pwd`/g;
 
-export function evaluateCommand(command: string, env: GuardEnv, nesting = 0): Verdict | null {
+/** Service rules as verdicts. */
+function services(seg: Segment, env: GuardEnv): Verdict | null {
+  const hit = serviceRule(bare(seg.words));
+  return hit && { decision: env.destructive, ...hit };
+}
+
+export function evaluateCommand(command: string, outer: GuardEnv, nesting = 0): Verdict | null {
+  const env: GuardEnv = { ...outer, vars: assignments(command, outer.vars) };
   let segments: Segment[];
   try {
     // The current folder by its usual names, before `$(…)` is split off as a command of its own.
-    segments = tokenize(command.replace(/\$\(pwd\)|`pwd`/g, () => "$PWD"));
+    segments = tokenize(command.replace(PWD_RE, () => "$PWD"));
   } catch (err) {
     if (err instanceof ParseError) return fallback(command, env);
     throw err;
@@ -501,7 +577,7 @@ export function evaluateCommand(command: string, env: GuardEnv, nesting = 0): Ve
     return folders.get(0) ?? env.cwd;
   };
   for (const seg of segments) {
-    const words = commandWords(seg.words);
+    const words = bare(seg.words);
     const prog = programName(words[0] ?? "");
     if (/^(?:cd|set-location|pushd|popd)$/.test(prog)) {
       const to = words[1]?.replace(/^["']|["']$/g, "");
@@ -535,9 +611,30 @@ export function evaluateCommand(command: string, env: GuardEnv, nesting = 0): Ve
   }
   const rs = remoteScript(segments, env);
   if (rs) verdicts.push(rs);
-  if (verdicts.length === 0) return null;
+  else if (runsDownload(segments, (p) => SHELLS.has(p)))
+    verdicts.push({
+      decision: env.destructive,
+      rule: "remote-script",
+      reason:
+        "This downloads a file and runs it without anyone having read it. codeneym-guard asks before that.",
+    });
+  if (sendsSecret(segments))
+    verdicts.push({
+      decision: env.destructive,
+      rule: "secret-upload",
+      reason: "This sends a file with keys or passwords to another computer.",
+    });
+  // `rm -rf $(…)` without quotes: the names come from another command.
+  if (
+    /\b(rm\s+(-\w+\s+)*-\w*r\w*|remove-item\b[^;&|\n]*-r\w*)\b[^;&|\n]*(\$\(|`)/i.test(
+      command.replace(PWD_RE, "$PWD"),
+    )
+  )
+    verdicts.push(unknownDelete(env));
+  const active = verdicts.filter((v) => v.rule === "recursive-delete-broad" || !env.skip.includes(v.rule));
+  if (active.length === 0) return null;
   // deny beats ask; first verdict of the strongest kind explains the decision.
-  return verdicts.find((v) => v.decision === "deny") ?? verdicts[0]!;
+  return active.find((v) => v.decision === "deny") ?? active[0]!;
 }
 
 export { stricterDecision };

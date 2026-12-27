@@ -13,6 +13,13 @@ Format of an entry:
 - <area>: <what changed and why> (documents: <files updated, or "none needed: reason">)
 ```
 
+## 2026-12-28
+
+- guard: rules for infrastructure, container data, databases, hosting sites, deployments, disks, secrets sent away, unknown delete
+  targets and uncommitted files; option `skipRules`; more kinds of secrets, also for redaction; words such as `then` and `timeout`
+  no longer hide a command (documents: `03-architecture.md`, `10-guard.md`, `15-troubleshooting.md`, `SECURITY.md`, the guard's
+  README)
+
 ## 2026-12-27
 
 - hooks: linters alone no longer verify code; edits during a check and runs without tests don't count; more test commands are
