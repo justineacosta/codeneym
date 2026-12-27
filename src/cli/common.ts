@@ -1,6 +1,6 @@
 // Helpers shared by the CLI command modules (commands.ts, orchestration.ts).
 
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { CnError } from "../lib/errors.ts";
 import { gitRoot } from "../lib/git.ts";
 import { safeSessionId, WORK_ID_RE } from "../lib/paths.ts";
@@ -26,6 +26,14 @@ export function project(p: Parsed): string {
   } catch {
     return process.cwd();
   }
+}
+
+/** Plugin root: --plugin-root, else two levels above the running dist/cli.mjs. */
+export function pluginRoot(p: Parsed): string {
+  const given = str(p, "plugin-root");
+  if (given && !given.includes("${")) return resolve(given);
+  const script = process.argv[1] ?? "";
+  return resolve(dirname(script), "..");
 }
 
 export function workId(p: Parsed): string {

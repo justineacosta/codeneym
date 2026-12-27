@@ -4,7 +4,7 @@
 // dispatches, dependency cycles and VERIFIED without ledger evidence.
 
 import { existsSync, readFileSync, renameSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { scanDiff } from "../lib/bar-check.ts";
 import { buildIndex, INDEX_TOKEN_BUDGET, indexTokens, renderIndex } from "../lib/capabilities.ts";
 import { loadProjectConfig, requiredChecks, TRACKS } from "../lib/config.ts";
@@ -63,7 +63,17 @@ import { classifyCommand } from "../lib/verify-classifier.ts";
 import { listWork } from "../lib/workspace.ts";
 import { bringFiles, changedSince, snapshot, worktreeBase } from "../lib/worktree.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
-import { csv, ok, optionalDataDir, project, type Result, requireWork, sessionId, workId } from "./common.ts";
+import {
+  csv,
+  ok,
+  optionalDataDir,
+  pluginRoot,
+  project,
+  type Result,
+  requireWork,
+  sessionId,
+  workId,
+} from "./common.ts";
 
 // ---- shared ---------------------------------------------------------------------------------
 
@@ -1504,14 +1514,6 @@ export function checkBar(p: Parsed): Result {
 }
 
 // ---- capabilities ---------------------------------------------------------------------------
-
-/** Plugin root: --plugin-root, else two levels above the running dist/cli.mjs. */
-export function pluginRoot(p: Parsed): string {
-  const given = str(p, "plugin-root");
-  if (given && !given.includes("${")) return resolve(given);
-  const script = process.argv[1] ?? "";
-  return resolve(dirname(script), "..");
-}
 
 const ROUTE_USAGE =
   'decide the route first: capabilities --level <0-4> --playbook <name> --reason "<two or three reasons>" [--track quick|standard|full] (L0 and L1 need no playbook)';

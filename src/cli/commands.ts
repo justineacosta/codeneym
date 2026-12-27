@@ -48,9 +48,8 @@ import {
   writeWork,
 } from "../lib/workspace.ts";
 import { bool, int, type Parsed, req, str } from "./args.ts";
-import { dataDir, ok, project, type Result, requireWork, sessionId, workId } from "./common.ts";
+import { dataDir, ok, pluginRoot, project, type Result, requireWork, sessionId, workId } from "./common.ts";
 import { integrations } from "./integrations.ts";
-import { capabilities, checkBar, journal, pluginRoot, run, task, verdict } from "./orchestration.ts";
 
 export type { Result };
 export { project, sessionId };
@@ -627,7 +626,16 @@ export function config(p: Parsed): Result {
   );
 }
 
-export const COMMANDS: Record<string, (p: Parsed) => Result> = {
+type Orchestration = typeof import("./orchestration.ts");
+type OrchestrationCommand = "capabilities" | "checkBar" | "journal" | "run" | "task" | "verdict";
+
+/** Runs and tasks are a file of their own in the bundle, loaded only for these commands. */
+const orchestration = (name: OrchestrationCommand) => async (p: Parsed) => {
+  const module: Orchestration = await import("./orchestration.ts");
+  return module[name](p);
+};
+
+export const COMMANDS: Record<string, (p: Parsed) => Result | Promise<Result>> = {
   workspace,
   brief,
   "review-package": reviewPackage,
@@ -636,12 +644,12 @@ export const COMMANDS: Record<string, (p: Parsed) => Result> = {
   status,
   doctor,
   config,
-  run,
-  task,
-  journal,
-  verdict,
-  "check-bar": checkBar,
-  capabilities,
+  run: orchestration("run"),
+  task: orchestration("task"),
+  journal: orchestration("journal"),
+  verdict: orchestration("verdict"),
+  "check-bar": orchestration("checkBar"),
+  capabilities: orchestration("capabilities"),
   integrations,
 };
 

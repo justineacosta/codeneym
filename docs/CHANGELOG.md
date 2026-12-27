@@ -15,6 +15,8 @@ Format of an entry:
 
 ## 2026-12-28
 
+- CLI, scripts: `cli.mjs` split into three files; `build` checks each file's size, and `check:dist` also finds files that the build
+  doesn't know (documents: `01-overview.md`, `03-architecture.md`, `13-development.md`)
 - guard: rules for infrastructure, container data, databases, hosting sites, deployments, disks, secrets sent away, unknown delete
   targets and uncommitted files; option `skipRules`; more kinds of secrets, also for redaction; words such as `then` and `timeout`
   no longer hide a command (documents: `03-architecture.md`, `10-guard.md`, `15-troubleshooting.md`, `SECURITY.md`, the guard's

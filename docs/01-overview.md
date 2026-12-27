@@ -75,7 +75,7 @@ skill text.
 | JSON schemas | 4 | `plugins/codeneym/schemas/` |
 | Workflow | 1 | `plugins/codeneym/workflows/` |
 | Hook scripts | 6 | `plugins/codeneym/dist/hooks/` |
-| CLI | 1 | `plugins/codeneym/dist/cli.mjs` |
+| CLI | 1 | `plugins/codeneym/dist/cli.mjs`, with two more files in `dist/cli/` |
 
 `codeneym-guard` has three hook scripts and nothing else.
 
