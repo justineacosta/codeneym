@@ -42,7 +42,12 @@ Start with `/codeneym:doctor`.
 | `CN_INTEGRATE_CONFLICT` | main tree changed the same files | merge by hand or re-dispatch |
 | `CN_VERDICT_STALE` | code changed since the review | review again |
 | `CN_BAR_LOWERED` | new skips, suppressions or deleted tests | justify or undo |
-| `CN_RUN_UNFINISHED` | closing with open tasks | finish, defer, or give `--reason` |
+| `CN_RUN_UNFINISHED` | closing with an open condition | `run check` says what to do; `--reason` closes with open points |
+| `CN_TASK_STALE` | a task it builds on changed after VERIFIED | verify that one again |
+| `CN_TASK_UNAPPROVED` | full track, no approval of this contract | after your yes, `run approve` |
+| `CN_TASK_UNDECIDED` | the last attempt left a decision open | decide, then `task dispatch --decision` |
+| `CN_TASK_NOT_INTEGRATED` | the worktree's changes aren't in your tree | `task integrate`, or `--by-hand` |
+| `run check` says `unknown` for `checks` | a check ran where its result can't be read, or the ledger options are missing | run it by itself, with `--data-dir` and `--session` |
 | `CN_POLICY_DISABLED` | project switched arena or autonomy off | respect it or change the config |
 | A worker says code is missing | its worktree started from the default branch | set `worktree.baseRef` to `head`, or run serially |
 

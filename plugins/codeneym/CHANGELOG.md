@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+**Runs of `/codeneym:orchestrate` hold "done" to the code as it is now.** Runs started before this version keep working;
+there the new rules only warn.
+
+- A VERIFIED task whose files change is shown as stale, and tasks that depend on it wait. Verifying it again uses no attempt.
+- New `run check`: one answer for each condition of a finished run (tasks, stale files, scope, worktrees, checks, review,
+  audit, track, approval). What isn't known is `unknown`, never `pass`.
+- Closing a run with an open condition is refused. With `--reason` it closes "with open points", which stay on record.
+  A closed run says later whether its files are still the ones it was closed with.
+- On the full track, a task starts only after your yes is on record (`run approve`; Claude Code asks you).
+- A run with a risk such as auth or payments needs an audit by `codeneym:security-auditor`.
+- A task whose result came from a worktree can't be VERIFIED before its changes are in your tree.
+- BLOCKED tasks, and failures about permission, approval or security, wait for your decision.
+- With several phases, each committed and passing phase gets a review of its own.
+- A check whose result can't be read, such as `pnpm test | tail` or one in the background, shows as `unknown` in
+  `run check` until the check runs again by itself.
+- An option that only changes the output, such as `pytest -q` or `go test -v`, no longer narrows a run: a whole run
+  settles such a failure.
+- A check in a worktree no longer makes the main tree's passing result stale, and a heredoc with `it's` in it no longer
+  hides the check after it.
+- `pnpm test &` no longer counts as a pass, and on PowerShell a path ending in `\` no longer hides the next command.
+
 "Verified" is harder to get, and more checks are recognised:
 
 - **A linter or type checker alone no longer makes code verified.** The note says that no test has run. If your project has

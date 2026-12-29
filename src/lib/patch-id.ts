@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { CnError } from "./errors.ts";
-import { filteredDiff, git, rangeDiff } from "./git.ts";
+import { changedNames, filteredDiff, git, rangeDiff } from "./git.ts";
 import { scopeViolations } from "./task.ts";
 
 /** patch-id of the diff base..head (or base..working tree, new files included, when head is null); null when empty. */
@@ -35,13 +35,12 @@ export function coversDiff(
   head: string | null,
   owned: readonly string[],
 ): boolean {
-  const names = rangeDiff(cwd, base, head, ["--no-renames", "--name-only", "-z"]).split("\0").filter(Boolean);
-  return owned.length === 0 || scopeViolations(names, owned).length === 0;
+  return owned.length === 0 || scopeViolations(changedNames(cwd, base, head), owned).length === 0;
 }
 
 /**
- * Fingerprint of the content of a task's own files in a checkout, whether committed or not. The same
- * files give the same value in a worktree and in the main tree. Null when it can't be known.
+ * The fingerprint that versions before 0.4.0-rc.4 stored: the content of a task's own files, without executable bit
+ * and symlinks. Only for runs that have one; everything else uses `ownedDigest` in fingerprint.ts.
  */
 export function ownedContent(cwd: string, owned: readonly string[]): string | null {
   if (owned.length === 0) return null;

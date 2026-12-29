@@ -453,6 +453,8 @@ describe("approvals and independence", () => {
     );
   });
   it("at L3 the author's own approval does not count", () => {
+    // T1's file was changed on purpose above; T2 builds on it as it was VERIFIED.
+    writeFileSync(join(repo, "src", "types.ts"), "export type T = 1;\n");
     assert.equal(cli(["task", "dispatch", "--work", "imp", "--id", "T2"]).code, 0);
     writeFileSync(
       join(repo, ".codeneym", "run", "imp", "task-T2-result.md"),

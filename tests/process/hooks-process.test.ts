@@ -164,6 +164,19 @@ describe("guard bundles end to end", () => {
     assert.equal(ok.out, "");
     assert.equal(ok.code, 0);
   });
+  // A `#` is read by Bash's rules only for Bash: PowerShell has other ways to escape, so the guard reads it all.
+  for (const command of [
+    "Write-Output a` #b; Remove-Item -Recurse -Force ~",
+    "Write-Output @'\n#'@; Remove-Item -Recurse -Force ~",
+  ])
+    it(`bash-guard: a # hides nothing from PowerShell: ${JSON.stringify(command)}`, () => {
+      const r = runHook(
+        join(GUARD, "bash-guard.mjs"),
+        { ...base, hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command } },
+        env,
+      );
+      assert.equal(JSON.parse(r.out || "{}").hookSpecificOutput?.permissionDecision, "deny");
+    });
   it("write-guard denies a secret", () => {
     const r = runHook(
       join(GUARD, "write-guard.mjs"),

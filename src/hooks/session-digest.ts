@@ -6,7 +6,7 @@ import { checkRules, effectiveEnforcement, TRACKS } from "../lib/config.ts";
 import type { HookInput } from "../lib/hook-io.ts";
 import { evidence, lookAtTree, observeTree, pruneLedgers, readLedger, updateLedger } from "../lib/ledger.ts";
 import { codeneymDir } from "../lib/paths.ts";
-import { readRun, readyTasks, statusCounts } from "../lib/run.ts";
+import { brokenFiles, readRun, readyTasks, statusCounts } from "../lib/run.ts";
 import { activeWork, sessionFile } from "../lib/workspace.ts";
 import { type HookContext, quoteData, signIn } from "./common.ts";
 import { writeLauncher } from "./statusline.ts";
@@ -61,6 +61,11 @@ export function buildDigest(ctx: HookContext, ledgerSummary: string | null): str
   const warnings: string[] = [];
   if (cfg.exists && !cfg.ok)
     warnings.push(`project config has ${cfg.errors.length} problem(s); defaults used for invalid parts`);
+  const broken = brokenFiles(ctx.project);
+  if (broken.length)
+    warnings.push(
+      `${broken[0]} can't be read${broken.length > 1 ? ` (+${broken.length - 1})` : ""}; don't replace it`,
+    );
   if (!ctx.dataDir) warnings.push("plugin data directory unavailable; evidence is not recorded");
   if (warnings.length > 0)
     lines.push(`- Warnings: ${warnings.join("; ")}. Run /codeneym:doctor for details.`);

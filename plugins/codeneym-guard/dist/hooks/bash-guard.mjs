@@ -377,7 +377,7 @@ function globToRegExp(glob) {
 }
 
 // src/lib/paths.ts
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { dirname as dirname2, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
 function toPosix(p) {
   return p.split(sep).join("/").replace(/\\/g, "/");
@@ -407,8 +407,19 @@ function below(absRoot, absTarget) {
 var ParseError = class extends Error {
 };
 var WRAPPERS = /* @__PURE__ */ new Set(["sudo", "doas", "command", "builtin", "nohup", "time", "exec", "env", "nice"]);
-var ESCAPABLE = /* @__PURE__ */ new Set([" ", '"', "'", "\\", ";", "&", "|", "(", ")", "$", "<", ">", "`", "	", "\n"]);
-function tokenize(line) {
+var ESCAPABLE = /* @__PURE__ */ new Set([" ", '"', "'", "\\", ";", "&", "|", "(", ")", "$", "<", ">", "`", "	"]);
+function bodiesEnd(line, at, heredocs) {
+  let end = at;
+  for (const { word, tabs } of heredocs) {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const found = new RegExp(`^${tabs ? "\\t*" : ""}${literal}\\r?$`, "m").exec(line.slice(end + 1));
+    if (!found) return at;
+    end += 1 + found.index + found[0].length;
+  }
+  return end;
+}
+var BEFORE_COMMENT = /* @__PURE__ */ new Set([void 0, " ", "	", "\n", "\r", ";", "&", "|", "("]);
+function tokenize(line, { powershell = false, comments = true } = {}) {
   const segments = [];
   let words = [];
   let word = "";
@@ -418,28 +429,44 @@ function tokenize(line) {
   let quote = null;
   let scope = [];
   let groups = 0;
+  let outer;
+  let i = 0;
+  let backticks = 0;
+  let heredocs = [];
+  let bodyEnd = -1;
+  let around = null;
+  const inBody = () => i <= bodyEnd;
+  let test = false;
   const endWord = () => {
+    if (inWord && (word === "[[" || word === "]]")) test = word === "[[";
     if (inWord) words.push(word);
     word = "";
     inWord = false;
   };
-  const endSegment = (next) => {
+  const endSegment = (next, more = false) => {
     endWord();
-    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
+    if (words.length > 0)
+      segments.push({
+        ...{ op, words, raw: raw.trim(), scope },
+        ...more ? { more: true } : {},
+        ...outer ? { outer } : {},
+        ...inBody() ? { heredoc: true } : {}
+      });
     else if (next === "|" || next === "&&" || next === "||") {
     }
     words = [];
     raw = "";
     op = next;
+    outer = void 0;
   };
-  for (let i = 0; i < line.length; i++) {
+  for (; i < line.length; i++) {
     const c = line[i];
     const n = line[i + 1];
     if (quote) {
       raw += c;
       if (c === quote) {
         quote = null;
-      } else if (quote === '"' && c === "\\" && n !== void 0 && (n === '"' || n === "\\" || n === "$")) {
+      } else if (quote === '"' && c === "\\" && !powershell && n !== void 0 && (n === '"' || n === "\\" || n === "$")) {
         word += n;
         raw += n;
         i++;
@@ -452,13 +479,38 @@ function tokenize(line) {
       }
       continue;
     }
-    if (c === "'" || c === '"') {
+    if (c === "$" && n === "'" && !powershell && !inBody()) {
+      const m = /^\$'((?:\\[\s\S]|[^'\\])*)'/.exec(line.slice(i));
+      if (!m) throw new ParseError("unbalanced quote");
+      word += m[1].replace(/\\([\s\S])/g, "$1");
+      inWord = true;
+      raw += m[0];
+      i += m[0].length - 1;
+      continue;
+    }
+    const lone = inBody() && !((line.indexOf(c, i + 1) + 1 || Infinity) <= bodyEnd + 1);
+    if ((c === "'" || c === '"') && !lone) {
       quote = c;
       inWord = true;
       raw += c;
       continue;
     }
-    if (c === "\\" && n !== void 0 && ESCAPABLE.has(n)) {
+    let before = i - 1;
+    while (c === "#" && !powershell && line[before] === "\n" && line[before - 1] === "\\") before -= 2;
+    if (c === "#" && comments && !inWord && !inBody() && !test && n !== ">" && BEFORE_COMMENT.has(line[before])) {
+      const ends = backticks % 2 ? "\n\r`" : "\n\r";
+      while (i + 1 < line.length && !ends.includes(line[i + 1])) i++;
+      continue;
+    }
+    if (c === "<" && n === "<" && !powershell && !inBody() && line[i + 2] !== "<" && line[i - 1] !== "<") {
+      const m = /^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z_][\w.-]*))/.exec(line.slice(i));
+      if (m) heredocs.push({ word: m[2] ?? m[3] ?? m[4], tabs: m[1] === "-" });
+    }
+    if (c === "\\" && n === "\n" && !powershell && !inBody()) {
+      i++;
+      continue;
+    }
+    if (c === "\\" && !powershell && n !== void 0 && ESCAPABLE.has(n)) {
       word += n;
       inWord = true;
       raw += c + n;
@@ -471,7 +523,19 @@ function tokenize(line) {
       continue;
     }
     if (c === "\n" || c === "\r") {
-      endSegment(";");
+      if (inWord || words.length || !["&&", "||", "|"].includes(op)) endSegment(";");
+      if (around && i >= bodyEnd) {
+        scope = around;
+        around = null;
+      }
+      if (c === "\n" && heredocs.length && !inBody()) {
+        const end = bodiesEnd(line, i, heredocs);
+        heredocs = [];
+        if (end > i) {
+          bodyEnd = end;
+          around = scope;
+        }
+      }
       continue;
     }
     if (c === ";") {
@@ -486,10 +550,15 @@ function tokenize(line) {
         word += c;
         inWord = true;
         raw += c;
-      } else if (!inWord && words.length === 0) {
-        raw += c;
       } else {
-        endSegment("&");
+        const alone = !inWord && words.length === 0;
+        if (alone && !/[)}][ \t]*$/.test(line.slice(0, i))) raw += c;
+        else {
+          if (!alone) endSegment("&");
+          const last = segments.at(-1);
+          if (last && !inBody() && !(last.background && last.background.length <= scope.length))
+            last.background = scope;
+        }
       }
       continue;
     }
@@ -503,7 +572,7 @@ function tokenize(line) {
       continue;
     }
     if (c === "$" && n === "(") {
-      endSegment("sub");
+      endSegment("sub", true);
       scope = [...scope, ++groups];
       i++;
       continue;
@@ -521,7 +590,10 @@ function tokenize(line) {
         raw += c;
         continue;
       }
-      endSegment("sub");
+      const before2 = c === "(" && !inWord && words.length === 0 ? op === "sub" ? outer : op : void 0;
+      if (c === "`") backticks++;
+      endSegment("sub", c !== ")" && c !== "}");
+      outer = before2;
       if (c === "(") scope = [...scope, ++groups];
       if (c === ")") scope = scope.slice(0, -1);
       continue;
@@ -1261,11 +1333,14 @@ function services(seg, env) {
   const hit = serviceRule(bare(seg.words));
   return hit && { decision: env.destructive, ...hit };
 }
-function evaluateCommand(command, outer, nesting = 0) {
+function evaluateCommand(command, outer, nesting = 0, comments = true) {
   const env = { ...outer, vars: assignments(command, outer.vars) };
   let segments;
   try {
-    segments = tokenize(command.replace(PWD_RE, () => "$PWD"));
+    segments = tokenize(
+      command.replace(PWD_RE, () => "$PWD"),
+      { comments }
+    );
   } catch (err) {
     if (err instanceof ParseError) return fallback(command, env);
     throw err;
@@ -1287,7 +1362,7 @@ function evaluateCommand(command, outer, nesting = 0) {
     const here = { ...env, cwd: folderOf(seg.scope) };
     const inner = innerCommand(words);
     if (inner && nesting < MAX_NESTING) {
-      const v = evaluateCommand(inner, here, nesting + 1);
+      const v = evaluateCommand(inner, here, nesting + 1, !/^(?:cmd|pwsh|powershell)$/.test(prog));
       if (v) verdicts.push(v);
       if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
         verdicts.push({
@@ -1450,11 +1525,10 @@ await runHook(
     if (!input || input.tool_name !== "Bash" && input.tool_name !== "PowerShell") return void 0;
     const command = typeof input.tool_input?.command === "string" ? input.tool_input.command : "";
     if (!command) return void 0;
+    const powershell = input.tool_name === "PowerShell";
     return toOutput(
-      evaluateCommand(
-        input.tool_name === "PowerShell" ? withSlashes(command) : command,
-        guardEnvs(input).bash
-      )
+      // `#` is skipped only by Bash's rules: by them, PowerShell's `` a` #b `` would lose the rest of the line.
+      evaluateCommand(powershell ? withSlashes(command) : command, guardEnvs(input).bash, 0, !powershell)
     );
   },
   () => failClosedOutput()

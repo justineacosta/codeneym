@@ -36,9 +36,12 @@ flowchart TD
   pb -- "L2: run the steps" --> ver
   integ --> ver["Verify<br/>evidence, check-bar, review"]
   cont --> ver
+  ver -- "all tasks done" --> chk["run check<br/>every condition"]
+  chk -- "open" --> rec
+  chk -- "none open" --> rep
   ver -- "failure" --> rec["Recover<br/>at most 3 attempts"]
   rec --> disp
-  ver -- "pass" --> rep(["Checkpoint and report"])
+  rep(["Checkpoint, report, close"])
 ```
 
 ## Levels
@@ -82,6 +85,15 @@ No playbook fits → custom phases, announced as `ROUTE: L3 · custom phases (<w
 A playbook may hand off to one of its `next` playbooks. The CLI refuses a hand-off outside that list, or a repeat,
 without `--reason`. Runs whose chain includes a level-4 playbook, or a custom one, may move freely.
 
+## What a run keeps
+
+`run init` records the commit the run starts from (the **base**), and, when given, the request, the task type, the reason for the
+route and the risks. It names work that isn't committed yet, which is part of the run's change. The highest level and track the
+run ever had count: lowering them later takes no condition away. Running `run init` again records such a change in the journal.
+
+Runs made by 0.4.0-rc.3 or earlier have none of this. There the newer rules print a `WARNING:` instead of refusing, and what
+isn't on record is `unknown`.
+
 ## Decompose
 
 1. One task = one reviewable change with its own check.
@@ -107,6 +119,11 @@ Parallel is allowed only when streams ≥ 2, worth is `yes`, and shared state is
 | a fourth attempt | `CN_TASK_ATTEMPTS` |
 | `maxParallel` reached; two browser testers; parallel writers without checkpoint or worktrees | `CN_TASK_SERIAL` |
 | overlapping or unlisted files | `CN_TASK_OVERLAP` |
+| a task it builds on has changed since VERIFIED | `CN_TASK_STALE` |
+| an agent or skill codeneym doesn't have | `CN_TASK_OWNER_UNKNOWN` |
+| the project wants a stricter track for its files | `CN_TASK_TRACK` |
+| blocked, or failed over permission, approval or security, and no `--decision` | `CN_TASK_UNDECIDED` |
+| on the full track, no approval of the contract as it is | `CN_TASK_UNAPPROVED` |
 
 3. The agent prompt is at most 15 lines: read `worker.md`, then the contract; where to write the result; the constraints.
 4. `task collect` (with `--from <worktree>` for worktree workers) validates the result and compares the files that really
@@ -154,6 +171,16 @@ worktrees from the default branch unless your settings have `"worktree": { "base
 6. if the verdict names one of codeneym's agents and this session has a record, that agent finished after the task started.
    Where the record can't tell (another session, a person, the lens workflow), the reply calls the review unconfirmed.
 
+A task whose result came from a worktree also needs its changes in the main tree (`task integrate`, or `task integrate
+--by-hand --reason` after a merge by hand). A read-only task without files is accepted with `--reason` alone, and is always shown as
+"accepted, no code".
+
+The check counts only if it ran on the files as they are: codeneym records which files each check ran on. A check that rewrites
+source files while it runs has to run once more.
+
+VERIFIED holds for those files. When they change, `run show` marks the task **stale** and tasks that depend on it wait. Run the
+checks (at L3+ get a new review) and set VERIFIED again; no attempt is used.
+
 If the lead edits a worker's files after collecting them, the lead counts as an author and its approval doesn't count.
 The level recorded at dispatch is used too, so lowering the run's level doesn't remove the review.
 
@@ -191,6 +218,30 @@ flowchart LR
 
 `IN_PROGRESS` is set only by `task dispatch`. BLOCKED, FAILED and DEFERRED need `--reason`.
 
+## Finishing a run
+
+`run check` answers each condition with `pass`, `accepted`, `fail`, `stale`, `waived`, `unknown` or `not applicable`, and says what
+to do about the open ones (`fail`, `stale`, `unknown`). It changes nothing.
+
+| Condition | What it asks |
+|---|---|
+| `tasks` | at least one, each VERIFIED or DEFERRED, not all DEFERRED (an autopilot run without tasks: its goal recorded as reached) |
+| `current` | VERIFIED tasks' files haven't changed |
+| `scope` | no open decision about files outside a task |
+| `integrated` | nothing is left in a worktree |
+| `checks` | the checks passed on every changed file since the base, in this session |
+| `review` | at L3+ or the full track: an independent approval of exactly the change since the base |
+| `audit` | with a recorded risk: an `audit` verdict by `codeneym:security-auditor` on it |
+| `track` | the run's track is enough for the changed files |
+| `approval` | on the full track: every task was approved |
+
+`workspace update --phase done` refuses while a condition is open. With `--reason` the run closes "with open points", which
+`run show` and the journal keep. A closed run records its files; `run check` then says whether they are still the same.
+`abandoned` needs nothing, and setting a run back to `active` removes the closing record.
+
+**Phases.** `run handoff` with the ledger options moves the base to the current commit when nothing is open or uncommitted, so
+the next phase is reviewed by itself. Otherwise it says why the base stays.
+
 ## Recover
 
 | Failure | Response | Limit |
@@ -209,6 +260,12 @@ Always yours, never delegated or autonomous: push, force anything, publish, depl
 outside the work item, shared data migrations, changes outside the project, settings or credentials, spending money,
 sending messages. A delegated task never needs less approval than its parent. `run decline` records a "no" that every
 later contract lists. A hedged answer isn't a yes.
+
+A task with more than 2,000 files keeps one digest for all of them, so it can still go stale, but not say which file.
+The approval covers the contract's title, owner, dependencies, files, isolation, permissions, approval list, skills and text.
+
+On the full track the user's yes is recorded with `run approve --note "<their words>"`; Claude Code asks you to confirm that
+command. A contract that changes afterwards needs a new one. Inside the scope of an armed autopilot, arming counts.
 
 ## Autonomy
 

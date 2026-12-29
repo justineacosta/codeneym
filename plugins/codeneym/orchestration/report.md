@@ -33,7 +33,11 @@ Use the playbook's `## Reply` contract, in this order where it applies:
    thread reviewed.
 6. **NOT CHECKED:** what couldn't be verified and why.
 7. **Open decisions** for the user, and the next step.
-8. `cli run checkpoint --work <id> --note "report"` so a later `pickup` starts from here.
+8. Take the statuses from `cli run check --work <id> <ledger>`: name every condition that is open, waived or
+   accepted. Don't write "complete" while one is open.
+9. `cli run checkpoint --work <id> --note "report"` so a later `pickup` starts from here. When the run is finished,
+   close it: `cli workspace update --work <id> --phase done <ledger>`. It refuses while a condition is open;
+   `--reason` closes it with open points, only if the user agrees.
 
 ## Outputs
 

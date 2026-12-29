@@ -36,9 +36,9 @@ The integrated change, acceptance criteria, ledger flags, the level and track.
 | contested or high-risk change, or the `harden` playbook | as above | `interrogate` (2 interrogators) |
 
 4. Record each verdict bound to the reviewed diff:
-   `cli verdict add --work <id> --kind review|interrogate --result approve|changes|reject --base <ref> [--head <ref>] [--task <T>] --by <agent> <ledger>`.
+   `cli verdict add --work <id> --kind review|interrogate|audit --result approve|changes|reject --base <ref> [--head <ref>] [--task <T>] --by <agent> <ledger>`.
    Name the agent that did it: with a record of the session, the CLI refuses an approval by one that never
-   finished. After the lens workflow use `--by review-lenses`; the report then says that it is unconfirmed.
+   finished. A run with a recorded risk needs `--kind audit` by `codeneym:security-auditor`. After the lens workflow use `--by review-lenses`; the report then says that it is unconfirmed.
 5. Mark the task: `cli task set-status --work <id> --id <T> --status VERIFIED <ledger>`. The CLI
    refuses without a ledger pass (or waiver) for the current change, and at L3+ without an
    approving review from someone other than the task's owner. The latest such review decides: after
@@ -49,10 +49,12 @@ The integrated change, acceptance criteria, ledger flags, the level and track.
    missing evidence.
 6. Before `ship`: `cli verdict check --work <id> --base <ref>` must say current. It needs a review of the
    whole change, not one per task. Any code change since the verdict makes it stale; re-review the change.
+7. Before calling the run finished: `cli run check --work <id> <ledger>`. It answers every condition and says
+   what to do about the open ones. `waived` and `accepted` aren't open, but they didn't pass: say so.
 
 ## Outputs
 
-An evidence table (criterion → command → outcome), verdicts with patch-ids, VERIFIED tasks.
+An evidence table (criterion → command → outcome), verdicts with patch-ids, VERIFIED tasks, the `run check` result.
 
 ## Checks
 

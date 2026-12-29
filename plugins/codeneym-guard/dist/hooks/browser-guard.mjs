@@ -75,6 +75,17 @@ async function runHook(body, onError) {
   process.exitCode = 0;
 }
 
+// src/lib/redact.ts
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
+
 // src/lib/browser.ts
 var TOOL = /^mcp__\w*playwright\w*__browser_(\w+)$/i;
 function browserTool(tool) {

@@ -27,9 +27,10 @@ A goal big enough to phase; the user available for approvals between phases.
 1. `define` the goal and acceptance criteria; get approval.
 2. `plan` the phases: goal, dependency graph, landing order and files per phase; have
    `codeneym:plan-critic` critique it.
-3. Approval of the phase plan (`orchestration/approvals.md`).
-4. `cli run init --work <id> --level 4 --playbook multi-phase`; for each phase, run the matching
-   playbook (`feature`, `refactor`, …) and record the hand-off with `cli run handoff`.
+3. `cli run init --work <id> --level 4 --playbook multi-phase` (before the approval, which is recorded in the run).
+4. Approval of the phase plan (`orchestration/approvals.md`, with `cli run approve`). For each phase, run the matching
+   playbook (`feature`, `refactor`, …) and record the hand-off with `cli run handoff --work <id> --playbook <name> <ledger>`.
+   When `run check` passes and the phase is committed (with the user's yes), the next phase's review starts there.
 5. After each phase: `verify`, then `cli run checkpoint --work <id> --note "phase <n> done" --next "<phase>"`.
 6. Final integration verification across phases.
 7. Report.

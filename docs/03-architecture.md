@@ -51,7 +51,7 @@ flowchart TD
 | `src/hooks/entry/statusline.ts` | `plugins/codeneym/dist/hooks/statusline.mjs` |
 | `src/hooks/entry/waiver-gate.ts` | `plugins/codeneym/dist/hooks/waiver-gate.mjs` |
 | `src/hooks/entry/stop-gate.ts` | `plugins/codeneym/dist/hooks/stop-gate.mjs` |
-| `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs`, `dist/cli/orchestration.mjs` (runs, tasks and verdicts, loaded only for those commands) and `dist/cli/chunk.mjs` (what both use) |
+| `src/cli/main.ts` | `plugins/codeneym/dist/cli.mjs`, `dist/cli/orchestration.mjs` (runs and verdicts) and `dist/cli/tasks.mjs` (`task`, `brief`), each loaded only for its commands, and `dist/cli/shared.mjs` and `dist/cli/chunk.mjs` (what they share) |
 | `src/guard/entry/bash-guard.ts` | `plugins/codeneym-guard/dist/hooks/bash-guard.mjs` |
 | `src/guard/entry/write-guard.ts` | `plugins/codeneym-guard/dist/hooks/write-guard.mjs` |
 | `src/guard/entry/explain.ts` | `plugins/codeneym-guard/dist/explain.mjs` |
@@ -71,6 +71,7 @@ Each file is limited to 150 KB, isn't minified, and is committed.
 | `verify-classifier`, `shell-tokenize` | decide whether a command's exit code is evidence |
 | `explain`, `detect`, `evidence-text` | say why a command counts, find a project's checks, one wording for what is open |
 | `run`, `task`, `verdicts`, `patch-id`, `worktree`, `plan` | orchestration state and rules |
+| `fingerprint`, `current`, `task-evidence`, `check-run` | which files a check or a VERIFIED task saw, and whether they are still the same |
 | `workspace`, `journal` | work items and the event log |
 | `capabilities`, `integrations` | routing index built from frontmatter; outside tools |
 | `browser`, `planted` | browser step records; detect text aimed at AI agents |
@@ -213,7 +214,16 @@ Evidence and orchestration, continued (2026-12-28):
 | OE-7 | an approval by one of codeneym's agents counts only if a hook saw that agent finish; what can't be known is called unconfirmed, not refused | `--by codeneym:reviewer` was taken on trust. Refusing the unknown would block people, and lenses of the workflow |
 | OE-8 | an armed autopilot run stops when files outside its scope changed, by whatever tool; it can't push, or commit if its contract says so | the scope was only an instruction |
 | OE-9 | review lenses run as the reading agents, with a fallback that is named | they were only told not to change files |
-| CL-2 | `src/cli/orchestration.ts` is a folder of nine files | 1,560 lines in one file |
+| CL-2 | `src/cli/orchestration.ts` is a folder of files | 1,560 lines in one file |
+
+A finished run, continued (2026-12-28):
+
+| ID | Decision | Why |
+|---|---|---|
+| EV-10 | the files each check ran on are kept as hashes in the session ledger | nothing is written into the user's repository, and the ledger already has a lock and a schema. A git stash or tree per check would write into the repository |
+| EV-11 | a check whose result can't be read is kept as not known, for `run check` only | ignoring it let a failing piped run leave an earlier pass standing; blocking on it elsewhere would nag about ordinary commands |
+| OE-10 | the newest VERIFIED record of a file decides whether a task is current | it also covers files that several tasks share, and is one comparison |
+| OE-11 | closing and the end of a phase ask the same conditions as `run check`; older runs close as before | "done" was only an instruction, and older runs don't have on record what the conditions ask |
 
 ## History
 

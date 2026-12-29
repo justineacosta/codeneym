@@ -78,6 +78,10 @@ async function runHook(body, onError) {
   process.exitCode = 0;
 }
 
+// src/lib/ledger.ts
+import { existsSync as existsSync3, lstatSync, readdirSync, rmSync as rmSync2, statSync as statSync3 } from "node:fs";
+import { join as join4, relative as relative2 } from "node:path";
+
 // src/lib/config.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join2 } from "node:path";
@@ -424,7 +428,17 @@ function withLock(path, fn, timeoutMs = 4e3) {
 }
 
 // src/lib/paths.ts
+import { realpathSync, statSync as statSync2 } from "node:fs";
 import { dirname as dirname3, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+function realPlace(p) {
+  const abs = resolve2(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = dirname3(abs);
+    return parent === abs ? abs : join3(realPlace(parent), relative(parent, abs));
+  }
+}
 function safeSessionId(id) {
   const clean = id.trim();
   if (!/^[A-Za-z0-9_.-]{1,128}$/.test(clean) || clean.includes("..")) return null;
@@ -440,8 +454,13 @@ function logsDir(dataDir) {
   return join3(dataDir, "logs");
 }
 
+// src/lib/git.ts
+var OWN_FILE = ".codeneym/.gitignore";
+var WITHOUT_OWN = `:(exclude)${OWN_FILE}`;
+
 // src/lib/tree.ts
 var MAX_HASHED = 20 * 1024 * 1024;
+var WINDOWS = process.platform === "win32";
 
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";
@@ -476,15 +495,59 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   return withLock(path, () => {
     const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
     const result = fn(ledger);
-    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
+    if (ledger.records.length > MAX_RECORDS) {
+      const newest = ledger.records.slice(-MAX_RECORDS);
+      ledger.failures = openFailures([...ledger.failures ?? [], ...ledger.records], ledger.cwd).filter((f) => !newest.includes(f.record) && (!f.run.folder || existsSync3(f.run.folder))).map(({ run, record: { runners: _, ...record } }) => ({
+        ...record,
+        runner: run.runner,
+        runs: [run]
+      }));
+      ledger.records = newest;
+    }
     writeJsonAtomic(path, ledger);
     return result;
   });
 }
+function runsOf(r) {
+  const only = r.static ? { static: r.static } : {};
+  const runs = r.runs ?? (r.runners ?? [r.runner]).map((runner) => ({ runner, ...only }));
+  return runs.map((x) => ({ ...x, ...x.lost ? {} : { folder: x.folder ?? r.folder } }));
+}
+var covers = (pass, fail) => (pass.args ?? "") === (fail.args ?? "") || !pass.reach && !fail.reach || fail.reach === "named";
+function sameCheck(here) {
+  const trees = /* @__PURE__ */ new Map();
+  const place = (r) => {
+    const tree = r.folder || here;
+    if (!trees.has(tree)) trees.set(tree, realPlace(tree));
+    return JSON.stringify([trees.get(tree), r.dir ?? ""]);
+  };
+  return (a, b) => a.runner === b.runner && place(a) === place(b);
+}
+function openFailures(records, here, waives = () => false) {
+  const same = sameCheck(here);
+  const main = realPlace(here);
+  let open = [];
+  for (const record of records) {
+    if (record.kind === "waiver") {
+      if (waives(record)) open = open.map((f) => ({ ...f, waived: true }));
+      continue;
+    }
+    for (const run of runsOf(record)) {
+      if (record.outcome === "pass") {
+        if (!run.lost) open = open.filter((f) => !(same(f.run, run) && covers(run, f.run)));
+      } else {
+        open = open.filter((f) => !(same(f.run, run) && (f.run.args ?? "") === (run.args ?? "")));
+        const inMain = !run.folder || relative2(realPlace(run.folder), main) === "";
+        open.push({ run, record, here: inMain, waived: false });
+      }
+    }
+  }
+  return open;
+}
 
 // src/lib/log.ts
-import { appendFileSync, mkdirSync as mkdirSync2, renameSync as renameSync2, statSync as statSync2 } from "node:fs";
-import { join as join4 } from "node:path";
+import { appendFileSync, mkdirSync as mkdirSync2, renameSync as renameSync2, statSync as statSync4 } from "node:fs";
+import { join as join5 } from "node:path";
 
 // src/lib/redact.ts
 var SECRET_DETECTORS = [
@@ -521,12 +584,21 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
 var ASSIGNMENT_RE = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
 var FLAG_RE = /(--?(?:token|password|passwd|secret|api-key|apikey|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 var URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 var BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;
 function redact(text) {
-  let out = text;
+  let out = text.replace(PRIVATE_KEY_RE, "[REDACTED:private-key]");
   for (const d of SECRET_DETECTORS) out = out.replace(d.re, `[REDACTED:${d.id}]`);
   out = out.replace(ASSIGNMENT_RE, (_m, name) => `${name}=[REDACTED]`);
   out = out.replace(FLAG_RE, (_m, flag) => `${flag}[REDACTED]`);
@@ -542,13 +614,13 @@ var noop = { log() {
 function createLogger(dataDir, enabled, component) {
   if (!enabled || !dataDir) return noop;
   const dir = logsDir(dataDir);
-  const file = join4(dir, "codeneym.jsonl");
+  const file = join5(dir, "codeneym.jsonl");
   return {
     log(event, data) {
       try {
         mkdirSync2(dir, { recursive: true });
         try {
-          if (statSync2(file).size > MAX_BYTES) renameSync2(file, join4(dir, "codeneym.1.jsonl"));
+          if (statSync4(file).size > MAX_BYTES) renameSync2(file, join5(dir, "codeneym.1.jsonl"));
         } catch {
         }
         const line = redact(JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), component, event, ...data }));

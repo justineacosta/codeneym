@@ -12,7 +12,7 @@ directory). With `--json`, errors are `codeneym.error/1` objects.
 | Command | Does |
 |---|---|
 | `workspace init --title <t> [--work <id>] [--track quick\|standard\|full]` | create `.codeneym/run/<id>/` |
-| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>] [--reason]` | update it. Closing one with open run tasks needs `--reason` |
+| `workspace update --work <id> [--phase] [--track] [--status] [--spec] [--plan] [--tasks <n>] [--task-done <n>] [--reason] [--data-dir] [--session]` | update it. Closing a run with an open condition needs `--reason` |
 | `workspace list` | list items |
 
 Phases: orient, define, plan, build, verify, review, release, done. Statuses: active, done, abandoned.
@@ -45,11 +45,13 @@ Phases: orient, define, plan, build, verify, review, release, done. Statuses: ac
 
 | Command | Does |
 |---|---|
-| `run init --work <id> --level 0-4 --playbook <name> [--goal <t>]` | start a run; an existing one keeps its playbook |
+| `run init --work <id> --level 0-4 --playbook <name> [--goal <t>] [--request <t>] [--type <t>] [--risk <a,b>] [--track <t>] [--reason <t>]` | start a run; on an existing one, record a change of level, type, risk or track |
+| `run approve --work <id> --note <t>` | record the user's yes to the tasks as they are |
+| `run check --work <id> [--data-dir] [--session]` | every condition for calling the run finished; changes nothing |
 | `run show [--work <id>]` | state, ready tasks, journal tail |
 | `run checkpoint --work <id> --note <t> [--next <t>]` | snapshot statuses |
 | `run throughput --work <id> --blocking <t> --streams <n> --shared <t> --worth yes\|no` | allow or refuse parallel work |
-| `run handoff --work <id> --playbook <name> [--reason <t>]` | move to another playbook |
+| `run handoff --work <id> --playbook <name> [--reason <t>] [--data-dir] [--session]` | move to another playbook; with the ledger options a finished phase moves the base |
 | `run decline --work <id> --action <t>` | record a user's "no" |
 | `run autonomy validate\|set --file <json>` | check or store a contract |
 | `run autonomy arm\|disarm\|show --work <id>` | control it |
@@ -62,11 +64,11 @@ Phases: orient, define, plan, build, verify, review, release, done. Statuses: ac
 | `task new --work <id> --id T<n> --title <t> [--owner] [--depends T1,T2] [--files a,b] [--isolation none\|worktree] [--arena <name>] [--skills] [--objective] [--verify <cmd>]` | write a contract |
 | `task import --work <id> --plan <path>` | contracts from plan tasks |
 | `task validate --work <id> [--id]` | find errors and unfilled template text |
-| `task dispatch --work <id> --id T<n> [--data-dir] [--session]` | start a task |
-| `task collect --work <id> --id T<n> [--from <worktree>]` | take in the result |
+| `task dispatch --work <id> --id T<n> [--decision <t>] [--data-dir] [--session]` | start a task |
+| `task collect --work <id> --id T<n> [--from <worktree>] [--category <c>]` | take in the result |
 | `task scope --work <id> --id T<n> --decision accept\|drop --reason <t>` | decide on out-of-scope files |
-| `task integrate --work <id> --id T<n>` | copy a worktree task's files |
-| `task set-status --work <id> --id T<n> --status <S> [--reason] [--data-dir] [--session]` | change status |
+| `task integrate --work <id> --id T<n> [--by-hand --reason <t>]` | copy a worktree task's files, or record a merge by hand |
+| `task set-status --work <id> --id T<n> --status <S> [--reason] [--category <c>] [--data-dir] [--session]` | change status |
 | `task graph\|conflicts --work <id>` | dependency order; file overlaps |
 
 Task ids look like `T3` or `T3.1`.
@@ -77,7 +79,7 @@ Task ids look like `T3` or `T3.1`.
 |---|---|
 | `journal add --work <id> --event <t> [--actor] [--task] [--outcome]` | add an event |
 | `journal show --work <id> [--tail <n>]` | read events |
-| `verdict add --work <id> --kind review\|interrogate\|arena --result approve\|changes\|reject --base <ref> [--head] [--task] [--by] [--data-dir] [--session]` | record a verdict with its patch-id, and whether that agent was seen to finish |
+| `verdict add --work <id> --kind review\|interrogate\|arena\|audit --result approve\|changes\|reject --base <ref> [--head] [--task] [--by] [--data-dir] [--session]` | record a verdict with its patch-id, and whether that agent was seen to finish |
 | `verdict check --work <id> --base <ref> [--head] [--kind] [--task]` | is there a current approval of this exact diff by a non-author? |
 | `check-bar --base <ref> [--head <ref>]` | find new test skips, lint or type suppressions, deleted tests, fewer assertions |
 | `capabilities --level 0-4 --playbook <name> --reason <t> [--track]` | print the ROUTE line and routing index |
@@ -95,7 +97,7 @@ The patch-id (`git patch-id --stable`) survives a rebase that doesn't change the
 | 4 | no ledger |
 | 5 | doctor found problems |
 | 6 | invalid config |
-| 7 | stale verdict or bar lowered |
+| 7 | stale verdict, bar lowered, or a run with open conditions |
 | 8 | refused by orchestration rules |
 | 9 | invalid contract, result or autonomy file |
 
@@ -108,8 +110,8 @@ The patch-id (`git patch-id --stable`) survives a rebase that doesn't change the
 | Plan and work | `CN_PLAN_NOT_FOUND`, `CN_PLAN_MALFORMED`, `CN_PLAN_TASK_NOT_FOUND`, `CN_WORK_NOT_FOUND`, `CN_WORK_INVALID_ID` |
 | Ledger | `CN_LEDGER_UNAVAILABLE`, `CN_LEDGER_SESSION_UNKNOWN`, `CN_LEDGER_LOCKED`, `CN_LEDGER_REASON_TOO_SHORT` |
 | Config | `CN_CONFIG_INVALID`, `CN_CONFIG_UNREADABLE`, `CN_POLICY_DISABLED` |
-| Run | `CN_RUN_NOT_FOUND`, `CN_RUN_CHAIN_REPEAT`, `CN_RUN_HANDOFF`, `CN_RUN_UNFINISHED` |
-| Task | `CN_TASK_NOT_FOUND`, `CN_TASK_INVALID`, `CN_TASK_TRANSITION`, `CN_TASK_DEPENDENCIES`, `CN_TASK_OVERLAP`, `CN_TASK_SERIAL`, `CN_TASK_ATTEMPTS`, `CN_TASK_UNVERIFIED`, `CN_TASK_REVIEW_REQUIRED`, `CN_TASK_SCOPE`, `CN_TASK_CYCLE` |
+| Run | `CN_RUN_NOT_FOUND`, `CN_RUN_CHAIN_REPEAT`, `CN_RUN_HANDOFF`, `CN_RUN_UNFINISHED`, `CN_STATE_UNREADABLE` (exit 9) |
+| Task | `CN_TASK_NOT_FOUND`, `CN_TASK_INVALID`, `CN_TASK_TRANSITION`, `CN_TASK_DEPENDENCIES`, `CN_TASK_OVERLAP`, `CN_TASK_SERIAL`, `CN_TASK_ATTEMPTS`, `CN_TASK_UNVERIFIED`, `CN_TASK_REVIEW_REQUIRED`, `CN_TASK_SCOPE`, `CN_TASK_CYCLE`, `CN_TASK_STALE`, `CN_TASK_OWNER_UNKNOWN`, `CN_TASK_TRACK`, `CN_TASK_UNDECIDED`, `CN_TASK_UNAPPROVED`, `CN_TASK_NOT_INTEGRATED` |
 | Result and autonomy | `CN_RESULT_MISSING`, `CN_RESULT_INVALID`, `CN_AUTONOMY_INVALID`, `CN_AUTONOMY_NOT_SET`, `CN_AUTONOMY_UNPROVEN`, `CN_INTEGRATE_CONFLICT` |
 | Review | `CN_VERDICT_STALE`, `CN_BAR_LOWERED` |
 | Other | `CN_INTERNAL` |

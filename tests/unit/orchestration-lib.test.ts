@@ -24,6 +24,7 @@ import {
 import {
   defaultBody,
   globsOverlap,
+  normalisePath,
   ownershipOverlaps,
   parseResult,
   parseTask,
@@ -166,6 +167,26 @@ describe("file ownership", () => {
       ["src/a.ts", "**/*.test.ts"],
     ] as const)
       assert.equal(globsOverlap(a, b), false, `${a} ~ ${b}`);
+  });
+  it("a known folder isn't taken for a file because of a dot in its name", () => {
+    const known = (p: string) => p === "src/api.v2" || p === "src/ui";
+    for (const [a, b] of [
+      ["src/api.v2", "src/api.v2/**"],
+      ["src/api.v2", "src/*/x.ts"],
+    ] as const) {
+      assert.equal(globsOverlap(a, b), false, "unknown: looks like a file");
+      assert.equal(globsOverlap(a, b, known), true, `${a} ~ ${b}`);
+      assert.equal(globsOverlap(b, a, known), true, `${b} ~ ${a}`);
+    }
+    for (const g of ["src/*.ts", "*.toml", "lib/**"])
+      assert.equal(globsOverlap("src/ui", g, known), false, g);
+  });
+  it("knows other spellings of a path", () => {
+    for (const p of ["src/./auth/a.ts", "src//auth/a.ts", "./src/.//./auth/a.ts", "src\\.\\auth\\a.ts"])
+      assert.equal(normalisePath(p), "src/auth/a.ts", p);
+    assert.equal(normalisePath("src/.hidden/a..b/.x"), "src/.hidden/a..b/.x");
+    for (const p of ["/", ".", "./"]) assert.equal(normalisePath(p), "", p);
+    assert.equal(globsOverlap("src/./auth/login.ts", "src/auth/**"), true);
   });
   it("files in an owned folder are in scope", () => {
     assert.deepEqual(

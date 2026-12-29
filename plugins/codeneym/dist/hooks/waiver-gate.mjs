@@ -391,12 +391,21 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
 var ASSIGNMENT_RE = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
 var FLAG_RE = /(--?(?:token|password|passwd|secret|api-key|apikey|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 var URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 var BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;
 function redact(text) {
-  let out = text;
+  let out = text.replace(PRIVATE_KEY_RE, "[REDACTED:private-key]");
   for (const d of SECRET_DETECTORS) out = out.replace(d.re, `[REDACTED:${d.id}]`);
   out = out.replace(ASSIGNMENT_RE, (_m, name) => `${name}=[REDACTED]`);
   out = out.replace(FLAG_RE, (_m, flag) => `${flag}[REDACTED]`);
@@ -448,17 +457,55 @@ function makeContext(input, component, env = process.env) {
   };
 }
 
+// src/cli/args.ts
+var BOOLEAN_FLAGS = /* @__PURE__ */ new Set(["json", "help", "force", "all", "unrouted", "by-hand"]);
+
 // src/hooks/waiver-gate.ts
 var WAIVE_RE = /\bcli\.mjs\b[\s\S]*\bledger\s+waive\b/;
+var WAIVE_TEXT = "Claude wants to waive the checks for the current code instead of running them. This project lets only you decide that. The reason is in the command.";
+var QUESTIONS = [
+  {
+    command: ["run", "approve"],
+    text: "This looks like the command that records your approval of a plan. If it is, say yes only if you approved it: its tasks, as they are written now, can then start without asking you again."
+  },
+  {
+    command: ["run", "autonomy", "arm"],
+    text: "This looks like the command that switches on autopilot. If it is, say yes only if you agreed to its goal, scope and limits: Claude then works on without asking you at every step."
+  }
+];
+var VALUE = /(?<![\w-])--([\w-]+)(?:=|\s+)(?:'(?:[^'`$]|\$(?!\())*'|"(?:[^"`$\\]|\\(?!"))*")/g;
+var word = (w) => new RegExp(`(?<![\\w./-])${w}(?![\\w/-]|[.\\\\]\\w)`, "g");
+var OPEN = /\b(?:run|autonomy)\s+["']?\$/;
+function inOrder(text, words) {
+  let from = 0;
+  return words.every((w) => {
+    const re = word(w);
+    re.lastIndex = from;
+    const found = re.test(text);
+    from = re.lastIndex;
+    return found;
+  });
+}
+function questions(line) {
+  const node = line.search(/\bnode\b/);
+  if (!/cli\.mjs/i.test(line) && (node < 0 || line.indexOf("$", node) < 0)) return [];
+  const text = line.replace(/[\\`]\r?\n/g, " ").replace(VALUE, (all, name) => BOOLEAN_FLAGS.has(name) ? all : " ");
+  const open = OPEN.test(text);
+  return QUESTIONS.filter(
+    ({ command }) => inOrder(text, command) || open && command.every((w) => word(w).test(text))
+  ).map((q) => q.text);
+}
 function handleWaiver(input, ctx) {
-  if (ctx.config.config.stopGate.waivers !== "ask") return void 0;
   const command = input?.tool_input?.command;
-  if (typeof command !== "string" || !WAIVE_RE.test(command)) return void 0;
+  if (typeof command !== "string") return void 0;
+  const texts = questions(command);
+  if (ctx.config.config.stopGate.waivers === "ask" && WAIVE_RE.test(command)) texts.push(WAIVE_TEXT);
+  if (!texts.length) return void 0;
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "ask",
-      permissionDecisionReason: "codeneym: Claude wants to waive the checks for the current code instead of running them. This project lets only you decide that. The reason is in the command."
+      permissionDecisionReason: `codeneym: ${texts.join(" ")}`
     }
   };
 }

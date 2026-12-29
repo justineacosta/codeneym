@@ -98,3 +98,7 @@ Sections: Summary and Evidence, filled in; Blockers when blocked or failed.
 ## Run state
 
 `run.json` holds level, playbook and hand-off chain, goal, task index, throughput checkpoint, the last 50 checkpoints, autonomy state, verdicts (last 100) and declined actions.
+
+Since 0.4.0-rc.4 it also holds `gates` (the newer rules refuse, not only warn), the `base` commit, the request, type, reason and
+risks, the highest level and track (`peak`), approvals, and how the run was closed (`closed`). A task also keeps what VERIFIED
+rested on (files and checks), and its attempts. All of it is optional: a missing field means unknown, never passed.

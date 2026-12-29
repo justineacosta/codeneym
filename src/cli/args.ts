@@ -7,7 +7,8 @@ export interface Parsed {
   flags: Map<string, string | true>;
 }
 
-const BOOLEAN_FLAGS = new Set(["json", "help", "force", "all", "unrouted"]);
+/** Options without a value. */
+export const BOOLEAN_FLAGS = new Set(["json", "help", "force", "all", "unrouted", "by-hand"]);
 
 export function parseArgs(argv: readonly string[]): Parsed {
   const positionals: string[] = [];

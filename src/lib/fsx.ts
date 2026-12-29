@@ -25,6 +25,25 @@ export function readJson<T = unknown>(path: string): T | undefined {
   }
 }
 
+export type Stored<T> = { state: "missing" } | { state: "ok"; value: T } | { state: "broken" };
+
+/** Like readJson, but tells a file that isn't there from one that can't be read or isn't what it should be. */
+export function readStored<T>(path: string, valid: (v: unknown) => v is T): Stored<T> {
+  // On Windows, reading a file while another process replaces it fails for a moment; retry briefly.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+      return valid(value) ? { state: "ok", value } : { state: "broken" };
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ENOTDIR") return { state: "missing" };
+      if (attempt >= 20 || (code !== "EPERM" && code !== "EACCES" && code !== "EBUSY"))
+        return { state: "broken" };
+      sleepSync(10);
+    }
+  }
+}
+
 export function writeFileAtomic(path: string, data: string): void {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.${process.pid}.${Math.floor(Math.random() * 1e9)}.tmp`;

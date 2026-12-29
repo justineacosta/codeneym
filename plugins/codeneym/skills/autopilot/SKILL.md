@@ -15,7 +15,8 @@ metadata:
 Let codeneym keep working on a goal without check-ins, inside limits the user approved. Autonomy
 never bypasses permissions, the guard, approvals or the evidence gate.
 
-Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`.
+Notation: `cli` = `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs"`;
+`<ledger>` = `--data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"`.
 
 **Other skills named here:** only `debug` and `audit` can be started with the Skill tool. For any other, read
 `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. In files read that way, CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA
@@ -62,6 +63,8 @@ Never: push, publish, install, network, settings, deletes outside scope
 Pacing: /codeneym:orchestrate continue, or unattended:
 /loop Continue the armed codeneym run: read ${CLAUDE_PLUGIN_ROOT}/skills/orchestrate/SKILL.md and do its step "Continue" (CLAUDE_PLUGIN_ROOT is ${CLAUDE_PLUGIN_ROOT}, CLAUDE_PLUGIN_DATA is ${CLAUDE_PLUGIN_DATA})
 ```
+
+Before the end: an independent review of the whole change, then `cli run check --work <id> <ledger>`.
 
 At the end: predicate state (shown by running it), iterations, units kept and discarded, evidence,
 and what needs the user.

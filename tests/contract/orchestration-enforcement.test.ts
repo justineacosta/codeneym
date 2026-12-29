@@ -3,11 +3,22 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { recordEdit, recordVerify, updateLedger } from "../../src/lib/ledger.ts";
+import { ownedContent } from "../../src/lib/patch-id.ts";
 import { filled } from "./filled.ts";
 
 const CLI = resolve("plugins/codeneym/dist/cli.mjs");
@@ -638,6 +649,59 @@ describe("runs from an older version", () => {
     assert.equal(c.code, 0, c.err);
     assert.match(c.out, /couldn't be compared/);
     s.verdict("codeneym:reviewer", "approve", "T1");
+    s.pass();
+    assert.equal(s.verified("T1").code, 0);
+  });
+});
+
+describe("the executable bit and symlinks", () => {
+  const executable = (base: string, file: string) => {
+    if (process.platform === "win32")
+      execFileSync("git", ["update-index", "--chmod=+x", file], { cwd: base, encoding: "utf8" });
+    else chmodSync(join(base, file), 0o755);
+  };
+  it("a worker that only made a file executable changed it", () => {
+    const s = setup();
+    s.make("T1", "src/a.ts");
+    s.task("dispatch", "T1");
+    executable(s.dir, "src/b.ts");
+    s.report("T1", "");
+    assert.match(s.task("collect", "T1").out, /SCOPE VIOLATION: .*src\/b\.ts/);
+  });
+  it("after the result, it makes the lead an author", () => {
+    const s = setup();
+    s.done();
+    executable(s.dir, "src/a.ts");
+    s.verdict("main", "approve", "T1");
+    s.pass();
+    refused(s.verified("T1"), /^CN_TASK_REVIEW_REQUIRED/);
+  });
+  it("integrate brings it over, or names it where that isn't possible", () => {
+    const s = setup();
+    const wt = s.worktree();
+    s.make("T1", "src/a.ts", "--isolation", "worktree");
+    s.task("dispatch", "T1");
+    executable(wt, "src/a.ts");
+    s.report("T1", "src/a.ts", wt);
+    assert.equal(s.task("collect", "T1", "--from", wt).code, 0);
+    const r = s.task("integrate", "T1");
+    if (process.platform === "win32") {
+      refused(r, /^CN_INTEGRATE_CONFLICT.*src\/a\.ts.*git update-index --chmod=\+x/);
+      executable(s.dir, "src/a.ts");
+      assert.match(s.task("integrate", "T1").out, /already in the main tree/);
+    } else {
+      assert.equal(r.code, 0, r.err);
+      assert.ok(statSync(join(s.dir, "src/a.ts")).mode & 0o100);
+    }
+  });
+  it("a result collected by an older version isn't taken for edited", () => {
+    const s = setup();
+    s.done();
+    const p = `${RUN}/run.json`;
+    const run = JSON.parse(s.get(p));
+    run.tasks.T1.collected = ownedContent(s.dir, ["src/a.ts"]);
+    s.put(p, JSON.stringify(run));
+    s.verdict("main", "approve", "T1");
     s.pass();
     assert.equal(s.verified("T1").code, 0);
   });

@@ -1,0 +1,93 @@
+{
+  "schema": "codeneym.run/1",
+  "work": "w",
+  "level": 3,
+  "playbook": "feature",
+  "chain": [
+    {
+      "playbook": "feature",
+      "reason": null,
+      "at": "2026-12-28T05:59:58.783Z"
+    }
+  ],
+  "goal": "Older run",
+  "tasks": {
+    "T1": {
+      "status": "VERIFIED",
+      "owner": "codeneym:implementer",
+      "depends_on": [],
+      "files_owned": [
+        "src/a.ts"
+      ],
+      "isolation": "none",
+      "attempt": 1,
+      "dispatch": {
+        "gen": 0,
+        "session": "sess-rc3",
+        "at": "2026-12-28T05:59:59.021Z",
+        "level": 3,
+        "tree": {
+          "head": "f311ec89b54d8ad07c1a694c10e5ff6fa9bb91f7",
+          "dirty": {}
+        }
+      },
+      "verified": {
+        "gen": 1,
+        "session": "sess-rc3",
+        "state": "verified",
+        "at": "2026-12-28T06:00:00.108Z"
+      },
+      "scopeViolations": [],
+      "updatedAt": "2026-12-28T06:00:00.110Z",
+      "collected": "99be8c0231087123104589eb82225688dfd145dfb60d28c85aa6a2ac6ecd2190",
+      "worktree": null
+    },
+    "T2": {
+      "status": "IN_PROGRESS",
+      "owner": "codeneym:implementer",
+      "depends_on": [
+        "T1"
+      ],
+      "files_owned": [
+        "src/b.ts"
+      ],
+      "isolation": "none",
+      "attempt": 1,
+      "dispatch": {
+        "gen": 1,
+        "session": "sess-rc3",
+        "at": "2026-12-28T06:00:00.748Z",
+        "level": 3,
+        "tree": {
+          "head": "f311ec89b54d8ad07c1a694c10e5ff6fa9bb91f7",
+          "dirty": {
+            "src/a.ts": "66d48fc1e6c22993b92f606edc7e45d9ce689810"
+          }
+        }
+      },
+      "verified": null,
+      "scopeViolations": [],
+      "updatedAt": "2026-12-28T06:00:00.747Z",
+      "collected": null
+    }
+  },
+  "throughput": null,
+  "checkpoints": [],
+  "autonomy": null,
+  "verdicts": [
+    {
+      "kind": "review",
+      "result": "approve",
+      "patchId": "b99b96eb9880fffe5fcc83514c613f0ba62bba06",
+      "taskPatchId": "b99b96eb9880fffe5fcc83514c613f0ba62bba06",
+      "base": "f311ec89b54d8ad07c1a694c10e5ff6fa9bb91f7",
+      "head": null,
+      "task": "T1",
+      "by": "codeneym:reviewer",
+      "at": "2026-12-28T05:59:59.737Z"
+    }
+  ],
+  "declined": [],
+  "createdAt": "2026-12-28T05:59:58.783Z",
+  "updatedAt": "2026-12-28T06:00:00.748Z"
+}

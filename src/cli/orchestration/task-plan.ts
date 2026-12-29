@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { BUILTIN_AGENTS, buildIndex } from "../../lib/capabilities.ts";
 import { loadProjectConfig } from "../../lib/config.ts";
 import { CnError } from "../../lib/errors.ts";
 import { writeFileAtomic } from "../../lib/fsx.ts";
@@ -26,14 +27,17 @@ import {
   type TaskContract,
 } from "../../lib/task.ts";
 import { type Parsed, req, str } from "../args.ts";
-import { csv, ok, type Result } from "../common.ts";
+import { csv, ok, pluginRoot, type Result } from "../common.ts";
 import {
   contractPath,
   contractProblems,
+  hasOwn,
   loadContract,
+  refuseOrWarn,
   rel,
   runTaskFrom,
   taskId,
+  unknownNames,
   withContracts,
 } from "./shared.ts";
 
@@ -73,14 +77,15 @@ export function buildContract(
   };
 }
 
-/** Add contracts to the run; refuses unknown dependencies and cycles before writing anything. */
+/** Add contracts to the run; refuses unknown names and dependencies, and cycles, before writing anything. */
 export function addContracts(
+  p: Parsed,
   root: string,
   work: string,
   items: Array<{ contract: TaskContract; body: string }>,
-): string[] {
-  const created: string[] = [];
-  updateRun(root, work, (r) => {
+): { created: string[]; warnings: string[] } {
+  const unknown = unknownNames(p, root);
+  return updateRun(root, work, (r) => {
     const next: Record<string, RunTask> = { ...r.tasks };
     const fresh = items.filter(
       (it) => !(it.contract.id in r.tasks) && !existsSync(contractPath(root, work, it.contract.id)),
@@ -95,19 +100,24 @@ export function addContracts(
       );
     const cycle = findCycle(next);
     if (cycle) throw new CnError("CN_TASK_CYCLE", cycle.join(" → "), 8);
-    for (const it of fresh) {
+    const wrong = fresh.flatMap(({ contract: c }) => {
+      const names = unknown(c);
+      return names.length ? [`${c.id}: ${names.join("; ")}`] : [];
+    });
+    const warnings = wrong.length ? [refuseOrWarn(r, "CN_TASK_OWNER_UNKNOWN", wrong.join(". "))] : [];
+    const texts = fresh.map((it) => {
       for (const a of r.declined ?? [])
         if (!it.contract.approval_required.includes(a)) it.contract.approval_required.push(a);
       const text = renderTask(it.contract, it.body);
       const parsed = parseTask(text);
       if (parsed.errors.length)
         throw new CnError("CN_TASK_INVALID", `${it.contract.id}: ${parsed.errors.join("; ")}`, 9);
-      writeFileAtomic(contractPath(root, work, it.contract.id), text);
-      created.push(it.contract.id);
-    }
+      return { id: it.contract.id, text };
+    });
+    for (const { id, text } of texts) writeFileAtomic(contractPath(root, work, id), text);
     r.tasks = next;
+    return { created: texts.map((x) => x.id), warnings };
   });
-  return created;
 }
 
 export function taskNew(p: Parsed, root: string, work: string, r: RunState): Result {
@@ -129,16 +139,13 @@ export function taskNew(p: Parsed, root: string, work: string, r: RunState): Res
     skills: csv(str(p, "skills")),
   });
   const body = defaultBody(c, work, str(p, "objective"), str(p, "verify"));
-  const created = addContracts(root, work, [{ contract: c, body }]);
+  const { created, warnings } = addContracts(p, root, work, [{ contract: c, body }]);
   const path = rel(root, contractPath(root, work, id));
   if (!created.length)
     return ok("task", `Task ${id} already exists (${path}); not overwritten.`, { id, path, created: false });
   appendJournal(root, work, { actor: "main", task: id, event: "contract written", outcome: c.title });
-  return ok("task", `Wrote ${path}. Fill in the placeholders, then run \`task validate --id ${id}\`.`, {
-    id,
-    path,
-    created: true,
-  });
+  const wrote = `Wrote ${path}. Fill in the placeholders, then run \`task validate --id ${id}\`.`;
+  return ok("task", [wrote, ...warnings].join("\n"), { id, path, created: true, warnings });
 }
 
 export function taskImport(p: Parsed, root: string, work: string, r: RunState): Result {
@@ -150,6 +157,13 @@ export function taskImport(p: Parsed, root: string, work: string, r: RunState): 
   const tasks = parseTasks(md);
   if (!tasks.length) throw new CnError("CN_PLAN_MALFORMED", "expected headings like `### Task 1: ...`", 2);
   const planRel = rel(root, abs);
+  const { agents } = buildIndex(pluginRoot(p));
+  /** Names that a plan gives in full, and the project's or user's own agents; any other is one of codeneym's. */
+  const asWritten = (owner: string) =>
+    owner.includes(":") ||
+    owner === "main" ||
+    BUILTIN_AGENTS.includes(owner) ||
+    (!agents.some((a) => a.name === owner) && hasOwn(root, "agents", owner));
   const items = tasks.map((t) => {
     const read = (name: string, parse: (items: string[]) => string[]) => {
       try {
@@ -161,7 +175,10 @@ export function taskImport(p: Parsed, root: string, work: string, r: RunState): 
     const line = (name: string) => field(t.body, name).join("; ");
     const files = read("Files", planFiles);
     const depends = read("Depends on", planDepends);
-    const owner = line("Owner").replace(/`/g, "").trim();
+    const owner = line("Owner")
+      .replace(/`/g, "")
+      .replace(/\([^)]*\)\s*$/, "")
+      .trim();
     const verify = field(t.body, "Verify")
       .map((x) => /`([^`]+)`/.exec(x)?.[1] ?? "")
       .filter(Boolean);
@@ -169,7 +186,7 @@ export function taskImport(p: Parsed, root: string, work: string, r: RunState): 
     const c = buildContract(r, {
       id: `T${t.n}`,
       title: t.title || `Task ${t.n}`,
-      owner: owner ? (owner.includes(":") || owner === "main" ? owner : `codeneym:${owner}`) : undefined,
+      owner: owner ? (asWritten(owner) ? owner : `codeneym:${owner}`) : undefined,
       depends,
       files,
     });
@@ -198,7 +215,7 @@ export function taskImport(p: Parsed, root: string, work: string, r: RunState): 
     ].join("\n");
     return { contract: c, body };
   });
-  const created = addContracts(root, work, items);
+  const { created, warnings } = addContracts(p, root, work, items);
   appendJournal(root, work, {
     actor: "main",
     event: "contracts imported",
@@ -215,10 +232,11 @@ export function taskImport(p: Parsed, root: string, work: string, r: RunState): 
       noFiles.length
         ? `WARNING: no Files: line for ${noFiles.join(", ")}; set files_owned before dispatching them.`
         : "",
+      ...warnings,
     ]
       .filter(Boolean)
       .join("\n"),
-    { created, skipped, noFiles },
+    { created, skipped, noFiles, warnings },
   );
 }
 
@@ -230,10 +248,15 @@ export function taskValidate(p: Parsed, root: string, work: string, before: RunS
   const r = withContracts(root, before);
   const ids = str(p, "id") ? [taskId(p)] : Object.keys(r.tasks).sort(compareIds);
   const problems: Record<string, string[]> = {};
+  const warnings: string[] = [];
+  const unknown = unknownNames(p, root);
   for (const id of ids) {
     const c = loadContract(root, work, id);
     const errs = contractProblems(id, c);
     for (const d of c.task.depends_on) if (!(d in r.tasks)) errs.push(`depends_on ${d}: no such task`);
+    const names = unknown(c.task);
+    if (r.gates) errs.push(...names);
+    else if (names.length) warnings.push(`WARNING: ${id}: ${names.join("; ")}`);
     if (errs.length) problems[id] = errs;
   }
   const cycle = findCycle(r.tasks);
@@ -245,9 +268,12 @@ export function taskValidate(p: Parsed, root: string, work: string, before: RunS
   if (bad.length)
     return ok(
       "task",
-      `CN_TASK_INVALID:${bad.map((id) => `\n  ${id}:${problems[id]!.map((e) => `\n    - ${e}`).join("")}`).join("")}`,
-      { problems },
+      [
+        `CN_TASK_INVALID:${bad.map((id) => `\n  ${id}:${problems[id]!.map((e) => `\n    - ${e}`).join("")}`).join("")}`,
+        ...warnings,
+      ].join("\n"),
+      { problems, warnings },
       9,
     );
-  return ok("task", `${ids.length} contract(s) valid.`, { problems: {} });
+  return ok("task", [`${ids.length} contract(s) valid.`, ...warnings].join("\n"), { problems: {}, warnings });
 }

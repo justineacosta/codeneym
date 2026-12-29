@@ -1,38 +1,27 @@
-import { buildIndex } from "../../lib/capabilities.ts";
+import type { Track } from "../../lib/config.ts";
 import { CnError } from "../../lib/errors.ts";
 import { appendJournal, readJournal } from "../../lib/journal.ts";
-import {
-  compareIds,
-  LEVELS,
-  newRun,
-  type RunState,
-  type RunTask,
-  readRun,
-  readyTasks,
-  statusCounts,
-  updateRun,
-  writeRun,
-} from "../../lib/run.ts";
-import { listWork } from "../../lib/workspace.ts";
+import { autonomyName, compareIds, type RunState, readRun, statusCounts, updateRun } from "../../lib/run.ts";
+import { listWork, loadWork } from "../../lib/workspace.ts";
 import { int, type Parsed, req, str } from "../args.ts";
-import { ok, pluginRoot, project, type Result, requireWork, workId } from "../common.ts";
+import { brokenNotes, ok, project, type Result, requireWork, workId } from "../common.ts";
+import { runApprove } from "./approve.ts";
 import { autonomy } from "./autonomy.ts";
-import { requireRun, withContracts } from "./shared.ts";
+import { closedLines, phaseEnd, runCheck } from "./check.ts";
+import { runInit } from "./init.ts";
+import { knownPlaybook, requireRun, withContracts } from "./shared.ts";
+import { type Standing, standing, taskLine, waitingLines } from "./standing.ts";
 
-export function taskLine(id: string, t: RunTask): string {
-  const deps = t.depends_on.length ? ` ← ${t.depends_on.join(", ")}` : "";
-  const att = t.attempt > 1 ? ` (attempt ${t.attempt})` : "";
-  return `  ${id}  [${t.status}] ${t.owner}${att}${deps}`;
-}
-
-export function runSummary(r: RunState, journalTail: string[]): string {
+export function runSummary(r: RunState, track: Track, journalTail: string[], now: Standing): string {
   const counts = statusCounts(r);
   const total = Object.keys(r.tasks).length;
-  const ready = readyTasks(r);
+  const { ready } = now;
   const last = r.checkpoints[r.checkpoints.length - 1];
   const lines = [
     `Run ${r.work}: level L${r.level} · playbook ${r.chain.map((c) => c.playbook).join(" → ")}`,
     `Goal: ${r.goal}`,
+    ...routeLines(r, track),
+    ...(r.closed ? closedLines(r.closed) : []),
     total
       ? `Tasks: ${total} (${Object.entries(counts)
           .map(([s, n]) => `${n} ${s}`)
@@ -40,8 +29,9 @@ export function runSummary(r: RunState, journalTail: string[]): string {
       : "Tasks: none yet",
     ...Object.keys(r.tasks)
       .sort(compareIds)
-      .map((id) => taskLine(id, r.tasks[id]!)),
+      .map((id) => taskLine(id, r.tasks[id]!, now.freshness[id])),
     `Ready to dispatch: ${ready.length ? ready.join(", ") : "none"}`,
+    ...waitingLines(now),
     `Parallel work: ${r.throughput ? (r.throughput.allowed ? "allowed by throughput checkpoint" : "not allowed (checkpoint failed)") : "serial (no throughput checkpoint)"}`,
   ];
   if (last)
@@ -56,7 +46,34 @@ export function runSummary(r: RunState, journalTail: string[]): string {
   return lines.join("\n");
 }
 
-/** The most recently updated active work item that has a run, if any. */
+const MAX_SHOWN = 1000;
+
+function routeLines(r: RunState, track: Track): string[] {
+  const higher = [
+    r.peak && r.peak.level > r.level ? `L${r.peak.level}` : "",
+    r.peak && r.peak.track !== track ? r.peak.track : "",
+  ].filter(Boolean);
+  const { request } = r;
+  return [
+    [
+      `Route: track ${track}${higher.length ? ` (highest: ${higher.join(", ")})` : ""}`,
+      r.type ? `type ${r.type}` : "",
+      `autonomy ${autonomyName(r)}`,
+      r.risks?.length ? `risks ${r.risks.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    r.reason ? `Reason: ${r.reason}` : "",
+    r.base
+      ? `Base: ${r.base} (what the run started from; give this to \`--base\` to review the change since then)`
+      : "",
+    request
+      ? `Request${request.cut ? " (cut at 8,000 characters)" : ""}: ${request.text.slice(0, MAX_SHOWN)}${request.text.length > MAX_SHOWN ? `… (${request.text.length} characters, all of it with --json)` : ""}`
+      : "",
+  ].filter(Boolean);
+}
+
+/** The most recently updated active work item that has a run, if any. One that can't be read is left out. */
 export function activeRun(root: string): RunState | undefined {
   for (const w of listWork(root)) {
     if (w.status !== "active") continue;
@@ -72,53 +89,26 @@ export function run(p: Parsed): Result {
   if (sub === "autonomy") return autonomy(p, root);
   if (sub === "show" || sub === undefined) {
     const r = str(p, "work") ? requireRun(root, workId(p)) : activeRun(root);
-    if (!r) return ok("run", "No active orchestration run.", { run: null }, 1);
+    const notes = str(p, "work") ? [] : brokenNotes(root);
+    if (!r) return ok("run", ["No active orchestration run.", ...notes].join("\n"), { run: null }, 1);
     const tail = readJournal(root, r.work, 5);
     const now = withContracts(root, r);
-    return ok("run", runSummary(now, tail), { run: now, ready: readyTasks(now), journal: tail });
+    const track = loadWork(root, r.work)?.track ?? "standard";
+    const state = standing(p, root, now);
+    return ok("run", [runSummary(now, track, tail, state), ...notes].join("\n"), {
+      run: now,
+      track,
+      autonomy: autonomyName(now),
+      ...state,
+      journal: tail,
+    });
   }
   const id = workId(p);
   const w = requireWork(root, id);
-  if (sub === "init") {
-    const level = Number(req(p, "level"));
-    if (!LEVELS.includes(level as (typeof LEVELS)[number]))
-      throw new CnError("CN_ARG_INVALID", "--level must be 0, 1, 2, 3 or 4", 2);
-    const playbook = req(p, "playbook");
-    if (!/^[a-z][a-z0-9-]{0,40}$/.test(playbook))
-      throw new CnError("CN_ARG_INVALID", "--playbook must be a playbook name or custom", 2);
-    knownPlaybook(p, playbook);
-    const existing = readRun(root, id);
-    if (existing) {
-      if (existing.level !== level) {
-        updateRun(root, id, (r) => {
-          r.level = level;
-        });
-        appendJournal(root, id, {
-          actor: "main",
-          event: "level changed",
-          outcome: `L${existing.level} → L${level}`,
-        });
-      }
-      const r = requireRun(root, id);
-      const other =
-        r.playbook === playbook
-          ? ""
-          : ` To go on with ${playbook}, use \`run handoff --playbook ${playbook}\`.`;
-      return ok("run", `Existing run for ${id} (L${r.level}, playbook ${r.playbook}).${other}`, {
-        run: r,
-        created: false,
-      });
-    }
-    const r = newRun(id, level, playbook, (str(p, "goal") ?? w.title).slice(0, 300));
-    writeRun(root, r);
-    appendJournal(root, id, {
-      actor: "main",
-      event: "run started",
-      outcome: `L${level} · playbook ${playbook}`,
-    });
-    return ok("run", `Started run for ${id}: L${level}, playbook ${playbook}.`, { run: r, created: true });
-  }
+  if (sub === "init") return runInit(p, root, w);
   requireRun(root, id);
+  if (sub === "approve") return runApprove(p, root, id);
+  if (sub === "check") return runCheck(p, root, id);
   if (sub === "checkpoint") {
     const note = req(p, "note")
       .replace(/[\r\n]+/g, " ")
@@ -209,32 +199,28 @@ export function run(p: Parsed): Result {
         `${r.playbook} → ${playbook} (next: ${next.join(", ") || "none"})`,
         8,
       );
+    const phase = phaseEnd(p, root, r);
     updateRun(root, id, (x) => {
       x.chain.push({ playbook, reason, at: new Date().toISOString() });
       x.playbook = playbook;
+      if (!phase.base) return;
+      x.base = phase.base;
+      // It was reached and everything passed, so it holds for the empty change of the new phase too.
+      if (x.autonomy?.reached) x.autonomy.reached.files = phase.digest;
     });
     appendJournal(root, id, {
       actor: "main",
       event: "playbook handoff",
       outcome: `${r.playbook} → ${playbook}${reason ? ` (${reason})` : ""}`,
     });
-    return ok("run", `Handed off ${id} to playbook ${playbook}.`, { playbook });
+    return ok("run", `Handed off ${id} to playbook ${playbook}.\n${phase.note}`, {
+      playbook,
+      base: phase.base ?? r.base ?? null,
+    });
   }
   throw new CnError(
     "CN_ARG_UNKNOWN_COMMAND",
-    `run ${sub} (use init | show | checkpoint | throughput | handoff | decline | autonomy)`,
+    `run ${sub} (use init | show | approve | check | checkpoint | throughput | handoff | decline | autonomy)`,
     2,
   );
-}
-
-/** The shipped playbooks; refuses a name that is neither one of them nor `custom`. */
-export function knownPlaybook(p: Parsed, name: string) {
-  const { playbooks } = buildIndex(pluginRoot(p));
-  if (playbooks.length && name !== "custom" && !playbooks.some((x) => x.name === name))
-    throw new CnError(
-      "CN_ARG_INVALID",
-      `no playbook "${name}"; use one of ${playbooks.map((x) => x.name).join(", ")}, or custom`,
-      2,
-    );
-  return playbooks;
 }

@@ -3,8 +3,8 @@ export interface Bundle {
   entry: string;
   out: string;
   /**
-   * Further files of the same bundle: what `await import()` loads, by the name of its source, and `chunk.mjs`
-   * with the code they share.
+   * Further files of the same bundle: what `await import()` loads, by the name of its source, `chunk.mjs` with the
+   * code that the entry shares with them, and `shared.mjs` with what only they share.
    */
   chunks?: string[];
 }
@@ -22,7 +22,7 @@ export const BUNDLES: Bundle[] = [
   {
     entry: "src/cli/main.ts",
     out: "plugins/codeneym/dist/cli.mjs",
-    chunks: ["plugins/codeneym/dist/cli/chunk.mjs", "plugins/codeneym/dist/cli/orchestration.mjs"],
+    chunks: ["chunk", "orchestration", "shared", "tasks"].map((f) => `plugins/codeneym/dist/cli/${f}.mjs`),
   },
   { entry: "src/guard/entry/explain.ts", out: "plugins/codeneym-guard/dist/explain.mjs" },
   { entry: "src/guard/entry/bash-guard.ts", out: "plugins/codeneym-guard/dist/hooks/bash-guard.mjs" },

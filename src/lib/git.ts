@@ -7,6 +7,17 @@ import { join, resolve } from "node:path";
 import { CnError } from "./errors.ts";
 import { isBrowserOutput } from "./paths.ts";
 
+/** What git calls a tree without files, in repositories that use SHA-1. */
+export const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/**
+ * The one file that codeneym writes into a project without being asked, when a work item is created. It is no part of
+ * anybody's change, committed or not. Everything else in `.codeneym/`, such as the config, is.
+ */
+export const OWN_FILE = ".codeneym/.gitignore";
+/** Leaves that file out of a `git diff`; it needs another path beside it. */
+export const WITHOUT_OWN = `:(exclude)${OWN_FILE}`;
+
 export function git(
   cwd: string,
   args: string[],
@@ -42,8 +53,12 @@ export function gitRoot(cwd: string): string {
   }
 }
 
-/** Resolve a ref to a commit SHA, or throw CN_GIT_INVALID_RANGE (exit 3). */
+/**
+ * Resolve a ref to a commit SHA, or throw CN_GIT_INVALID_RANGE (exit 3). The empty tree is taken as it is: a run that
+ * began in a repository without commits has it as its base.
+ */
 export function resolveRef(cwd: string, ref: string): string {
+  if (ref === EMPTY_TREE) return ref;
   if (!/^[A-Za-z0-9._/@{}~^:+-]{1,200}$/.test(ref) || ref.startsWith("-")) {
     throw new CnError("CN_GIT_INVALID_RANGE", `unsafe ref ${JSON.stringify(ref)}`, 3);
   }
@@ -54,12 +69,13 @@ export function resolveRef(cwd: string, ref: string): string {
   }
 }
 
-/** Untracked, not-ignored files (optionally limited to `-- paths`), without codeneym's and Claude Code's own. */
+/** Untracked, not-ignored files (optionally limited to `-- paths`), without what codeneym and Claude Code write themselves. */
 export function untrackedFiles(cwd: string, pathArgs: string[] = []): string[] {
   return git(cwd, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs])
     .split("\0")
     .filter(Boolean)
-    .filter((f) => !f.endsWith("/") && !f.startsWith(".codeneym/") && !f.startsWith(".claude/worktrees/"))
+    .filter((f) => !f.endsWith("/") && f !== OWN_FILE)
+    .filter((f) => !f.startsWith(".codeneym/run/") && !f.startsWith(".claude/worktrees/"))
     .filter((f) => !isBrowserOutput(f));
 }
 
@@ -72,17 +88,22 @@ export function rangeDiff(cwd: string, base: string, head: string | null, flags:
   return withRange(cwd, base, head, (diff) => diff(flags));
 }
 
+/** The files that such a diff names, deleted ones included. */
+export const changedNames = (cwd: string, base: string, head: string | null): string[] =>
+  rangeDiff(cwd, base, head, ["--no-renames", "--name-only", "-z"]).split("\0").filter(Boolean);
+
 /** Like rangeDiff, limited to the files `keep` accepts. A rename counts as a deletion and a new file. */
 export function filteredDiff(
   cwd: string,
   base: string,
   head: string | null,
   keep: (file: string) => boolean,
+  flags: string[] = [],
 ): string {
   return withRange(cwd, base, head, (diff) => {
     const names = diff(["--no-renames", "--name-only", "-z"]).split("\0").filter(Boolean);
     // One section per file, in the same order; content lines never start with "diff --git".
-    const parts = diff(["--no-renames"])
+    const parts = diff(["--no-renames", ...flags])
       .split(/^(?=diff --git )/m)
       .filter(Boolean);
     // If git printed something else in between, compare everything: stricter, never looser.
@@ -104,13 +125,16 @@ function withRange(
     ...flags,
     base,
     ...(head ? [head] : []),
+    "--",
+    ":(top)",
+    WITHOUT_OWN,
   ];
   const files = head ? [] : untrackedFiles(cwd);
   if (files.length === 0) return use((flags) => git(cwd, args(flags)));
   const dir = mkdtempSync(join(tmpdir(), "codeneym-index-"));
   try {
     const own = resolve(cwd, git(cwd, ["rev-parse", "--git-path", "index"]).trim());
-    const env = { GIT_INDEX_FILE: join(dir, "index"), GIT_LITERAL_PATHSPECS: "1" };
+    const env = { GIT_INDEX_FILE: join(dir, "index") };
     if (existsSync(own)) {
       copyFileSync(own, env.GIT_INDEX_FILE);
       // git trusts a file's time stamp only if it is older than the index, so a copy that looks newer
@@ -119,7 +143,7 @@ function withRange(
       utimesSync(env.GIT_INDEX_FILE, second, second);
     }
     git(cwd, ["add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"], {
-      env,
+      env: { ...env, GIT_LITERAL_PATHSPECS: "1" },
       input: files.join("\0"),
     });
     return use((flags) => git(cwd, args(flags), { env }));

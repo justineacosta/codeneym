@@ -1,33 +1,47 @@
 // Session evidence ledger (ARCHITECTURE §4.1, schema codeneym.ledger/1).
 // Stored at ${CLAUDE_PLUGIN_DATA}/sessions/<session_id>.json. Written by hooks and `ledger waive`.
 
-import { readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readdirSync, rmSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import type { BrowserRecord } from "./browser.ts";
+import type { CheckRun } from "./check-run.ts";
 import { type CheckRules, type Enforcement, loadProjectConfig } from "./config.ts";
 import { readJson, withLock, writeJsonAtomic } from "./fsx.ts";
 import { matchesAny } from "./glob.ts";
-import { ledgerPath, sessionsDir } from "./paths.ts";
-import { changedBetween, type TreeState, treeState } from "./tree.ts";
+import { ledgerPath, realPlace, samePlace, sessionsDir, toPosix } from "./paths.ts";
+import { changedBetween, GONE, type TreeState, treeState } from "./tree.ts";
 
 export const LEDGER_SCHEMA = "codeneym.ledger/1";
 const MAX_RECORDS = 200;
 const MAX_FILES = 500;
+/** Characters of a command that a record keeps. */
+export const MAX_CMD = 300;
 const EVERY_FILE = "*";
+/** Checks whose files are kept, beside those the config names; one tree can have 1,000 entries. */
+const MAX_TESTED = 10;
+/** Checks whose result can't be read that are kept one by one. */
+export const MAX_UNREAD = 50;
+/** File systems and clocks differ by up to this much, and a hook starts a moment after the command ended. */
+const TIME_MARGIN_MS = 2000;
 
 export interface VerifyRecord {
   kind: "verify";
   gen: number;
   cmd: string;
   runner: string;
-  /** Every runner a passing `a && b` line covered; absent when it is only `runner`. */
+  /** Every runner of an `a && b` line; absent when it is only `runner`. One of them failed when the line did. */
   runners?: string[];
+  /** The same with folders and arguments; absent when `runner` ran as a whole, at the top of `folder`. */
+  runs?: CheckRun[];
   /** Only linters, formatters or type checkers ran. */
   static?: true;
   outcome: "pass" | "fail";
   exit: number | null;
   agentType: string | null;
   at: string;
+  /** Where it ran: the main tree or a worktree. Absent in older records, which count as the main tree's. */
+  folder?: string;
 }
 
 export interface WaiverRecord {
@@ -36,6 +50,34 @@ export interface WaiverRecord {
   reason: string;
   at: string;
   shown?: boolean;
+  /** The files it was given for: a key in `trees`. */
+  tree?: string;
+}
+
+/** A check that ran where its result can't be read. It says nothing until the same check passes, or a whole run. */
+export interface Unread {
+  cmd: string;
+  /** With the tree it ran in, unless nobody can tell. */
+  run: CheckRun;
+  at: string;
+}
+
+/** A check that passed, and the files it ran on: the latest pass with these arguments in this folder. */
+export interface Tested {
+  runner: string;
+  /** Where it ran: the main tree or a worktree. */
+  folder: string;
+  /** The folder in it, the arguments and what they mean, as in `CheckRun`. */
+  dir?: string;
+  args?: string;
+  reach?: CheckRun["reach"];
+  static?: true;
+  gen: number;
+  /** Key in `trees`; null when the files couldn't be recorded, for example because too many had changed. */
+  tree: string | null;
+  at: string;
+  /** Files that changed while it ran, so it may not have tested them as they are; null when that isn't known. */
+  rewrote: string[] | null;
 }
 
 export type LedgerRecord = VerifyRecord | WaiverRecord;
@@ -48,6 +90,12 @@ export interface Ledger {
   editsSinceLastPass: number;
   lastEdit: { gen: number; path: string; agentType: string | null; at: string } | null;
   records: LedgerRecord[];
+  /** Failures that are no longer among `records`, and that nothing has settled: one check each. */
+  failures?: VerifyRecord[];
+  /** For `run check` only: evidence, the stop gate and notes don't see these. */
+  unread?: Unread[];
+  /** When one of them was last dropped for lack of room: from then on something is not known that nobody can name. */
+  unreadDropped?: string;
   stopGate: { gen: number; blocks: number; advisedGen: number };
   /** The generation the last note before a commit was about. */
   commitNoteGen?: number;
@@ -61,6 +109,11 @@ export interface Ledger {
   agents?: { type: string; gen: number; at: string }[];
   /** The files when edits outside the edit tools were last looked for; null when unknown. */
   tree?: TreeState | null;
+  /** The folder `tree` was taken in: checks can run in a worktree too. */
+  treeOf?: string;
+  tested?: Tested[];
+  /** The states that `tested` and waivers name, by the hash of their content. */
+  trees?: Record<string, TreeState>;
   /** A shell command that isn't a check ran since then, so files may have changed. */
   shell?: boolean;
   /** When the last of those commands ended. */
@@ -116,10 +169,85 @@ export function updateLedger<T>(dataDir: string, sessionId: string, cwd: string,
   return withLock(path, () => {
     const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
     const result = fn(ledger);
-    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
+    if (ledger.records.length > MAX_RECORDS) {
+      const newest = ledger.records.slice(-MAX_RECORDS);
+      ledger.failures = openFailures([...(ledger.failures ?? []), ...ledger.records], ledger.cwd)
+        .filter((f) => !newest.includes(f.record) && (!f.run.folder || existsSync(f.run.folder)))
+        .map(({ run, record: { runners: _, ...record } }) => ({
+          ...record,
+          runner: run.runner,
+          runs: [run],
+        }));
+      ledger.records = newest;
+    }
     writeJsonAtomic(path, ledger);
     return result;
   });
+}
+
+// ---- failures that nothing has settled ---------------------------------------------------------
+
+export interface Failure {
+  run: CheckRun;
+  record: VerifyRecord;
+  /** In the main tree, or nobody can tell where. */
+  here: boolean;
+  waived: boolean;
+}
+
+/** The checks of a record, each with the tree it ran in. A record of only a runner ran as a whole. */
+export function runsOf(r: VerifyRecord): CheckRun[] {
+  const only = r.static ? { static: r.static } : {};
+  const runs = r.runs ?? (r.runners ?? [r.runner]).map((runner): CheckRun => ({ runner, ...only }));
+  return runs.map((x) => ({ ...x, ...(x.lost ? {} : { folder: x.folder ?? r.folder }) }));
+}
+
+/** Does this pass, in the same folder, settle that failure? */
+const covers = (pass: CheckRun, fail: CheckRun): boolean =>
+  (pass.args ?? "") === (fail.args ?? "") || (!pass.reach && !fail.reach) || fail.reach === "named";
+
+/** Are these the same runner in the same folder? One whose tree nobody can tell counts as in `here`. */
+function sameCheck(here: string): (a: CheckRun, b: CheckRun) => boolean {
+  const trees = new Map<string, string>();
+  const place = (r: CheckRun) => {
+    const tree = r.folder || here;
+    if (!trees.has(tree)) trees.set(tree, realPlace(tree));
+    return JSON.stringify([trees.get(tree), r.dir ?? ""]);
+  };
+  return (a, b) => a.runner === b.runner && place(a) === place(b);
+}
+
+/**
+ * The checks that failed and that nothing has settled, whatever was edited since, oldest first. A later pass of the same
+ * runner in the same folder settles one when it had the same arguments, when both ran as a whole, or when the failed one
+ * only named tests, as somebody does who writes a test first. `here`: the main tree. A failure whose folder nobody can
+ * tell counts there; a pass like that counts nowhere. `waives`: does this waiver count?
+ */
+export function openFailures(
+  records: readonly LedgerRecord[],
+  here: string,
+  waives: (w: WaiverRecord) => boolean = () => false,
+): Failure[] {
+  const same = sameCheck(here);
+  const main = realPlace(here);
+  let open: Failure[] = [];
+  for (const record of records) {
+    if (record.kind === "waiver") {
+      if (waives(record)) open = open.map((f) => ({ ...f, waived: true }));
+      continue;
+    }
+    for (const run of runsOf(record)) {
+      if (record.outcome === "pass") {
+        if (!run.lost) open = open.filter((f) => !(same(f.run, run) && covers(run, f.run)));
+      } else {
+        // The same check again: only its latest failure is kept.
+        open = open.filter((f) => !(same(f.run, run) && (f.run.args ?? "") === (run.args ?? "")));
+        const inMain = !run.folder || relative(realPlace(run.folder), main) === "";
+        open.push({ run, record, here: inMain, waived: false });
+      }
+    }
+  }
+  return open;
 }
 
 /** Count one change, of one or several files. */
@@ -145,30 +273,34 @@ export function recordEdit(
 export interface Look {
   tree: TreeState | null;
   keep: (file: string) => boolean;
+  cwd: string;
 }
 
 /** Look at the project's files. Slow (it runs git), so do it before taking the ledger's lock. */
 export function lookAtTree(cwd: string): Look {
   const { ignore } = loadProjectConfig(cwd).config.evidence;
   const keep = (f: string) => !matchesAny(f, ignore);
-  return { tree: treeState(cwd, keep), keep };
+  return { tree: treeState(cwd, keep), keep, cwd };
 }
 
 /**
  * Look for edits that no edit tool made, and count them as one change. Files that changed although
  * only checks ran were written by those checks (reports, caches): they become the new baseline.
  */
-export function observeTree(l: Ledger, { tree, keep }: Look, now = new Date()): void {
+export function observeTree(l: Ledger, { tree, keep, cwd }: Look, now = new Date()): void {
+  // Another tree, such as a worktree, has files of its own: they say nothing about edits here.
+  if (!samePlace(cwd, l.cwd)) return;
   if (tree && l.tree && l.shell && !l.edited) {
     let changed: string[] = [];
     try {
-      changed = changedBetween(l.cwd, l.tree, tree, keep);
+      changed = changedBetween(l.cwd, l.tree, tree, keep, false);
     } catch {
       // The old commit is gone (history rewritten and pruned): start from here.
     }
     if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
+  l.treeOf = toPosix(cwd);
   l.shell = false;
   l.edited = false;
 }
@@ -189,8 +321,34 @@ export function recordVerify(
   r: Omit<VerifyRecord, "kind" | "gen" | "at"> & { gen?: number },
   now = new Date(),
 ): void {
-  l.records.push({ kind: "verify", gen: l.gen, ...r, at: now.toISOString() });
+  const record: VerifyRecord = { kind: "verify", gen: l.gen, ...r, at: now.toISOString() };
+  l.records.push(record);
+  if (r.outcome === "pass" && l.unread?.length) {
+    const same = sameCheck(l.cwd);
+    const passed = runsOf(record).filter((x) => !x.lost);
+    l.unread = l.unread.filter((u) => !passed.some((x) => same(x, u.run) && covers(x, u.run)));
+  }
   if (r.outcome === "pass" && !r.static && (r.gen ?? l.gen) === l.gen) l.editsSinceLastPass = 0;
+}
+
+/** Keep checks whose result can't be read; of the same one only the latest. */
+export function recordUnread(l: Ledger, cmd: string, runs: readonly CheckRun[], now = new Date()): void {
+  const same = sameCheck(l.cwd);
+  for (const run of runs) {
+    const others = (l.unread ?? []).filter(
+      (u) => !(same(u.run, run) && (u.run.args ?? "") === (run.args ?? "")),
+    );
+    l.unread = [...others, { cmd, run, at: now.toISOString() }];
+  }
+  // A tree that is gone never counted anywhere else.
+  let kept = (l.unread ?? []).filter((u) => !u.run.folder || existsSync(u.run.folder));
+  if (kept.length > MAX_UNREAD) {
+    // Those of other trees say nothing about this one, so they go first and without a trace.
+    kept = kept.filter((u) => !u.run.folder || samePlace(u.run.folder, l.cwd));
+    if (kept.length > MAX_UNREAD) l.unreadDropped = now.toISOString();
+    kept = kept.slice(-MAX_UNREAD);
+  }
+  l.unread = kept;
 }
 
 /**
@@ -206,8 +364,101 @@ export function testedGen(l: Ledger, look: Look, began: Date | null, now = new D
   return edited ? before - 1 : shell ? before : l.gen;
 }
 
-export function recordWaiver(l: Ledger, reason: string, now = new Date()): void {
-  l.records.push({ kind: "waiver", gen: l.gen, reason, at: now.toISOString() });
+export function recordWaiver(l: Ledger, reason: string, now = new Date(), look?: Look): void {
+  const tree = look?.tree ? keepTree(l, look.tree) : undefined;
+  l.records.push({ kind: "waiver", gen: l.gen, reason, at: now.toISOString(), ...(tree ? { tree } : {}) });
+  dropTrees(l);
+}
+
+// ---- the files a check ran on -----------------------------------------------------------------
+
+function keepTree(l: Ledger, tree: TreeState): string {
+  const key = createHash("sha256").update(JSON.stringify(tree)).digest("hex").slice(0, 16);
+  l.trees = { ...l.trees, [key]: tree };
+  return key;
+}
+
+/** Remove states nothing refers to. A waiver counts for its own generation only. */
+function dropTrees(l: Ledger): void {
+  const used = new Set([
+    ...(l.tested ?? []).flatMap((t) => t.tree ?? []),
+    ...l.records.flatMap((r) => (r.kind === "waiver" && r.tree && r.gen === l.gen ? [r.tree] : [])),
+  ]);
+  l.trees = Object.fromEntries(Object.entries(l.trees ?? {}).filter(([k]) => used.has(k)));
+}
+
+/** Nothing but checks ran in this folder since the last look at it. */
+const onlyChecksSince = (l: Ledger, cwd: string): boolean =>
+  !l.shell && !l.edited && !!l.tree && !!l.treeOf && samePlace(l.treeOf, cwd);
+
+/**
+ * Which files did a check change while it ran? If nothing else happened since the last look, the contents tell.
+ * Otherwise the file times have to, which can also name a file that was edited just before. Null when neither
+ * is possible. Slow, so ask before taking the ledger's lock.
+ */
+export function rewritten(l: Ledger | undefined, look: Look, began: Date | null): string[] | null {
+  if (!look.tree) return null;
+  if (l?.tree && onlyChecksSince(l, look.cwd)) {
+    try {
+      return changedBetween(look.cwd, l.tree, look.tree, look.keep);
+    } catch {
+      // the old commit is gone
+    }
+  }
+  if (!began) return null;
+  const since = began.getTime() - TIME_MARGIN_MS;
+  return Object.entries(look.tree.dirty)
+    .filter(([f, value]) => {
+      if (value === GONE) return false;
+      const st = lstatSync(join(look.cwd, f), { throwIfNoEntry: false });
+      return st !== undefined && st.mtimeMs >= since;
+    })
+    .map(([f]) => f)
+    .sort();
+}
+
+/**
+ * Keep the files that checks passed on, all in the tree of `look`; a check that failed loses its entries there. `named`:
+ * checks the config names, whose latest run as a whole is always kept.
+ */
+export function recordTested(
+  l: Ledger,
+  look: Look,
+  check: { runs: readonly CheckRun[]; passed: boolean; gen: number; rewrote: string[] | null },
+  now = new Date(),
+  named: readonly string[] = [],
+): void {
+  const folder = toPosix(look.cwd);
+  const { runs, passed, gen, rewrote } = check;
+  const same = (a: CheckRun, b: CheckRun) => a.runner === b.runner && (a.dir ?? "") === (b.dir ?? "");
+  const replaced = (t: Tested, by: readonly CheckRun[]) =>
+    by.some((r) => same(t, r) && (!passed || (t.args ?? "") === (r.args ?? ""))) &&
+    samePlace(t.folder, folder);
+  const kept = (l.tested ?? []).filter((t) => existsSync(t.folder) && !replaced(t, runs));
+  if (passed) {
+    const tree = look.tree ? keepTree(l, look.tree) : null;
+    const at = now.toISOString();
+    for (const [i, { runner, dir, args, reach, static: isStatic }] of runs.entries()) {
+      const again = runs.slice(i + 1).some((r) => same(r, runs[i]!) && (r.args ?? "") === (args ?? ""));
+      if (again) continue;
+      kept.push({
+        runner,
+        folder,
+        ...(dir ? { dir } : {}),
+        ...(args ? { args } : {}),
+        ...(reach ? { reach } : {}),
+        ...(isStatic ? { static: true as const } : {}),
+        gen,
+        tree,
+        at,
+        rewrote,
+      });
+    }
+  }
+  const always = (t: Tested) => named.includes(t.runner) && !t.reach && !t.dir;
+  const surplus = new Set(kept.filter((t) => !always(t)).slice(0, -MAX_TESTED));
+  l.tested = kept.filter((t) => !surplus.has(t));
+  dropTrees(l);
 }
 
 export type EvidenceState = "no-changes" | "verified" | "waived" | "failed" | "unverified";

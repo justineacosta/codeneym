@@ -31,7 +31,9 @@ CLI and armed after the user's clear yes.
    its playbook steps → `verify` → checkpoint → evaluate the predicate by running it → tick).
 3. Stop when the predicate passes, a limit or stop condition fires, or an always-human action is
    needed (`orchestration/approvals.md`).
-4. Report.
+4. Before calling the goal reached: an independent review of the whole change (`orchestration/verify.md`), then
+   `cli run check --work <id> <ledger>`.
+5. Report.
 
 ## Parallelism
 

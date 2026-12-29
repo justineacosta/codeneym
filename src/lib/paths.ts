@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /** Convert any native path to forward slashes for output and glob matching. */
@@ -40,6 +40,10 @@ function below(absRoot: string, absTarget: string): string | null {
   if (rel.startsWith("..") || isAbsolute(rel)) return null;
   return toPosix(rel);
 }
+
+/** Which paths, relative to `root`, are folders that exist? */
+export const foldersIn = (root: string) => (path: string) =>
+  statSync(join(root, path), { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /**
  * A picture, snapshot or log that Playwright wrote. Newer versions keep git from seeing them, older ones don't.

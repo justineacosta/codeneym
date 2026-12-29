@@ -34,8 +34,12 @@ and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`
 1. **Evidence**: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" ledger show --data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"`.
    Not `verified` → run the `verify` skill first, or ask for an explicit override (say what's
    unverified). No ledger → ask whether checks were run in this session; verify if unsure.
-2. **Review**: confirm the review verdict for this work (standard/full). Open Blocker/Major → stop
+2. **Changelog and version** that this release needs are written now, before the review, so that they don't undo it.
+   **Review**: confirm the review verdict for this work (standard/full). Open Blocker/Major → stop
    unless the user explicitly accepts them.
+   **With a run**: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" workspace update --work <id> --phase done --data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"`
+   closes it before anything is released. Refused → show what is open; `--reason` closes it with open points only
+   if the user agrees.
 3. **State**: `git status`, current branch, ahead/behind, uncommitted files. Uncommitted changes →
    ask whether to commit them (never discard).
 4. **Options** (show the relevant ones with consequences):
@@ -43,13 +47,13 @@ and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`
      and rollback note. Without `gh`: push and give the compare URL, or prepare the description.
    - **Merge locally** into the target branch (fast-forward or merge commit per project convention).
    - **Keep the branch** as is; print the summary.
-   - **Tag a release**: version bump per the project's convention, release notes from
+   - **Tag a release**: release notes from
      `${CLAUDE_PLUGIN_ROOT}/templates/release-notes.md`, tag locally; push the tag only if asked.
 5. **Wait** for an explicit choice. Then execute only that option.
 6. **Release notes / PR body** include: changes, the output of
    `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" ledger summary --data-dir "${CLAUDE_PLUGIN_DATA}" --session "${CLAUDE_SESSION_ID}"`
    unchanged (with a run: `--work <id> --base <ref>` adds the review), `NOT CHECKED:`, and a rollback note.
-7. Mark the work item done: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" workspace update --work <id> --phase done`.
+7. A work item without a run is marked done now: `node "${CLAUDE_PLUGIN_ROOT}/dist/cli.mjs" workspace update --work <id> --phase done`.
 
 ## Output contract
 

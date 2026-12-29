@@ -28,12 +28,14 @@ and CLAUDE_SESSION_ID stand for `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`
 1. `cli run show` (or `--work <id>` from `$ARGUMENTS`). No run → `cli status` and the active work
    item; no work at all → say so.
 2. Read `cli journal show --work <id> --tail 15`, `git status` and `git log --oneline -10`.
-3. List **done** (VERIFIED, with the evidence it had) vs **pending** (everything else).
+3. List **done** (VERIFIED, with the evidence it had) vs **pending** (everything else). `run show` marks tasks whose
+   files changed since (stale), why an open task waits, and how a closed run was closed.
 4. **Re-verify inherited claims:** this session has a new evidence ledger. Run the project's checks
    (the `verify` skill) before building on earlier "done" work. A claim that now fails: set the task
    back with `cli task set-status --work <id> --id <T> --status FAILED --reason "fails after resume"`
    (also when it was VERIFIED), and tell the user. The CLI names the tasks that wait for it; don't
-   start or trust those until it is verified again.
+   start or trust those until it is verified again. A stale task that still passes is set VERIFIED again (no
+   attempt is used). `cli run check --work <id> <ledger>` lists what is left.
 5. Tasks still IN_PROGRESS from the old session: their agents are gone. Collect any result file
    (`cli task collect`); otherwise `set-status FAILED --reason "interrupted"` and re-dispatch later.
 6. Name the **resume point** and hand back to `/codeneym:orchestrate continue`.

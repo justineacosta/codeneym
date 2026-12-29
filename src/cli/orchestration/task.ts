@@ -1,19 +1,13 @@
 // `task`: finds the subcommand; dependency order and overlaps.
 
 import { CnError } from "../../lib/errors.ts";
-import {
-  compareIds,
-  findCycle,
-  missingDependencies,
-  type RunState,
-  readyTasks,
-  topoOrder,
-} from "../../lib/run.ts";
+import { foldersIn } from "../../lib/paths.ts";
+import { compareIds, findCycle, missingDependencies, type RunState, topoOrder } from "../../lib/run.ts";
 import { ownershipOverlaps } from "../../lib/task.ts";
 import type { Parsed } from "../args.ts";
 import { ok, project, type Result, requireWork, workId } from "../common.ts";
-import { taskLine } from "./run.ts";
 import { reaches, requireRun, withContracts } from "./shared.ts";
+import { standing, taskLine, waitingLines } from "./standing.ts";
 import { taskImport, taskNew, taskValidate } from "./task-plan.ts";
 import { taskSetStatus } from "./task-status.ts";
 import { taskCollect, taskDispatch, taskIntegrate, taskScope } from "./task-work.ts";
@@ -42,9 +36,9 @@ export function task(p: Parsed): Result {
     case "set-status":
       return taskSetStatus(p, root, work, r);
     case "graph":
-      return taskGraph(work, withContracts(root, r));
+      return taskGraph(p, root, work, withContracts(root, r));
     case "conflicts":
-      return taskConflicts(work, withContracts(root, r));
+      return taskConflicts(root, work, withContracts(root, r));
     default:
       throw new CnError(
         "CN_ARG_UNKNOWN_COMMAND",
@@ -54,23 +48,25 @@ export function task(p: Parsed): Result {
   }
 }
 
-export function taskGraph(work: string, r: RunState): Result {
+export function taskGraph(p: Parsed, root: string, work: string, r: RunState): Result {
   const cycle = findCycle(r.tasks);
   if (cycle) throw new CnError("CN_TASK_CYCLE", cycle.join(" → "), 8);
   const missing = missingDependencies(r.tasks);
   const order = topoOrder(r.tasks);
-  const ready = readyTasks(r);
+  const now = standing(p, root, r);
+  const { ready } = now;
   const lines = [
     `Task graph for ${work} (dependencies first):`,
-    ...order.map((id) => taskLine(id, r.tasks[id]!)),
+    ...order.map((id) => taskLine(id, r.tasks[id]!, now.freshness[id])),
     `Ready: ${ready.length ? ready.join(", ") : "none"}`,
+    ...waitingLines(now),
   ];
   if (missing.length)
     lines.push(`Missing dependencies: ${missing.map(([a, b]) => `${a} → ${b}`).join(", ")}`);
-  return ok("task", lines.join("\n"), { order, ready, missing, cycle: null });
+  return ok("task", lines.join("\n"), { order, ...now, missing, cycle: null });
 }
 
-export function taskConflicts(work: string, r: RunState): Result {
+export function taskConflicts(root: string, work: string, r: RunState): Result {
   const ids = Object.keys(r.tasks).sort(compareIds);
   const conflicts: Array<{ a: string; b: string; overlaps: Array<[string, string]>; concurrent: boolean }> =
     [];
@@ -78,7 +74,7 @@ export function taskConflicts(work: string, r: RunState): Result {
     for (let j = i + 1; j < ids.length; j++) {
       const a = ids[i]!;
       const b = ids[j]!;
-      const o = ownershipOverlaps(r.tasks[a]!.files_owned, r.tasks[b]!.files_owned);
+      const o = ownershipOverlaps(r.tasks[a]!.files_owned, r.tasks[b]!.files_owned, foldersIn(root));
       if (!o.length) continue;
       const concurrent = !reaches(r.tasks, a, b) && !reaches(r.tasks, b, a);
       conflicts.push({ a, b, overlaps: o, concurrent });

@@ -559,12 +559,20 @@ function services(seg: Segment, env: GuardEnv): Verdict | null {
   return hit && { decision: env.destructive, ...hit };
 }
 
-export function evaluateCommand(command: string, outer: GuardEnv, nesting = 0): Verdict | null {
+export function evaluateCommand(
+  command: string,
+  outer: GuardEnv,
+  nesting = 0,
+  comments = true,
+): Verdict | null {
   const env: GuardEnv = { ...outer, vars: assignments(command, outer.vars) };
   let segments: Segment[];
   try {
     // The current folder by its usual names, before `$(…)` is split off as a command of its own.
-    segments = tokenize(command.replace(PWD_RE, () => "$PWD"));
+    segments = tokenize(
+      command.replace(PWD_RE, () => "$PWD"),
+      { comments },
+    );
   } catch (err) {
     if (err instanceof ParseError) return fallback(command, env);
     throw err;
@@ -592,7 +600,8 @@ export function evaluateCommand(command: string, outer: GuardEnv, nesting = 0): 
     const here: GuardEnv = { ...env, cwd: folderOf(seg.scope) };
     const inner = innerCommand(words);
     if (inner && nesting < MAX_NESTING) {
-      const v = evaluateCommand(inner, here, nesting + 1);
+      // `cmd` has no `#` comments, and PowerShell's aren't Bash's.
+      const v = evaluateCommand(inner, here, nesting + 1, !/^(?:cmd|pwsh|powershell)$/.test(prog));
       if (v) verdicts.push(v);
       if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
         verdicts.push({

@@ -1,14 +1,16 @@
 import { scanDiff } from "../../lib/bar-check.ts";
 import { loadProjectConfig } from "../../lib/config.ts";
 import { CnError } from "../../lib/errors.ts";
+import { changeDigest } from "../../lib/fingerprint.ts";
 import { gitRoot, rangeDiff, resolveRef } from "../../lib/git.ts";
 import { appendJournal, readJournal } from "../../lib/journal.ts";
 import { coversDiff, patchId, taskPatchId } from "../../lib/patch-id.ts";
 import { type RunState, updateRun, VERDICT_KINDS, VERDICT_RESULTS, type Verdict } from "../../lib/run.ts";
+import { scopeViolations } from "../../lib/task.ts";
 import { type Approval, actor, approval, sameActor } from "../../lib/verdicts.ts";
 import { int, type Parsed, req, str } from "../args.ts";
 import { ok, project, type Result, requireWork, workId } from "../common.ts";
-import { agentSeen, editedByLead, requireRun } from "./shared.ts";
+import { agentSeen, editedByLead, leadsPart, requireRun } from "./shared.ts";
 
 export function journal(p: Parsed): Result {
   const sub = p.positionals[1];
@@ -31,6 +33,31 @@ export function journal(p: Parsed): Result {
   throw new CnError("CN_ARG_UNKNOWN_COMMAND", `journal ${sub} (use add | show)`, 2);
 }
 
+/** The one agent whose `audit` verdicts count. */
+export const AUDITOR = "codeneym:security-auditor";
+
+/**
+ * May this verdict approve the whole change, which these files are? Not one by the main conversation, by anybody who wrote
+ * some of it in whatever attempt, by an agent that didn't run, or about a part of it. An audit is the auditor's.
+ */
+export function mayApprove(r: RunState, kind: Verdict["kind"], names: readonly string[]) {
+  const touches = (owned: readonly string[]) => scopeViolations(names, owned).length < names.length;
+  const authors = Object.values(r.tasks)
+    .filter((t) => t.files_owned.length > 0 && (t.status !== "DEFERRED" || touches(t.files_owned)))
+    .flatMap((t) => [t.owner, ...(t.history ?? []).map((a) => a.owner)]);
+  return (v: Verdict): boolean => {
+    const part = v.task === null ? [] : (r.tasks[v.task]?.files_owned ?? []);
+    return (
+      v.kind === kind &&
+      v.result === "approve" &&
+      v.seen !== false &&
+      !["main", "implementer", ...authors].some((a) => sameActor(a, v.by)) &&
+      !(kind === "audit" && !sameActor(v.by, AUDITOR)) &&
+      (!part.length || !scopeViolations(names, part).length)
+    );
+  };
+}
+
 /** The verdict that decides for exactly this diff, leaving out authors and agents that didn't run. */
 function matchingReview(
   root: string,
@@ -49,6 +76,7 @@ function matchingReview(
       v.patchId === o.pid &&
       (o.task ? v.task === o.task : whole(v)) &&
       v.seen !== false &&
+      !(o.kind === "audit" && !sameActor(v.by, AUDITOR)) &&
       !authors.some((a) => sameActor(a, v.by)),
   );
   return o.kind
@@ -98,12 +126,20 @@ export function verdict(p: Parsed): Result {
     const result = req(p, "result") as Verdict["result"];
     if (!VERDICT_RESULTS.includes(result))
       throw new CnError("CN_ARG_INVALID", `--result must be ${VERDICT_RESULTS.join(", ")}`, 2);
-    const seen = agentSeen(p, root, str(p, "by") ?? "main", taskArg ? r.tasks[taskArg]! : null);
+    const t = taskArg ? r.tasks[taskArg]! : null;
+    const whole = !t || coversDiff(root, base, head, t.files_owned);
+    const seen = agentSeen(p, root, str(p, "by") ?? "main", t, whole);
     const v: Verdict = {
       kind,
       result,
       patchId: pid,
-      ...(taskArg ? { taskPatchId: taskPatchId(root, base, head, r.tasks[taskArg]!.files_owned) } : {}),
+      files: changeDigest(root, base, head),
+      ...(t
+        ? {
+            taskPatchId: taskPatchId(root, base, head, t.files_owned),
+            taskFiles: changeDigest(root, base, head, t.files_owned),
+          }
+        : {}),
       base,
       head,
       task: taskArg,
@@ -127,8 +163,10 @@ export function verdict(p: Parsed): Result {
       seen === false
         ? ` It doesn't count: no ${v.by} finished ${taskArg ? `since ${taskArg} started` : "in this session"}, as far as the hooks saw. Have the review done, then record it.`
         : own
-          ? ` It doesn't count for ${taskArg}: its files changed after the worker's result was collected. Get a review from someone else.`
-          : "";
+          ? ` It doesn't count for ${taskArg}: its files ${leadsPart(r.tasks[taskArg!]!)}. Get a review from someone else.`
+          : kind === "audit" && !sameActor(v.by, AUDITOR)
+            ? ` It doesn't count as the audit of a run with a risk: only one by ${AUDITOR} does.`
+            : "";
     return ok("verdict", `Recorded ${kind} verdict ${result} for patch ${pid.slice(0, 12)}.${note}`, {
       verdict: v,
     });

@@ -28,6 +28,9 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 | dispatch refuses unmet dependencies, overlaps, a fourth attempt, unsafe parallelism | CLI |
 | VERIFIED needs current evidence, and independent review at L3+ | CLI |
 | a verdict is tied to the exact diff | CLI |
+| VERIFIED goes stale when its files change, and tasks that depend on it can't start | CLI |
+| on the full track a task needs a recorded approval, which Claude Code asks you about | CLI and hooks |
+| a run with an open condition can't be closed as complete | CLI |
 | out-of-scope changes block integration and VERIFIED | CLI |
 | an armed autopilot run stops after changes outside its scope, or at its limits | CLI |
 | an armed autopilot run can't push, or commit against its contract | hooks |
@@ -58,6 +61,9 @@ development tools. Each release archive has SHA-256 checksums and a file list.
 - `task set-status` accepts a recorded waiver as evidence, and Claude can record one itself, unless the project sets
   `stopGate.waivers` to `ask`. A script that calls the CLI gets past that question.
 - Shell-edit detection needs git and has size limits.
+- Which command is a check is read from the text of the line. Loops, `if`, `$(…)`, braces and a shell fed through `ssh` or a pipe
+  leave no trace.
+- The approval and closing rules hold for runs made by this version; older runs only get warnings.
 - The guard can be bypassed by anything it can't read, such as a script file or an expanded variable.
 - Hooks fail open. A broken hook removes its protection without stopping work.
 - Planted-text detection covers common phrasings only.

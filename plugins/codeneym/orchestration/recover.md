@@ -24,7 +24,9 @@ The failure (output, result file, journal), the run state, attempt counts.
 
 | Failure | Response | Limit |
 |---|---|---|
-| Task verification fails | `cli task set-status --status FAILED --reason "<failure>"`, re-dispatch with the failure summary to a **fresh** agent | 3 attempts (CLI-enforced; deferring doesn't reset them), then BLOCKED + user, who may agree to a new task |
+| Task verification fails | `cli task set-status --status FAILED --category <kind> --reason "<failure>"`, re-dispatch with the failure summary to a **fresh** agent | 3 attempts (CLI-enforced; deferring doesn't reset them), then BLOCKED + user, who may agree to a new task |
+| BLOCKED, or FAILED over permission, approval or security | the user decides; then `cli task dispatch … --decision "<what was decided, by whom>"` | never decide it yourself |
+| `run show` says a VERIFIED task's files changed | undo the change, or run the checks (L3+: a new review) and set VERIFIED again; no attempt is used | — |
 | A VERIFIED task fails later | the same `set-status --status FAILED`; the CLI names the tasks that wait for it. Repair and verify it before those | as above |
 | Agent error or no result | retry once; then main thread, labelled "not independent" | 1 retry |
 | Capability unavailable (agent, tool, web, `gh`) | use the fallback from `orchestration/routing.md`; mark NOT CHECKED where nothing substitutes | no loops |

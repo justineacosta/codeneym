@@ -12,7 +12,15 @@ import {
   TRACKS,
   validateConfig,
 } from "../../src/lib/config.ts";
-import { LEDGER_SCHEMA, newLedger, recordEdit, recordVerify, recordWaiver } from "../../src/lib/ledger.ts";
+import {
+  LEDGER_SCHEMA,
+  newLedger,
+  recordEdit,
+  recordTested,
+  recordUnread,
+  recordVerify,
+  recordWaiver,
+} from "../../src/lib/ledger.ts";
 
 const schema = JSON.parse(readFileSync("plugins/codeneym/schemas/config.schema.json", "utf8"));
 const ledgerSchema = JSON.parse(readFileSync("plugins/codeneym/schemas/ledger.schema.json", "utf8"));
@@ -84,13 +92,38 @@ describe("ledger schema ↔ ledger code", () => {
     for (const r of l.records) assert.ok(kinds.includes(r.kind));
     assert.deepEqual(ledgerSchema.properties.enforcement.enum, [...ENFORCEMENT_LEVELS]);
   });
+  it("the files of a check are in the schema as the code writes them", () => {
+    const l = newLedger("s", "/p");
+    const look = {
+      tree: { head: null, dirty: { a: "1" }, modes: true as const },
+      keep: () => true,
+      cwd: "/p",
+    };
+    const run = { runner: "x", dir: "app", args: "-v", reach: "other" as const, static: true as const };
+    recordTested(l, look, { runs: [run], passed: true, gen: 0, rewrote: [] });
+    recordWaiver(l, "reason long enough here", new Date(), look);
+    recordUnread(l, "x | tail", [run]);
+    const p = ledgerSchema.properties;
+    assert.deepEqual(Object.keys(l.tested![0]!).sort(), Object.keys(p.tested.items.properties).sort());
+    assert.deepEqual(
+      [...p.tested.items.required].sort(),
+      Object.keys(l.tested![0]!)
+        .filter((k) => !["static", "dir", "args", "reach"].includes(k))
+        .sort(),
+    );
+    const waiver = p.records.items.oneOf.find(
+      (o: { properties: { kind: { const: string } } }) => o.properties.kind.const === "waiver",
+    );
+    for (const k of Object.keys(l.records[0]!)) assert.ok(k in waiver.properties, k);
+    assert.deepEqual(Object.keys(l.unread![0]!).sort(), [...p.unread.items.required].sort());
+    for (const k of Object.keys(l)) assert.ok(k in p, k);
+  });
 });
 
 describe("orchestration schemas ↔ code (Stage 3.1)", async () => {
   const { STATUSES, TASK_SCHEMA, MAX_ATTEMPTS } = await import("../../src/lib/task.ts");
-  const { RUN_SCHEMA, VERDICT_KINDS, VERDICT_RESULTS, MAX_CHECKPOINTS } = await import(
-    "../../src/lib/run.ts"
-  );
+  const { RUN_SCHEMA, VERDICT_KINDS, VERDICT_RESULTS, MAX_CHECKPOINTS, TASK_TYPES, RISKS, CATEGORIES } =
+    await import("../../src/lib/run.ts");
   const taskSchema = JSON.parse(readFileSync("plugins/codeneym/schemas/task.schema.json", "utf8"));
   const runSchema = JSON.parse(readFileSync("plugins/codeneym/schemas/run.schema.json", "utf8"));
   it("task schema matches the parser", () => {
@@ -114,6 +147,19 @@ describe("orchestration schemas ↔ code (Stage 3.1)", async () => {
     assert.deepEqual(runSchema.properties.verdicts.items.properties.kind.enum, [...VERDICT_KINDS]);
     assert.deepEqual(runSchema.properties.verdicts.items.properties.result.enum, [...VERDICT_RESULTS]);
     assert.equal(runSchema.properties.checkpoints.maxItems, MAX_CHECKPOINTS);
+    assert.deepEqual(runSchema.properties.type.enum, [...TASK_TYPES, null]);
+    assert.deepEqual(runSchema.properties.risks.items.enum, [...RISKS]);
+    assert.deepEqual(runSchema.properties.peak.properties.track.enum, [...TRACKS]);
+    const task = runSchema.properties.tasks.additionalProperties.properties;
+    assert.deepEqual(task.began.type, ["object", "null"]);
+    assert.deepEqual(task.history.items.properties.category.enum, [...CATEGORIES, null]);
+    assert.deepEqual(task.history.items.properties.approved.enum, ["user", "autopilot"]);
+    assert.deepEqual(runSchema.properties.autonomy.properties.reached.required, [
+      "at",
+      "selfReported",
+      "files",
+    ]);
+    assert.ok(runSchema.properties.verdicts.items.properties.files);
   });
 });
 

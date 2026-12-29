@@ -39,6 +39,9 @@ item and run, the offer to use orchestrate for large requests, and warnings.
 | `files` | the generation in which each file was last edited (at most 500 files) |
 | `agents` | codeneym's agents that finished: type, generation, time |
 | `browser`, `planted` | browser steps; warnings already shown |
+| `failures` | failures older than the kept records that nothing has settled |
+| `tested`, `trees` | the latest pass per check and folder, with the files it ran on; used for tasks and `run check` |
+| `unread`, `unreadDropped` | checks whose result couldn't be read (at most 50), for `run check` only |
 
 A project is in scope when the file is inside it and doesn't match `evidence.ignore`. The default ignores `**/*.md`,
 `docs/**` and `.codeneym/**`, so **documentation edits don't need verification**.
@@ -75,9 +78,19 @@ The exit code must belong to the check:
 | `pnpm test; echo done` | no (something follows) |
 | `pnpm test &` or a background run | no |
 | `pnpm test --help`, `--version`, `--list`, `--dry-run` | no |
-| an interrupted command | no |
+| an interrupted command, or one moved to the background | no |
 | `mvn -DskipTests verify`, `gradle check -x test`, `cargo test --no-run`, `--passWithNoTests`, `--if-present` | no (tests skipped, or allowed to be missing) |
 | a test command whose output says that no test ran | no |
+
+A check that doesn't count but did run (piped, followed by `;`, in parentheses, in the background, fed to a shell by a
+heredoc) is kept as **not known**. `evidence`, the stop gate and notes ignore it; `run check` says `unknown` until a pass of the
+same check, or a waiver, settles it.
+
+A line break after `&&`, `||` or `|`, and `\` at the end of a Bash line, continue the line. Comments don't. On PowerShell `\`
+is an ordinary character. `$'…'` is read as Bash reads it.
+
+Options that only change what a tool prints, or when it gives up, don't narrow a run: a closed list for pytest, vitest,
+jest, `go test` and `cargo test`. Anything else has to be repeated as it was.
 
 ### Linters and type checkers
 
