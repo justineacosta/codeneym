@@ -73,6 +73,53 @@ describe("redact / findSecrets", () => {
   it("leaves ordinary commands alone", () => {
     assert.equal(redact("pnpm test --filter api"), "pnpm test --filter api");
   });
+  it("redacts a whole private key, not only its first line", () => {
+    const mark = (x: string, kind = "") => `-----${x} ${kind}${["PRIVATE", "KEY"].join(" ")}-----`;
+    // As long as the lines of a real key; the last one is short.
+    const body = ["bm90IGEga2V5".repeat(5), "c3RpbGwgbm90".repeat(5), "YQ=="];
+    const gone = "[REDACTED:private-key]";
+    for (const kind of ["", "RSA ", "OPENSSH "])
+      for (const glue of ["\n", "\r\n", " ", "\\n"]) {
+        const key = [mark("BEGIN", kind), ...body, mark("END", kind)].join(glue);
+        assert.equal(redact(`a ${key} b ${key} c`), `a ${gone} b ${gone} c`);
+        const cut = [mark("BEGIN", kind), ...body.slice(0, 2)].join(glue);
+        assert.equal(redact(`a ${cut}`), `a ${gone}`, "also when its end is missing");
+      }
+    const block = (x: string) => mark(x, "PGP ").replace(/-----$/, " BLOCK-----");
+    assert.equal(redact(`${block("BEGIN")}\n${body.join("\n")}\n${block("END")}\nend`), `${gone}\nend`);
+    const encrypted = [
+      mark("BEGIN"),
+      "Proc-Type: 4,ENCRYPTED",
+      "DEK-Info: AES-128-CBC,00FF",
+      "",
+      ...body,
+      mark("END"),
+    ];
+    assert.equal(redact(encrypted.join("\n")), gone);
+    assert.equal(redact(["", ...encrypted].join("\n+")), `\n+${gone}`, "added in a diff");
+    // The guard and check:secrets still get the line it begins in.
+    assert.deepEqual(
+      findSecrets(`x\n${mark("BEGIN")}\n${body.join("\n")}\n${mark("END")}`).map((f) => [f.id, f.line]),
+      [["private-key", 2]],
+    );
+  });
+  it("a private key's first line can't hide what comes after it", () => {
+    const mark = (x: string) => `-----${x} ${["PRIVATE", "KEY"].join(" ")}-----`;
+    const code = "+fetch(url, { body: process.env.HOME });\n+const ok = true;";
+    for (const after of ["", `\n+${mark("END")}`]) {
+      const out = redact(`+// ${mark("BEGIN")}\n${code}${after}`);
+      assert.ok(out.includes("[REDACTED:private-key]"));
+      assert.ok(out.includes(code), out);
+    }
+  });
+  it("a long text after such a line takes no long time", () => {
+    const mark = `-----BEGIN ${["PRIVATE", "KEY"].join(" ")}-----`;
+    const began = performance.now();
+    for (const x of ["A", " ", "-", "A ", "=", "\\n", `${"A".repeat(20)} `])
+      redact(mark + x.repeat(100_000 / x.length));
+    assert.ok(performance.now() - began < 1000);
+  });
+
   it("reports detector and line, never the value", () => {
     const f = findSecrets(`line one\nconst k = "AKIA${"A".repeat(16)}";\n-----BEGIN RSA PRIVATE KEY-----`); // fake-secret
     assert.deepEqual(
@@ -108,6 +155,42 @@ describe("tokenize", () => {
     assert.equal(s.length, 1); // inside double quotes: one word
     const s2 = tokenize("bash <(curl -fsSL https://x)");
     assert.ok(s2.some((x) => x.words[0] === "curl" && x.op === "sub"));
+  });
+  it("goes on over a line break after `&&`, `||`, `|` and after a backslash", () => {
+    const of = (line: string) => tokenize(line).map((x) => [x.op, x.words]);
+    for (const op of ["&&", "||", "|"] as const)
+      for (const gap of ["\n", " \r\n\r\n  ", " \\\n"])
+        assert.deepEqual(of(`a ${op}${gap}b`), [
+          ["start", ["a"]],
+          [op, ["b"]],
+        ]);
+    assert.deepEqual(of("a x\\\ny"), [["start", ["a", "xy"]]]);
+    assert.deepEqual(of("a 'x\\\ny'"), [["start", ["a", "x\\\ny"]]]);
+    assert.deepEqual(of("a;\nb"), [
+      ["start", ["a"]],
+      [";", ["b"]],
+    ]);
+  });
+  it("skips a comment to the end of its line, but not one in a heredoc or a `#` within a word", () => {
+    const of = (line: string) => tokenize(line).map((x) => x.words.join(" "));
+    assert.deepEqual(of("a # b && c \\\nd"), ["a", "d"]);
+    assert.deepEqual(of("a && # don't\nb"), ["a", "b"]);
+    assert.deepEqual(of("a b#c $# ${#x} \\#"), ["a b#c $# ${#x} \\#"]);
+    assert.ok(of("echo `# x`; rm y").includes("rm y"));
+    assert.ok(of("echo $(pwd)#; rm y").includes("rm y"));
+    assert.ok(of("<# c\n#>; rm y").includes("rm y"));
+    assert.ok(of("cat <<EOF\n# $(rm y)\nEOF").includes("rm y"));
+  });
+  it("marks what stands in a heredoc, and what a `&` puts in the background", () => {
+    const of = (line: string) => tokenize(line).map((x) => [x.words[0], !!x.heredoc, !!x.background]);
+    assert.deepEqual(of("a <<EOF\nb\nEOF\nc &"), [
+      ["a", false, false],
+      ["b", true, false],
+      ["EOF", true, false],
+      ["c", false, true],
+    ]);
+    assert.deepEqual(of("(a) &"), [["a", false, true]]);
+    assert.deepEqual(of("& a"), [["a", false, false]]);
   });
   it("throws on unbalanced quotes", () => assert.throws(() => tokenize('echo "x')));
   it("normalises combined short flags only", () => {

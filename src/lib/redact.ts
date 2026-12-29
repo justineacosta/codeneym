@@ -42,6 +42,21 @@ export const SECRET_DETECTORS: readonly SecretDetector[] = [
   },
 ];
 
+/** What can stand between the parts of a key: line ends, also written out, quotes, and the marks of a diff or a quotation. */
+const KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+/**
+ * A private key with its body, in any number of lines. Only what looks like a key's body goes with the first line:
+ * this is also used on diffs for a review, and there such a line must not hide the code after it.
+ */
+const PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`,
+  ].join(""),
+  "g",
+);
+
 /** `KEY=value` / `--token value` style assignments whose names look secret. */
 const ASSIGNMENT_RE =
   /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
@@ -50,7 +65,8 @@ const URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 const BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;
 
 export function redact(text: string): string {
-  let out = text;
+  // First, because the detector below only knows the line it begins with.
+  let out = text.replace(PRIVATE_KEY_RE, "[REDACTED:private-key]");
   for (const d of SECRET_DETECTORS) out = out.replace(d.re, `[REDACTED:${d.id}]`);
   out = out.replace(ASSIGNMENT_RE, (_m, name: string) => `${name}=[REDACTED]`);
   out = out.replace(FLAG_RE, (_m, flag: string) => `${flag}[REDACTED]`);

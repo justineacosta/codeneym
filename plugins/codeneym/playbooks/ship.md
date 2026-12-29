@@ -25,9 +25,11 @@ Verified work on a branch; the user's choice of integration.
 ## Steps
 
 1. `verify`: evidence is current for the exact change.
-2. Review verdict present and current (`cli verdict check --work <id> --base <ref>` when a run
-   exists), or run `review`.
-3. `document` the changelog and any user-facing docs.
+2. `document` the changelog and any user-facing docs, and the version if this is a release: before the review,
+   so that they don't undo it.
+3. Review verdict present and current (`cli verdict check --work <id> --base <ref>` when a run
+   exists), or run `review`. With a run: `cli run check --work <id> <ledger>`, then close it with
+   `cli workspace update --work <id> --phase done <ledger>`.
 4. `release` (the `/codeneym:release` command): the user picks pull request, merge, keep or tag.
    Pushing always needs the user's yes.
 5. Report.

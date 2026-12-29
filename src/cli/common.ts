@@ -4,7 +4,8 @@ import { dirname, resolve } from "node:path";
 import { CnError } from "../lib/errors.ts";
 import { gitRoot } from "../lib/git.ts";
 import { safeSessionId, WORK_ID_RE } from "../lib/paths.ts";
-import { readRecordedSession, readWork, type WorkState } from "../lib/workspace.ts";
+import { brokenFiles } from "../lib/run.ts";
+import { loadWork, readRecordedSession, type WorkState } from "../lib/workspace.ts";
 import { type Parsed, req, str } from "./args.ts";
 
 export interface Result {
@@ -42,8 +43,13 @@ export function workId(p: Parsed): string {
   return id;
 }
 
+/** Lines about damaged files, for commands that look at every work item and leave those out. */
+export function brokenNotes(root: string): string[] {
+  return brokenFiles(root).map((f) => `WARNING: can't read ${f}; it was left out.`);
+}
+
 export function requireWork(root: string, id: string): WorkState {
-  const w = readWork(root, id);
+  const w = loadWork(root, id);
   if (!w) throw new CnError("CN_WORK_NOT_FOUND", id, 1);
   return w;
 }

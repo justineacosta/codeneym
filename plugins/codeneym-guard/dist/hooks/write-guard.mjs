@@ -345,7 +345,7 @@ function stricterDecision(a, b) {
 }
 
 // src/lib/paths.ts
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { dirname as dirname2, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
 function toPosix(p) {
   return p.split(sep).join("/").replace(/\\/g, "/");
@@ -561,6 +561,15 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
 function findSecrets(content) {
   const findings = [];
   const lines = content.split(/\r?\n/);

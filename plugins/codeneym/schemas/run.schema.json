@@ -60,7 +60,17 @@
               }
             }
           },
-          "verified": { "type": ["object", "null"] },
+          "began": {
+            "type": ["object", "null"],
+            "description": "The files at the first dispatch of a task without files_owned, kept over all attempts; null when unknown."
+          },
+          "verified": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/verified" }] },
+          "past": {
+            "type": "array",
+            "maxItems": 10,
+            "items": { "$ref": "#/$defs/verified" },
+            "description": "Earlier VERIFIED records, without their files."
+          },
           "scopeViolations": { "type": "array", "items": { "type": "string" } },
           "collected": {
             "type": ["string", "null"],
@@ -69,7 +79,97 @@
           "worktree": { "type": ["string", "null"], "description": "Where the result was collected from." },
           "integrated": {
             "type": ["string", "null"],
-            "description": "When its files were brought into the main tree."
+            "description": "When its files were first brought into the main tree."
+          },
+          "byHand": { "type": ["string", "null"], "description": "How its files were merged by hand." },
+          "untouched": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Files the lead left as they were when merging by hand."
+          },
+          "without": {
+            "type": "object",
+            "additionalProperties": { "type": "array", "items": { "type": "string" } },
+            "description": "By file, versions the main tree had committed when the worker's change was merged over them. Hashes only."
+          },
+          "changed": {
+            "type": ["array", "null"],
+            "items": { "type": "string" },
+            "description": "What `task collect` saw changed; null when that isn't known."
+          },
+          "work": {
+            "type": "object",
+            "required": ["before", "after"],
+            "description": "What the worker did in its worktree, by file: before, and when the result was collected. Hashes only.",
+            "properties": {
+              "before": { "type": "object", "additionalProperties": { "type": "string" } },
+              "after": { "type": "object", "additionalProperties": { "type": "string" } }
+            }
+          },
+          "accepted": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Single files the task got with `task scope` since its last approval."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["n", "at", "ended", "session", "owner", "outcome", "category", "reason"],
+              "properties": {
+                "n": { "type": "integer", "minimum": 1 },
+                "at": { "type": "string" },
+                "ended": { "type": ["string", "null"] },
+                "session": { "type": ["string", "null"] },
+                "owner": { "type": "string" },
+                "outcome": { "type": ["string", "null"] },
+                "category": {
+                  "enum": [
+                    "requirement",
+                    "implementation",
+                    "verification",
+                    "review",
+                    "integration",
+                    "dependency",
+                    "capability",
+                    "permission",
+                    "approval",
+                    "security",
+                    "infrastructure",
+                    "interrupted",
+                    "unknown",
+                    null
+                  ]
+                },
+                "claimed": {
+                  "description": "What the result said, if the lead recorded another category.",
+                  "enum": [
+                    "requirement",
+                    "implementation",
+                    "verification",
+                    "review",
+                    "integration",
+                    "dependency",
+                    "capability",
+                    "permission",
+                    "approval",
+                    "security",
+                    "infrastructure",
+                    "interrupted",
+                    "unknown"
+                  ]
+                },
+                "reason": { "type": ["string", "null"] },
+                "approved": {
+                  "enum": ["user", "autopilot"],
+                  "description": "Who had agreed to the task when it was handed out. Absent when nobody had, or when that isn't known."
+                },
+                "contract": {
+                  "type": "string",
+                  "description": "The hash of its contract then, if it was the autopilot's scope that covered it."
+                }
+              }
+            }
           }
         }
       }
@@ -126,6 +226,19 @@
         "iterations": { "type": "integer" },
         "consecutiveFailures": { "type": "integer" },
         "stopped": { "type": ["string", "null"] },
+        "reached": {
+          "type": "object",
+          "required": ["at", "selfReported", "files"],
+          "description": "The goal was recorded as reached; selfReported: only Claude says so.",
+          "properties": {
+            "at": { "type": "string" },
+            "selfReported": { "type": "boolean" },
+            "files": {
+              "type": ["string", "null"],
+              "description": "Digest of the files the run had changed then; null when unknown."
+            }
+          }
+        },
         "tree": {
           "type": ["object", "null"],
           "description": "Hashes of the files when it was armed, to see what changed outside the scope."
@@ -139,9 +252,17 @@
         "type": "object",
         "required": ["kind", "result", "patchId", "base", "by", "at"],
         "properties": {
-          "kind": { "enum": ["review", "interrogate", "arena"] },
+          "kind": { "enum": ["review", "interrogate", "arena", "audit"] },
           "result": { "enum": ["approve", "changes", "reject"] },
           "patchId": { "type": "string" },
+          "files": {
+            "type": ["string", "null"],
+            "description": "Digest of the changed files exactly as reviewed; null when unknown. patchId ignores whitespace."
+          },
+          "taskFiles": {
+            "type": ["string", "null"],
+            "description": "The same of the task's own files; present when task is set."
+          },
           "taskPatchId": {
             "type": ["string", "null"],
             "description": "patch-id of the task's own files in the reviewed diff; present when task is set."
@@ -163,7 +284,111 @@
       "items": { "type": "string" },
       "description": "Actions the user declined; copied into later contracts."
     },
+    "gates": {
+      "const": 1,
+      "description": "The run has the rules added in 0.4.0-rc.4; without it they only warn."
+    },
+    "base": { "type": "string", "description": "The commit the run, or its current phase, started from." },
+    "request": {
+      "type": "object",
+      "required": ["text", "cut"],
+      "properties": { "text": { "type": "string", "maxLength": 8000 }, "cut": { "type": "boolean" } }
+    },
+    "type": {
+      "enum": [
+        "investigation",
+        "feature",
+        "bug-fix",
+        "refactor",
+        "performance",
+        "security",
+        "maintenance",
+        "research",
+        "prototype",
+        "decision",
+        "release",
+        "skill-dev",
+        null
+      ]
+    },
+    "reason": { "type": ["string", "null"], "description": "Why this route." },
+    "risks": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "auth",
+          "payments",
+          "personal-data",
+          "data-deletion",
+          "crypto",
+          "public-api",
+          "concurrency",
+          "major-upgrade",
+          "deployment",
+          "security-tooling"
+        ]
+      }
+    },
+    "peak": {
+      "type": "object",
+      "required": ["level", "track"],
+      "description": "The highest level and track so far.",
+      "properties": {
+        "level": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "track": { "enum": ["quick", "standard", "full"] }
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "note", "tasks"],
+        "properties": {
+          "at": { "type": "string" },
+          "note": { "type": "string" },
+          "tasks": {
+            "type": "object",
+            "additionalProperties": { "type": "string" },
+            "description": "Task id and the hash of its contract as it was approved."
+          }
+        }
+      }
+    },
+    "closed": {
+      "type": ["object", "null"],
+      "required": ["at", "result", "open", "reason", "files"],
+      "properties": {
+        "at": { "type": "string" },
+        "result": { "enum": ["complete", "open"] },
+        "open": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": ["string", "null"] },
+        "special": { "type": "array", "items": { "type": "string" } },
+        "files": { "type": ["object", "null"], "additionalProperties": { "type": "string" } }
+      }
+    },
     "createdAt": { "type": "string" },
     "updatedAt": { "type": "string" }
+  },
+  "$defs": {
+    "verified": {
+      "type": "object",
+      "required": ["gen", "session", "state", "at"],
+      "properties": {
+        "gen": { "type": ["integer", "null"] },
+        "session": { "type": ["string", "null"] },
+        "state": { "enum": ["verified", "waived", "accepted"] },
+        "at": { "type": "string" },
+        "files": {
+          "type": ["object", "null"],
+          "additionalProperties": { "type": "string" },
+          "description": "The task's files then: hashes only."
+        },
+        "checks": { "type": "array", "items": { "type": "string" } },
+        "head": { "type": ["string", "null"] },
+        "digest": { "type": "string" },
+        "compared": { "type": "boolean" },
+        "reason": { "type": "string" }
+      }
+    }
   }
 }

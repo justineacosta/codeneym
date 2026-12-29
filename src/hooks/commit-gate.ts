@@ -25,12 +25,12 @@ function step(seg: Segment): Step | null {
 }
 
 /** Is there a check before this part that must pass for it to run: `pnpm test && git commit`? */
-function testedFirst(segments: Segment[], at: number, ctx: HookContext): boolean {
+function testedFirst(segments: Segment[], at: number, ctx: HookContext, powershell: boolean): boolean {
   const { config } = ctx.config;
   for (let i = at; segments[i]?.op === "&&"; i--) {
     const before = segments[i - 1];
     if (!before) break;
-    const c = classifyCommand(before.raw, config.verify.commands, areaCommands(config));
+    const c = classifyCommand(before.raw, config.verify.commands, areaCommands(config), { powershell });
     if (c.isVerification && !c.static && before.op !== "||") return true;
   }
   return false;
@@ -43,9 +43,10 @@ const decide = (permissionDecision: "ask" | "deny", permissionDecisionReason: st
 export function handleCommit(input: HookInput | null, ctx: HookContext): Record<string, unknown> | undefined {
   const command = input?.tool_input?.command;
   if (typeof command !== "string") return undefined;
+  const powershell = input?.tool_name === "PowerShell";
   let segments: Segment[];
   try {
-    segments = tokenize(command);
+    segments = tokenize(command, { powershell });
   } catch {
     return undefined;
   }
@@ -65,7 +66,8 @@ export function handleCommit(input: HookInput | null, ctx: HookContext): Record<
     );
 
   const at = steps.findIndex((s) => s === "commit" || s === "pull request");
-  if (at < 0 || !ctx.dataDir || !ctx.sessionId || testedFirst(segments, at, ctx)) return undefined;
+  if (at < 0 || !ctx.dataDir || !ctx.sessionId || testedFirst(segments, at, ctx, powershell))
+    return undefined;
   const level = effectiveEnforcement(ctx.options, ctx.config.config);
   const existing = level === "off" ? undefined : readLedger(ctx.dataDir, ctx.sessionId);
   if (!existing) return undefined;

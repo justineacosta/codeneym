@@ -372,6 +372,10 @@ function openText(ev) {
   return `${n} code edit${n === 1 ? "" : "s"} since the last passing check`;
 }
 
+// src/lib/ledger.ts
+import { existsSync as existsSync3, lstatSync as lstatSync2, readdirSync, rmSync as rmSync2, statSync as statSync3 } from "node:fs";
+import { join as join5, relative as relative2 } from "node:path";
+
 // src/lib/fsx.ts
 import {
   closeSync,
@@ -392,6 +396,20 @@ function readJson(path) {
     return JSON.parse(readFileSync2(path, "utf8"));
   } catch {
     return void 0;
+  }
+}
+function readStored(path, valid) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const value = JSON.parse(readFileSync2(path, "utf8"));
+      return valid(value) ? { state: "ok", value } : { state: "broken" };
+    } catch (err) {
+      const code = err.code;
+      if (code === "ENOENT" || code === "ENOTDIR") return { state: "missing" };
+      if (attempt >= 20 || code !== "EPERM" && code !== "EACCES" && code !== "EBUSY")
+        return { state: "broken" };
+      sleepSync(10);
+    }
   }
 }
 function writeFileAtomic(path, data) {
@@ -493,7 +511,23 @@ function matchesAny(path, globs) {
 }
 
 // src/lib/paths.ts
+import { realpathSync, statSync as statSync2 } from "node:fs";
 import { dirname as dirname3, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+function toPosix(p) {
+  return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function realPlace(p) {
+  const abs = resolve2(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = dirname3(abs);
+    return parent === abs ? abs : join3(realPlace(parent), relative(parent, abs));
+  }
+}
+function samePlace(a, b) {
+  return relative(realPlace(a), realPlace(b)) === "";
+}
 function isBrowserOutput(file) {
   return /^\.playwright-mcp\/[\w.-]+\.(?:ya?ml|log|png|jpe?g|webp|pdf|webm)$/i.test(file);
 }
@@ -520,7 +554,7 @@ function workDir(projectDir2, workId) {
 var WORK_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 // src/lib/tree.ts
-import { lstatSync } from "node:fs";
+import { lstatSync, readlinkSync } from "node:fs";
 import { join as join4 } from "node:path";
 
 // src/lib/git.ts
@@ -549,13 +583,19 @@ var ERROR_CODES = {
   CN_CONFIG_UNREADABLE: "The project config could not be read or parsed.",
   CN_PATH_OUTSIDE: "The path is outside the allowed directory.",
   CN_RUN_NOT_FOUND: "No orchestration run for this work item. Run `run init` first.",
+  CN_STATE_UNREADABLE: "A file of this work item can't be read. It was left as it is.",
   CN_RUN_CHAIN_REPEAT: "That playbook already ran in this run; give --reason to repeat it.",
   CN_RUN_HANDOFF: "The current playbook doesn't lead to that one; give --reason to go there anyway.",
-  CN_RUN_UNFINISHED: "The run still has open tasks; finish or defer them, or give --reason.",
+  CN_RUN_UNFINISHED: "The run isn't finished; settle what is open, or give --reason.",
   CN_TASK_NOT_FOUND: "The task does not exist in this run.",
   CN_TASK_INVALID: "The task contract is invalid.",
   CN_TASK_TRANSITION: "That status change is not allowed.",
   CN_TASK_DEPENDENCIES: "The task's dependencies are not all VERIFIED.",
+  CN_TASK_STALE: "Files of a task that this one builds on changed since it was VERIFIED.",
+  CN_TASK_OWNER_UNKNOWN: "The task names an agent or a skill that codeneym doesn't have.",
+  CN_TASK_TRACK: "The project wants a stricter track for files of this task.",
+  CN_TASK_UNDECIDED: "The task's last attempt left a decision open.",
+  CN_TASK_UNAPPROVED: "On the full track a task starts only once the user approved it.",
   CN_TASK_OVERLAP: "The task's files_owned overlap a task that is in progress.",
   CN_TASK_SERIAL: "Another task is in progress and no throughput checkpoint allows parallel work.",
   CN_TASK_ATTEMPTS: "The task has used all its attempts; it needs the user.",
@@ -563,6 +603,7 @@ var ERROR_CODES = {
   CN_TASK_REVIEW_REQUIRED: "At this level VERIFIED also needs an approving review verdict for the task.",
   CN_TASK_SCOPE: "Files outside the task's files_owned changed.",
   CN_TASK_CYCLE: "The task dependencies contain a cycle.",
+  CN_TASK_NOT_INTEGRATED: "What the worker did in its worktree isn't in the main tree.",
   CN_RESULT_MISSING: "The task's result report does not exist.",
   CN_RESULT_INVALID: "The task's result report is invalid.",
   CN_AUTONOMY_INVALID: "The autonomy contract is invalid.",
@@ -589,6 +630,8 @@ var CnError = class extends Error {
 };
 
 // src/lib/git.ts
+var OWN_FILE = ".codeneym/.gitignore";
+var WITHOUT_OWN = `:(exclude)${OWN_FILE}`;
 function git(cwd, args, o = {}) {
   try {
     return execFileSync("git", args, {
@@ -615,64 +658,104 @@ function git(cwd, args, o = {}) {
 var MAX_FILES = 1e3;
 var MAX_HASHED = 20 * 1024 * 1024;
 var GONE = "-";
+var OTHER = "?";
+var WINDOWS = process.platform === "win32";
 var list = (out) => out.split("\0").filter(Boolean);
+var suffix = (mode) => mode === "100755" ? "x" : mode === "120000" ? "l" : "";
+var content = (value) => value?.replace(/[xl]$/, "");
 function readStatus(cwd) {
   const flags = ["--porcelain=v2", "--branch", "-z", "--no-renames", "--untracked-files=all"];
   let head = null;
-  const files = [];
+  const files = /* @__PURE__ */ new Map();
   for (const e of list(git(cwd, ["--no-optional-locks", "status", ...flags]))) {
     const oid = /^# branch\.oid ([0-9a-f]+)$/.exec(e)?.[1];
     if (oid) head = oid;
-    const path = /^(?:\? |1 (?:\S+ ){7}|u (?:\S+ ){9})([\s\S]+)$/.exec(e)?.[1];
-    if (path) files.push(path);
+    const m = /^\? ()([\s\S]+)$/.exec(e) ?? /^1 (?:\S+ ){4}(\S+) (?:\S+ ){2}([\s\S]+)$/.exec(e) ?? /^u (?:\S+ ){5}(\S+) (?:\S+ ){3}([\s\S]+)$/.exec(e);
+    if (m) files.set(m[2], m[1] || null);
   }
   return { head, files };
+}
+function valuesAt(cwd, files, modes) {
+  const out = {};
+  const regular = [];
+  const bits = [];
+  let filemode;
+  const trusted = () => {
+    filemode ??= !/^false$/m.test(
+      git(cwd, ["config", "--type=bool", "--default=true", "--get", "core.filemode"])
+    );
+    return filemode;
+  };
+  for (const f of files) {
+    const st = lstatSync(join4(cwd, f), { throwIfNoEntry: false });
+    if (!st) out[f] = GONE;
+    else if (st.isSymbolicLink()) {
+      const target = readlinkSync(join4(cwd, f));
+      const input = WINDOWS ? toPosix(target) : target;
+      out[f] = `${git(cwd, ["hash-object", "--stdin"], { input }).trim()}l`;
+    } else if (st.isFile()) {
+      const known = suffix(modes.get(f) ?? void 0);
+      const onDisk = (st.mode & 64) !== 0 ? "x" : "";
+      const differs = !WINDOWS && known !== "l" && onDisk !== known;
+      regular.push(f);
+      bits.push(differs && trusted() ? onDisk : known);
+    } else out[f] = OTHER;
+  }
+  if (regular.length) {
+    const input = `${regular.join("\n")}
+`;
+    const hashes = git(cwd, ["hash-object", "--stdin-paths"], { input }).trim().split("\n");
+    if (hashes.length !== regular.length) throw new Error("git hash-object: unexpected answer");
+    regular.forEach((f, i) => {
+      out[f] = hashes[i] + bits[i];
+    });
+  }
+  return out;
 }
 function treeState(cwd, keep) {
   try {
     const { head, files: all } = readStatus(cwd);
-    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && !isBrowserOutput(f) && keep(f));
+    const files = [...all.keys()].filter(
+      (f) => !f.endsWith("/") && !/[\r\n]/.test(f) && !isBrowserOutput(f) && keep(f)
+    );
     if (files.length > MAX_FILES) return null;
     const dirty = {};
-    const toHash = [];
-    for (const f of files) {
+    const small = files.filter((f) => {
       const st = lstatSync(join4(cwd, f), { throwIfNoEntry: false });
-      if (!st) dirty[f] = GONE;
-      else if (st.isFile() && st.size <= MAX_HASHED) toHash.push(f);
-      else if (!st.isDirectory()) dirty[f] = `${st.size}:${st.mtimeMs}`;
-    }
-    if (toHash.length) {
-      const input = `${toHash.join("\n")}
-`;
-      const hashes = git(cwd, ["hash-object", "--stdin-paths"], { input }).trim().split("\n");
-      if (hashes.length !== toHash.length) return null;
-      toHash.forEach((f, i) => {
-        dirty[f] = hashes[i];
-      });
-    }
-    return { head, dirty };
+      if (!st?.isFile() || st.size <= MAX_HASHED) return true;
+      dirty[f] = `${st.size}:${st.mtimeMs}`;
+      return false;
+    });
+    for (const [f, value] of Object.entries(valuesAt(cwd, small, all))) if (value !== OTHER) dirty[f] = value;
+    return { head, dirty, modes: true };
   } catch {
     return null;
   }
 }
+var MAX_ARGS = 2e4;
 function committed(cwd, head, files) {
   const out = new Map(files.map((f) => [f, GONE]));
-  if (!head || files.length === 0) return out;
-  const input = `${files.map((f) => `${head}:${f}`).join("\n")}
-`;
-  const lines = git(cwd, ["cat-file", "--batch-check"], { input }).trim().split("\n");
-  files.forEach((f, i) => {
-    const m = /^([0-9a-f]{40,64}) blob /.exec(lines[i] ?? "");
-    if (m) out.set(f, m[1]);
-  });
+  if (!head) return out;
+  for (let i = 0; i < files.length; ) {
+    const some = [];
+    for (let size = 0; i < files.length && (size === 0 || size + files[i].length < MAX_ARGS); i++) {
+      some.push(files[i]);
+      size += files[i].length + 3;
+    }
+    for (const line of list(git(cwd, ["ls-tree", "-z", "--full-tree", head, "--", ...some]))) {
+      const m = /^(\d{6}) blob ([0-9a-f]{40,64})\t([\s\S]+)$/.exec(line);
+      if (m) out.set(m[3], m[2] + suffix(m[1]));
+    }
+  }
   return out;
 }
-function changedBetween(cwd, a, b, keep) {
+function changedBetween(cwd, a, b, keep, modes = true) {
+  const value = modes && a.modes && b.modes ? (v) => v : content;
   const moved = a.head && b.head && a.head !== b.head ? list(git(cwd, ["diff", "--name-only", "--no-renames", "-z", a.head, b.head])).filter(
     (f) => !/[\r\n]/.test(f) && keep(f)
   ) : [];
   const files = [.../* @__PURE__ */ new Set([...Object.keys(a.dirty), ...Object.keys(b.dirty), ...moved])].filter(
-    (f) => a.head !== b.head || a.dirty[f] !== b.dirty[f]
+    (f) => a.head !== b.head || value(a.dirty[f]) !== value(b.dirty[f])
   );
   const missing = (s) => committed(
     cwd,
@@ -680,7 +763,7 @@ function changedBetween(cwd, a, b, keep) {
     files.filter((f) => !(f in s.dirty))
   );
   const [ca, cb] = [missing(a), missing(b)];
-  return files.filter((f) => (a.dirty[f] ?? ca.get(f)) !== (b.dirty[f] ?? cb.get(f))).sort();
+  return files.filter((f) => value(a.dirty[f] ?? ca.get(f)) !== value(b.dirty[f] ?? cb.get(f))).sort();
 }
 
 // src/lib/ledger.ts
@@ -718,10 +801,54 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   return withLock(path, () => {
     const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
     const result = fn(ledger);
-    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
+    if (ledger.records.length > MAX_RECORDS) {
+      const newest = ledger.records.slice(-MAX_RECORDS);
+      ledger.failures = openFailures([...ledger.failures ?? [], ...ledger.records], ledger.cwd).filter((f) => !newest.includes(f.record) && (!f.run.folder || existsSync3(f.run.folder))).map(({ run, record: { runners: _, ...record } }) => ({
+        ...record,
+        runner: run.runner,
+        runs: [run]
+      }));
+      ledger.records = newest;
+    }
     writeJsonAtomic(path, ledger);
     return result;
   });
+}
+function runsOf(r) {
+  const only = r.static ? { static: r.static } : {};
+  const runs = r.runs ?? (r.runners ?? [r.runner]).map((runner) => ({ runner, ...only }));
+  return runs.map((x) => ({ ...x, ...x.lost ? {} : { folder: x.folder ?? r.folder } }));
+}
+var covers = (pass, fail) => (pass.args ?? "") === (fail.args ?? "") || !pass.reach && !fail.reach || fail.reach === "named";
+function sameCheck(here) {
+  const trees = /* @__PURE__ */ new Map();
+  const place = (r) => {
+    const tree = r.folder || here;
+    if (!trees.has(tree)) trees.set(tree, realPlace(tree));
+    return JSON.stringify([trees.get(tree), r.dir ?? ""]);
+  };
+  return (a, b) => a.runner === b.runner && place(a) === place(b);
+}
+function openFailures(records, here, waives = () => false) {
+  const same = sameCheck(here);
+  const main = realPlace(here);
+  let open = [];
+  for (const record of records) {
+    if (record.kind === "waiver") {
+      if (waives(record)) open = open.map((f) => ({ ...f, waived: true }));
+      continue;
+    }
+    for (const run of runsOf(record)) {
+      if (record.outcome === "pass") {
+        if (!run.lost) open = open.filter((f) => !(same(f.run, run) && covers(run, f.run)));
+      } else {
+        open = open.filter((f) => !(same(f.run, run) && (f.run.args ?? "") === (run.args ?? "")));
+        const inMain = !run.folder || relative2(realPlace(run.folder), main) === "";
+        open.push({ run, record, here: inMain, waived: false });
+      }
+    }
+  }
+  return open;
 }
 function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
   const paths = typeof path === "string" ? [path] : path;
@@ -738,18 +865,20 @@ function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
 function lookAtTree(cwd) {
   const { ignore } = loadProjectConfig(cwd).config.evidence;
   const keep = (f) => !matchesAny(f, ignore);
-  return { tree: treeState(cwd, keep), keep };
+  return { tree: treeState(cwd, keep), keep, cwd };
 }
-function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
+function observeTree(l, { tree, keep, cwd }, now = /* @__PURE__ */ new Date()) {
+  if (!samePlace(cwd, l.cwd)) return;
   if (tree && l.tree && l.shell && !l.edited) {
     let changed = [];
     try {
-      changed = changedBetween(l.cwd, l.tree, tree, keep);
+      changed = changedBetween(l.cwd, l.tree, tree, keep, false);
     } catch {
     }
     if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
+  l.treeOf = toPosix(cwd);
   l.shell = false;
   l.edited = false;
 }
@@ -855,8 +984,19 @@ function judge(l, since, required, skip) {
 var ParseError = class extends Error {
 };
 var WRAPPERS = /* @__PURE__ */ new Set(["sudo", "doas", "command", "builtin", "nohup", "time", "exec", "env", "nice"]);
-var ESCAPABLE = /* @__PURE__ */ new Set([" ", '"', "'", "\\", ";", "&", "|", "(", ")", "$", "<", ">", "`", "	", "\n"]);
-function tokenize(line) {
+var ESCAPABLE = /* @__PURE__ */ new Set([" ", '"', "'", "\\", ";", "&", "|", "(", ")", "$", "<", ">", "`", "	"]);
+function bodiesEnd(line, at, heredocs) {
+  let end = at;
+  for (const { word, tabs } of heredocs) {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const found = new RegExp(`^${tabs ? "\\t*" : ""}${literal}\\r?$`, "m").exec(line.slice(end + 1));
+    if (!found) return at;
+    end += 1 + found.index + found[0].length;
+  }
+  return end;
+}
+var BEFORE_COMMENT = /* @__PURE__ */ new Set([void 0, " ", "	", "\n", "\r", ";", "&", "|", "("]);
+function tokenize(line, { powershell = false, comments = true } = {}) {
   const segments = [];
   let words = [];
   let word = "";
@@ -866,28 +1006,44 @@ function tokenize(line) {
   let quote = null;
   let scope = [];
   let groups = 0;
+  let outer;
+  let i = 0;
+  let backticks = 0;
+  let heredocs = [];
+  let bodyEnd = -1;
+  let around = null;
+  const inBody = () => i <= bodyEnd;
+  let test = false;
   const endWord = () => {
+    if (inWord && (word === "[[" || word === "]]")) test = word === "[[";
     if (inWord) words.push(word);
     word = "";
     inWord = false;
   };
-  const endSegment = (next) => {
+  const endSegment = (next, more = false) => {
     endWord();
-    if (words.length > 0) segments.push({ op, words, raw: raw.trim(), scope });
+    if (words.length > 0)
+      segments.push({
+        ...{ op, words, raw: raw.trim(), scope },
+        ...more ? { more: true } : {},
+        ...outer ? { outer } : {},
+        ...inBody() ? { heredoc: true } : {}
+      });
     else if (next === "|" || next === "&&" || next === "||") {
     }
     words = [];
     raw = "";
     op = next;
+    outer = void 0;
   };
-  for (let i = 0; i < line.length; i++) {
+  for (; i < line.length; i++) {
     const c = line[i];
     const n = line[i + 1];
     if (quote) {
       raw += c;
       if (c === quote) {
         quote = null;
-      } else if (quote === '"' && c === "\\" && n !== void 0 && (n === '"' || n === "\\" || n === "$")) {
+      } else if (quote === '"' && c === "\\" && !powershell && n !== void 0 && (n === '"' || n === "\\" || n === "$")) {
         word += n;
         raw += n;
         i++;
@@ -900,13 +1056,38 @@ function tokenize(line) {
       }
       continue;
     }
-    if (c === "'" || c === '"') {
+    if (c === "$" && n === "'" && !powershell && !inBody()) {
+      const m = /^\$'((?:\\[\s\S]|[^'\\])*)'/.exec(line.slice(i));
+      if (!m) throw new ParseError("unbalanced quote");
+      word += m[1].replace(/\\([\s\S])/g, "$1");
+      inWord = true;
+      raw += m[0];
+      i += m[0].length - 1;
+      continue;
+    }
+    const lone = inBody() && !((line.indexOf(c, i + 1) + 1 || Infinity) <= bodyEnd + 1);
+    if ((c === "'" || c === '"') && !lone) {
       quote = c;
       inWord = true;
       raw += c;
       continue;
     }
-    if (c === "\\" && n !== void 0 && ESCAPABLE.has(n)) {
+    let before = i - 1;
+    while (c === "#" && !powershell && line[before] === "\n" && line[before - 1] === "\\") before -= 2;
+    if (c === "#" && comments && !inWord && !inBody() && !test && n !== ">" && BEFORE_COMMENT.has(line[before])) {
+      const ends = backticks % 2 ? "\n\r`" : "\n\r";
+      while (i + 1 < line.length && !ends.includes(line[i + 1])) i++;
+      continue;
+    }
+    if (c === "<" && n === "<" && !powershell && !inBody() && line[i + 2] !== "<" && line[i - 1] !== "<") {
+      const m = /^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z_][\w.-]*))/.exec(line.slice(i));
+      if (m) heredocs.push({ word: m[2] ?? m[3] ?? m[4], tabs: m[1] === "-" });
+    }
+    if (c === "\\" && n === "\n" && !powershell && !inBody()) {
+      i++;
+      continue;
+    }
+    if (c === "\\" && !powershell && n !== void 0 && ESCAPABLE.has(n)) {
       word += n;
       inWord = true;
       raw += c + n;
@@ -919,7 +1100,19 @@ function tokenize(line) {
       continue;
     }
     if (c === "\n" || c === "\r") {
-      endSegment(";");
+      if (inWord || words.length || !["&&", "||", "|"].includes(op)) endSegment(";");
+      if (around && i >= bodyEnd) {
+        scope = around;
+        around = null;
+      }
+      if (c === "\n" && heredocs.length && !inBody()) {
+        const end = bodiesEnd(line, i, heredocs);
+        heredocs = [];
+        if (end > i) {
+          bodyEnd = end;
+          around = scope;
+        }
+      }
       continue;
     }
     if (c === ";") {
@@ -934,10 +1127,15 @@ function tokenize(line) {
         word += c;
         inWord = true;
         raw += c;
-      } else if (!inWord && words.length === 0) {
-        raw += c;
       } else {
-        endSegment("&");
+        const alone = !inWord && words.length === 0;
+        if (alone && !/[)}][ \t]*$/.test(line.slice(0, i))) raw += c;
+        else {
+          if (!alone) endSegment("&");
+          const last = segments.at(-1);
+          if (last && !inBody() && !(last.background && last.background.length <= scope.length))
+            last.background = scope;
+        }
       }
       continue;
     }
@@ -951,7 +1149,7 @@ function tokenize(line) {
       continue;
     }
     if (c === "$" && n === "(") {
-      endSegment("sub");
+      endSegment("sub", true);
       scope = [...scope, ++groups];
       i++;
       continue;
@@ -969,7 +1167,10 @@ function tokenize(line) {
         raw += c;
         continue;
       }
-      endSegment("sub");
+      const before2 = c === "(" && !inWord && words.length === 0 ? op === "sub" ? outer : op : void 0;
+      if (c === "`") backticks++;
+      endSegment("sub", c !== ")" && c !== "}");
+      outer = before2;
       if (c === "(") scope = [...scope, ++groups];
       if (c === ")") scope = scope.slice(0, -1);
       continue;
@@ -1035,6 +1236,69 @@ function bare(words) {
 }
 
 // src/lib/verify-classifier.ts
+import { posix } from "node:path";
+var DIR_OPTION = {
+  npm: /^(-C|--prefix)$/,
+  pnpm: /^(-C|--dir)$/,
+  yarn: /^--cwd$/,
+  bun: /^--cwd$/,
+  turbo: /^--cwd$/,
+  composer: /^(-d|--working-dir)$/,
+  make: /^(-C|--directory)$/,
+  go: /^-C$/,
+  cargo: /^-C$/,
+  uv: /^--directory$/,
+  poetry: /^(-C|--directory)$/
+};
+function dirOption(program, words, i) {
+  const known = DIR_OPTION[program];
+  const [flag = "", ...value] = (words[i] ?? "").split("=");
+  if (!known?.test(flag)) return null;
+  return value.length ? { dir: value.join("="), size: 1 } : { dir: words[i + 1] ?? "", size: 2 };
+}
+function dirsIn(program, words) {
+  const out = [];
+  for (let i = 0; i < words.length && words[i] !== "--"; i++) {
+    const o = dirOption(program, words, i);
+    if (o) {
+      out.push(o.dir);
+      i += o.size - 1;
+    }
+  }
+  return out;
+}
+function arranged(words) {
+  const at = words.length - commandWords(words).length;
+  const program = programName(words[at] ?? "");
+  let i = at + 1;
+  if (/^(uv|poetry|make|go|cargo)$/.test(program))
+    for (let o = dirOption(program, words, i); o; o = dirOption(program, words, i)) i += o.size;
+  return [
+    ...words.slice(0, at + 1),
+    ...words.slice(i, i + 1),
+    ...words.slice(at + 1, i),
+    ...words.slice(i + 1)
+  ];
+}
+var LAUNCHER = /^(sudo|doas|command|builtin|nohup|time|exec|env|nice|npx|bunx|pnpx|g?timeout|cross-env|uv|poetry|pipenv|pdm|rye|hatch|bundle)$/;
+function launchOptions(words) {
+  return words.filter((w, i) => {
+    const prev = words[i - 1] ?? "";
+    if (prev.startsWith("-") && !prev.includes("=")) return true;
+    if (LAUNCHER.test(programName(w))) return false;
+    return !(/^(run|exec)$/.test(w) && LAUNCHER.test(programName(prev))) && !/^[\d.]+[smhd]?$/.test(w);
+  });
+}
+function withoutRedirections(words, raw) {
+  const out = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const to = /^(?:\d*|&|\*)(?:>>?|<{1,3}-?)(.*)$/s.exec(w);
+    if (!to || raw.includes(`"${w}`) || raw.includes(`'${w}`)) out.push(w);
+    else if (!to[1]) i++;
+  }
+  return out;
+}
 var PKG_SCRIPT_RE = /^(test(:.*)?|check(:.*)?|lint(:.*)?|typecheck|type-check|verify|ci)$/;
 var STATIC_SCRIPT_RE = /^(lint(:.*)?|typecheck|type-check|check:(types?|lint|format|fmt|style)(:.*)?)$/;
 var STATIC_TOOLS = /* @__PURE__ */ new Set([
@@ -1061,12 +1325,13 @@ var STATIC_TOOLS = /* @__PURE__ */ new Set([
   "flutter analyze",
   "dart analyze"
 ]);
-function taskHit(prefix, tasks, suffix = []) {
+function taskHit(prefix, tasks, suffix2 = [], rest = []) {
   const checks = tasks.filter((t) => PKG_SCRIPT_RE.test(t));
   if (checks.length === 0) return null;
   return {
-    name: [prefix, ...checks, ...suffix].join(" "),
-    static: checks.every((t) => STATIC_SCRIPT_RE.test(t))
+    name: [prefix, ...checks, ...suffix2].join(" "),
+    static: checks.every((t) => STATIC_SCRIPT_RE.test(t)),
+    rest: [...tasks.filter((t) => !checks.includes(t)), ...rest]
   };
 }
 var PM_VALUE = {
@@ -1079,12 +1344,14 @@ var PM_QUIET = /^(-s|--silent|--stream|--parallel)$/;
 var PM_FLAG = /^(-r|--recursive|--workspaces|-ws|-w|--workspace-root|--[a-z-]+=.+)$/;
 function packageManager(p, a) {
   const scope = [];
+  const quiet = [];
   let i = 0;
   const flags = () => {
     for (; a[i] !== void 0; i++) {
       if (PM_VALUE[p].test(a[i])) scope.push(a[i], a[++i] ?? "");
       else if (PM_FLAG.test(a[i])) scope.push(a[i]);
-      else if (!PM_QUIET.test(a[i])) break;
+      else if (PM_QUIET.test(a[i])) quiet.push(a[i]);
+      else break;
     }
   };
   flags();
@@ -1095,14 +1362,21 @@ function packageManager(p, a) {
   }
   const prefix = [p, ...scope].join(" ");
   const script = !run && /^(t|tst)$/.test(a[i] ?? "") && p !== "bun" && p !== "yarn" ? "test" : a[i];
-  const hit = script ? taskHit(prefix, [script]) : null;
+  const dirs = dirsIn(p, p === "npm" ? a : scope);
+  const hit = script ? taskHit(prefix, [script], [], [...quiet, ...a.slice(i + 1)]) : null;
+  if (hit) hit.dirs = dirs;
   if (hit || run) return hit;
   if (a[i] === "exec") {
     i++;
     if (a[i] === "--") i++;
   } else if (p === "npm") return null;
   const tool = a[i] ? toolMatch(programName(a[i]), a.slice(i + 1)) : null;
-  return tool && scope.length > 0 ? { ...tool, name: `${prefix} ${tool.name}` } : tool;
+  return tool && {
+    ...tool,
+    name: scope.length > 0 ? `${prefix} ${tool.name}` : tool.name,
+    rest: [...quiet, ...tool.rest],
+    dirs
+  };
 }
 function builtin(words) {
   const w = unwrap(words);
@@ -1113,33 +1387,46 @@ function builtin(words) {
     const filters = a.flatMap(
       (x, i) => x.startsWith("--filter=") ? [x] : /^(--filter|-F)$/.test(x) ? [x, a[i + 1] ?? ""] : []
     );
-    return taskHit(
-      p,
-      a.filter((x) => !filters.includes(x)),
-      filters
-    );
+    const tasks = a.filter((x) => !filters.includes(x));
+    const hit = taskHit(p, tasks[0] === "run" ? tasks.slice(1) : tasks, filters);
+    return hit && { ...hit, dirs: dirsIn(p, a) };
   }
   if (p === "nx") {
-    if (a[0] !== "run-many" && a[0] !== "affected")
-      return taskHit(p, a.slice(0, 1), a[1] && !a[1].startsWith("-") ? [a[1]] : []);
+    if (a[0] !== "run-many" && a[0] !== "affected") {
+      const project = a[1] && !a[1].startsWith("-") ? [a[1]] : [];
+      return taskHit(p, a.slice(0, 1), project, a.slice(1 + project.length));
+    }
     const at = a.findIndex((x) => /^(-t|--targets?)(=|$)/.test(x));
+    if (at < 0) return null;
     const more = a.slice(at + 1);
     const end = more.findIndex((x) => x.startsWith("-"));
-    const named2 = a[at]?.includes("=") ? a[at].split("=").slice(1) : more.slice(0, end < 0 ? void 0 : end);
-    return at < 0 ? null : taskHit(
+    const inWord = a[at].includes("=");
+    const named2 = inWord ? a[at].split("=").slice(1) : more.slice(0, end < 0 ? void 0 : end);
+    return taskHit(
       `nx ${a[0]}`,
-      named2.flatMap((x) => x.split(","))
+      named2.flatMap((x) => x.split(",")),
+      [],
+      [...a.slice(1, at), ...more.slice(inWord ? 0 : named2.length)]
     );
   }
-  if (p === "composer")
-    return taskHit(p, a.slice(a[0] === "run" || a[0] === "run-script" ? 1 : 0).slice(0, 1));
-  if (p === "deno" && a[0] === "task") return taskHit("deno task", a.slice(1, 2));
+  if (p === "composer") {
+    const tasks = a.slice(a[0] === "run" || a[0] === "run-script" ? 1 : 0);
+    const hit = taskHit(p, tasks.slice(0, 1), [], tasks.slice(1));
+    return hit && { ...hit, dirs: dirsIn(p, a) };
+  }
+  if (p === "deno" && a[0] === "task") return taskHit("deno task", a.slice(1, 2), [], a.slice(2));
   return toolMatch(p, a);
 }
 function toolMatch(p, a) {
   if (checksNothing(a)) return null;
   const name = toolName(p, a);
-  return name === null ? null : { name, static: STATIC_TOOLS.has(name) };
+  if (name === null) return null;
+  const rest = [...a];
+  for (const w of name.split(" ").slice(/^(manage\.py|artisan) /.test(name) ? 0 : 1)) {
+    const i = rest.findIndex((x) => x.toLowerCase() === w.toLowerCase());
+    if (i >= 0) rest.splice(i, 1);
+  }
+  return { name, static: STATIC_TOOLS.has(name), rest, dirs: dirsIn(p, a) };
 }
 function toolName(p, a) {
   const first = a[0] ?? "";
@@ -1257,87 +1544,234 @@ function named(text, commands) {
 function matchSegment(seg, configured, areas) {
   const words = commandWords(seg.words);
   if (words.length === 0) return null;
+  const wrappers = seg.words.slice(0, seg.words.length - words.length);
+  const at = wrappers.indexOf("command");
+  if (at >= 0 && wrappers.slice(at + 1).some((w) => /^-[pvV]*[vV]/.test(w))) return null;
   const text = normalise(words.join(" "));
   const area = named(text, areas);
-  if (area) return checksNothing(text.slice(area.length).split(" ")) ? null : { name: area, static: false };
+  const behind = (cmd) => {
+    const n = words.findIndex((_, i) => normalise(words.slice(0, i + 1).join(" ")) === cmd);
+    return n < 0 ? text.slice(cmd.length).split(" ").filter(Boolean) : words.slice(n + 1);
+  };
+  const options = (all2, left) => launchOptions(all2.slice(0, all2.length - left.length));
+  const program = programName(words[0]);
+  const isLint = (c) => builtin(normalise(c).split(" "))?.static === true;
+  const asConfigured = (cmd, isStatic) => ({
+    name: cmd,
+    ...isLint(cmd) ? { lint: true } : {},
+    static: isStatic,
+    before: options(seg.words, words),
+    rest: behind(cmd),
+    dirs: /^(pnpm|yarn|bun)$/.test(program) ? [] : dirsIn(program, behind(cmd)),
+    configured: true
+  });
+  if (area) return checksNothing(behind(area)) ? null : asConfigured(area, false);
   if (configured && configured.length > 0) {
     const cmd = named(text, configured);
-    if (!cmd || checksNothing(text.slice(cmd.length).split(" "))) return null;
-    const isStatic = (c) => builtin(normalise(c).split(" "))?.static === true;
-    return { name: cmd, static: isStatic(cmd) && !configured.every(isStatic) };
+    if (!cmd || checksNothing(behind(cmd))) return null;
+    return asConfigured(cmd, isLint(cmd) && !configured.every(isLint));
   }
-  return checksNothing(words.slice(1)) ? null : builtin(words);
+  const all = arranged(seg.words);
+  const run = unwrap(all);
+  const hit = checksNothing(words.slice(1)) ? null : builtin(run);
+  if (!hit) return null;
+  const before = options(all, run);
+  return {
+    ...hit,
+    before,
+    dirs: [...dirsIn("poetry", before), ...hit.dirs ?? []]
+  };
 }
-function classifyCommand(command, configured = null, areas = []) {
-  let segments;
+function movesTo(s) {
+  const [program = "", ...rest] = bare(s.words);
+  if (/^(popd|pop-location)$/i.test(program)) return null;
+  if (!/^(cd|chdir|sl|pushd|set-location|push-location)$/i.test(program)) return void 0;
+  const to = rest.find((w) => !/^(--|\/d|-[LPe]+|-path|-literalpath|-passthru)$/i.test(w));
+  return s.more ? null : to ?? null;
+}
+function into(dir, to) {
+  if (to === null || !to || /[$`*?[{]|%[^%/\\]+%|^[~-]/.test(to)) return null;
+  const path = to.replace(/\\/g, "/");
+  if (/^(\/|[A-Za-z]:)/.test(path)) return path;
+  const joined = dir === null ? null : posix.join(dir, path).replace(/(?<=.)\/$/, "");
+  return joined === "." ? "" : joined;
+}
+var holdsIn = (s, next, scope) => s.scope.every((g, i) => scope[i] === g) && s.op !== "|" && next?.op !== "|" && next?.op !== "&";
+function folderAfter(segments, count, scope) {
+  let dir = "";
+  for (const [i, s] of segments.slice(0, count).entries()) {
+    const to = holdsIn(s, segments[i + 1], scope) ? movesTo(s) : void 0;
+    if (to !== void 0) dir = into(dir, to);
+  }
+  return dir;
+}
+function assigned(s) {
+  const [first = "", ...rest] = s.words;
+  if (/^\$env:/i.test(first)) return [s.words.join("")];
+  if (/^(export|set|declare)$/.test(first)) return rest.filter((w) => /^\w+=/.test(w));
+  return s.words.every((w) => /^\w+=/.test(w)) ? s.words : [];
+}
+function needsFolder(segments, at) {
+  const scope = segments[at].scope;
+  const first = segments.findIndex(
+    (s, i) => i < at && holdsIn(s, segments[i + 1], scope) && movesTo(s) !== void 0
+  );
+  return first >= 0 && segments.slice(first + 1, at + 1).every((s) => s.op === "&&" || s.outer === "&&" || s.op === "sub" && !s.outer);
+}
+function readsCommands(s) {
+  const [program = "", ...rest] = unwrap(s.words);
+  if (!/^(sh|bash|zsh|dash|ksh)$/.test(programName(program))) return false;
+  const args = withoutRedirections(rest, s.raw);
+  return !args.some((a) => /^-\w*c/.test(a)) && (args.includes("-s") || args.every((a) => a.startsWith("-")));
+}
+function fedToShell(all) {
+  let fed = false;
+  return all.flatMap((s, i) => {
+    if (!s.heredoc) return [];
+    if (!all[i - 1]?.heredoc) {
+      fed = false;
+      for (let k = i - 1; !fed && all[k] && !all[k].heredoc; k--) {
+        fed = readsCommands(all[k]);
+        if (all[k].op === ";") break;
+      }
+    }
+    if (!fed) return [];
+    let start = i;
+    while (all[start - 1]?.heredoc) start--;
+    const before = [...all.slice(0, start).filter((x) => !x.heredoc), ...all.slice(start, i + 1)];
+    return [{ before, at: before.length - 1 }];
+  });
+}
+function classifyCommand(command, configured = null, areas = [], { powershell = false } = {}) {
+  let all;
   try {
-    segments = tokenize(command);
+    all = tokenize(command, { powershell });
   } catch {
     return { isVerification: false };
   }
+  const segments = all.filter((s) => !s.heredoc);
+  const hits = segments.map((s) => matchSegment(s, configured, areas));
+  const run = (h, at, list2 = segments) => {
+    const seg = list2[at];
+    const moved = folderAfter(list2, at, seg.scope);
+    let dir = moved;
+    for (const to of h.dirs ?? []) dir = into(dir, to);
+    const inside2 = (k) => {
+      const out = [];
+      if (!list2[k].more) return out;
+      for (let i = k + 1; list2[i]?.op === "sub"; i++) out.push(`$(${list2[i].raw})`);
+      return [...out, "$()"];
+    };
+    const set = list2.slice(0, at).flatMap((s, i) => {
+      const words = holdsIn(s, list2[i + 1], seg.scope) ? assigned(s) : [];
+      return words.length ? [...words, ...inside2(i)] : [];
+    });
+    return {
+      runner: h.name,
+      ...h.static ? { static: true } : {},
+      ...h.configured ? { configured: true } : {},
+      ...h.lint ? { lint: true } : {},
+      dir,
+      before: [...set, ...h.before ?? []],
+      words: [...withoutRedirections(h.rest, seg.raw), ...inside2(at)],
+      ...moved && needsFolder(list2, at) ? { cd: moved } : {}
+    };
+  };
+  const unreadBut = (read2) => {
+    const unread = hits.flatMap(
+      (h, i) => h && !read2.has(i) && (segments[i].op !== "sub" || segments[i].outer) ? [run(h, i)] : []
+    );
+    for (const { before, at } of fedToShell(all)) {
+      const h = matchSegment(before[at], configured, areas);
+      if (h) unread.push(run(h, at, before));
+    }
+    return unread.length ? { unread, end: folderAfter(segments, segments.length, []) } : {};
+  };
   let idx = -1;
   segments.forEach((s, i) => {
-    if (s.op !== "sub" && matchSegment(s, configured, areas) !== null) idx = i;
+    if (s.op !== "sub" && hits[i]) idx = i;
   });
-  if (idx < 0) return { isVerification: false };
-  const last = matchSegment(segments[idx], configured, areas);
+  if (idx < 0) return { isVerification: false, ...unreadBut(/* @__PURE__ */ new Set()) };
+  const last = hits[idx];
   const runner = last.name;
-  if (segments.some((s) => s.op === "||"))
-    return { isVerification: false, runner, unreliable: "or-operator" };
-  if (segments[idx].op === "|" || segments[idx].op === "&")
-    return { isVerification: false, runner, unreliable: "followed" };
+  const unreliable = (why) => ({
+    isVerification: false,
+    runner,
+    unreliable: why,
+    ...unreadBut(/* @__PURE__ */ new Set())
+  });
+  if (segments.some((s) => s.op === "||")) return unreliable("or-operator");
+  if (segments[idx].op === "|" || segments[idx].op === "&") return unreliable("followed");
+  const behind = (s) => s.background?.every((g, i) => segments[idx].scope[i] === g);
+  if (segments.slice(idx).some(behind)) return unreliable("followed");
   const after = segments.slice(idx + 1).filter((s) => s.op !== "sub");
-  if (after[0]?.op === "|") return { isVerification: false, runner, unreliable: "piped" };
-  if (after.some((s) => s.op === ";" || s.op === "&" || s.op === "|"))
-    return { isVerification: false, runner, unreliable: "followed" };
+  if (after[0]?.op === "|") return unreliable("piped");
+  if (after.some((s) => s.op === ";" || s.op === "&" || s.op === "|")) return unreliable("followed");
   const runners = [runner];
+  const read = /* @__PURE__ */ new Set([idx]);
+  const runs = [run(last, idx)];
   let onlyStatic = last.static;
-  for (let i = idx; segments[i].op === "&&"; i--) {
+  let inside = false;
+  for (let i = idx; segments[i].op === "&&" || segments[i].outer === "&&"; i--) {
     const prev = segments[i - 1];
-    if (!prev || prev.op === "|" || prev.op === "sub") break;
-    const r = matchSegment(prev, configured, areas);
-    if (r && !r.static) onlyStatic = false;
-    if (r && !runners.includes(r.name)) runners.unshift(r.name);
+    if (!prev || prev.op === "|" || prev.background || prev.op === "sub" && !prev.outer) break;
+    inside ||= prev.op === "sub";
+    const r = hits[i - 1];
+    if (!r) continue;
+    read.add(i - 1);
+    runs.unshift(run(r, i - 1));
+    if (inside) continue;
+    if (!r.static) onlyStatic = false;
+    if (!runners.includes(r.name)) runners.unshift(r.name);
   }
-  return { isVerification: true, runner, runners, ...onlyStatic ? { static: true } : {} };
+  return {
+    isVerification: true,
+    runner,
+    runners,
+    runs,
+    ...unreadBut(read),
+    end: folderAfter(segments, segments.length, []),
+    ...onlyStatic ? { static: true } : {}
+  };
 }
 
 // src/lib/run.ts
-import { join as join5 } from "node:path";
-var RUN_SCHEMA = "codeneym.run/1";
-function runPath(projectDir2, workId) {
-  return join5(workDir(projectDir2, workId), "run.json");
-}
-function isRun(v) {
-  return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
-}
-function readRun(projectDir2, workId) {
-  const v = readJson(runPath(projectDir2, workId));
-  return isRun(v) ? v : void 0;
-}
+import { join as join7 } from "node:path";
 
 // src/lib/workspace.ts
-import { existsSync as existsSync3, mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join6 } from "node:path";
 var WORK_SCHEMA = "codeneym.work/1";
 function isWorkState(v) {
-  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
+  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string" && typeof v.artifacts === "object" && typeof v.tasks === "object";
 }
-function readWork(projectDir2, id) {
-  const v = readJson(join6(workDir(projectDir2, id), "state.json"));
-  return isWorkState(v) ? v : void 0;
-}
-function listWork(projectDir2) {
-  let names = [];
+var storedWork = (projectDir2, id) => readStored(join6(workDir(projectDir2, id), "state.json"), isWorkState);
+function workItems(projectDir2) {
   try {
-    names = readdirSync(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => d.name);
+    return readdirSync2(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => ({ id: d.name, stored: storedWork(projectDir2, d.name) }));
   } catch {
     return [];
   }
-  return names.map((n) => readWork(projectDir2, n)).filter((w) => w !== void 0).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+function listWork(projectDir2) {
+  return workItems(projectDir2).flatMap(({ stored }) => stored.state === "ok" ? [stored.value] : []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 function activeWork(projectDir2) {
   return listWork(projectDir2).find((w) => w.status === "active");
+}
+
+// src/lib/run.ts
+var RUN_SCHEMA = "codeneym.run/1";
+function runPath(projectDir2, workId) {
+  return join7(workDir(projectDir2, workId), "run.json");
+}
+function isRun(v) {
+  const r = v;
+  return typeof r === "object" && r !== null && r.schema === RUN_SCHEMA && typeof r.tasks === "object" && r.tasks !== null && Array.isArray(r.chain) && Array.isArray(r.checkpoints) && Array.isArray(r.verdicts);
+}
+function readRun(projectDir2, workId) {
+  const s = readStored(runPath(projectDir2, workId), isRun);
+  return s.state === "ok" ? s.value : void 0;
 }
 
 // src/hooks/autopilot.ts
@@ -1352,8 +1786,8 @@ function armedRun(ctx) {
 }
 
 // src/lib/log.ts
-import { appendFileSync, mkdirSync as mkdirSync3, renameSync as renameSync2, statSync as statSync2 } from "node:fs";
-import { join as join7 } from "node:path";
+import { appendFileSync, mkdirSync as mkdirSync3, renameSync as renameSync2, statSync as statSync4 } from "node:fs";
+import { join as join8 } from "node:path";
 
 // src/lib/redact.ts
 var SECRET_DETECTORS = [
@@ -1390,12 +1824,21 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
 var ASSIGNMENT_RE = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
 var FLAG_RE = /(--?(?:token|password|passwd|secret|api-key|apikey|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 var URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 var BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;
 function redact(text) {
-  let out = text;
+  let out = text.replace(PRIVATE_KEY_RE, "[REDACTED:private-key]");
   for (const d of SECRET_DETECTORS) out = out.replace(d.re, `[REDACTED:${d.id}]`);
   out = out.replace(ASSIGNMENT_RE, (_m, name) => `${name}=[REDACTED]`);
   out = out.replace(FLAG_RE, (_m, flag) => `${flag}[REDACTED]`);
@@ -1411,13 +1854,13 @@ var noop = { log() {
 function createLogger(dataDir, enabled, component) {
   if (!enabled || !dataDir) return noop;
   const dir = logsDir(dataDir);
-  const file = join7(dir, "codeneym.jsonl");
+  const file = join8(dir, "codeneym.jsonl");
   return {
     log(event, data) {
       try {
         mkdirSync3(dir, { recursive: true });
         try {
-          if (statSync2(file).size > MAX_BYTES) renameSync2(file, join7(dir, "codeneym.1.jsonl"));
+          if (statSync4(file).size > MAX_BYTES) renameSync2(file, join8(dir, "codeneym.1.jsonl"));
         } catch {
         }
         const line = redact(JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), component, event, ...data }));
@@ -1462,12 +1905,12 @@ function step(seg) {
   while (w[i]?.startsWith("-")) i += w[i] === "-C" || w[i] === "-c" ? 2 : 1;
   return w[i] === "commit" ? "commit" : w[i] === "push" ? "push" : null;
 }
-function testedFirst(segments, at, ctx) {
+function testedFirst(segments, at, ctx, powershell) {
   const { config } = ctx.config;
   for (let i = at; segments[i]?.op === "&&"; i--) {
     const before = segments[i - 1];
     if (!before) break;
-    const c = classifyCommand(before.raw, config.verify.commands, areaCommands(config));
+    const c = classifyCommand(before.raw, config.verify.commands, areaCommands(config), { powershell });
     if (c.isVerification && !c.static && before.op !== "||") return true;
   }
   return false;
@@ -1478,9 +1921,10 @@ var decide = (permissionDecision, permissionDecisionReason) => ({
 function handleCommit(input, ctx) {
   const command = input?.tool_input?.command;
   if (typeof command !== "string") return void 0;
+  const powershell = input?.tool_name === "PowerShell";
   let segments;
   try {
-    segments = tokenize(command);
+    segments = tokenize(command, { powershell });
   } catch {
     return void 0;
   }
@@ -1498,7 +1942,8 @@ function handleCommit(input, ctx) {
       "codeneym: this autopilot run may not commit (its contract says commits: none). Leave the changes uncommitted and report them."
     );
   const at = steps.findIndex((s) => s === "commit" || s === "pull request");
-  if (at < 0 || !ctx.dataDir || !ctx.sessionId || testedFirst(segments, at, ctx)) return void 0;
+  if (at < 0 || !ctx.dataDir || !ctx.sessionId || testedFirst(segments, at, ctx, powershell))
+    return void 0;
   const level = effectiveEnforcement(ctx.options, ctx.config.config);
   const existing = level === "off" ? void 0 : readLedger(ctx.dataDir, ctx.sessionId);
   if (!existing) return void 0;

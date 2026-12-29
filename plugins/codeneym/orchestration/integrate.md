@@ -27,7 +27,8 @@ Collected results, worker branches or worktrees, the plan, `decisions.md`.
 3. **Worktree tasks:** `cli task integrate --work <id> --id <T>`, one at a time, in dependency order. It copies
    the task's own files, committed or not (merging the branch brings nothing that wasn't committed), and
    commits nothing itself. On a conflict it writes nothing and names the files: resolve it by hand if it's mechanical and
-   covered by tests; otherwise re-dispatch the later task with the conflict as context (once), then ask
+   covered by tests, and record it: `cli task integrate --work <id> --id <T> --by-hand --reason "<what you merged>"`
+   (you are then an author of it, so somebody else reviews); otherwise re-dispatch the later task with the conflict as context (once), then ask
    the user.
 4. After each one run the project's main check. Red → undo or fix the one that made it red before the next.
 5. **Contradictory recommendations** (two reviewers, two designs): put them side by side with the

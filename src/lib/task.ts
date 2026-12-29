@@ -34,6 +34,24 @@ export const TRANSITIONS: Record<TaskStatus, readonly TaskStatus[]> = {
 /** Statuses a worker may claim in its result report. */
 export const WORKER_CLAIMS: readonly TaskStatus[] = ["IMPLEMENTED_NOT_VERIFIED", "BLOCKED", "FAILED"];
 
+/** Why a task failed or is blocked. */
+export const CATEGORIES = [
+  "requirement",
+  "implementation",
+  "verification",
+  "review",
+  "integration",
+  "dependency",
+  "capability",
+  "permission",
+  "approval",
+  "security",
+  "infrastructure",
+  "interrupted",
+  "unknown",
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export const MAX_ATTEMPTS = 3;
 export const TASK_ID_RE = /^T\d{1,3}(?:\.\d{1,3})?$/;
 export const ARENA_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -268,9 +286,16 @@ export interface TaskResult {
   task: string;
   status: TaskStatus;
   agent: string;
-  attempt: number;
+  /** Null when the header doesn't say. */
+  attempt: number | null;
   files_changed: string[];
+  /** Does the header have a list of changed files, even an empty one? */
+  listed: boolean;
+  /** Why it is BLOCKED or FAILED, if the header says so. */
+  category: Category | null;
 }
+
+export const isCategory = (x: string): x is Category => (CATEGORIES as readonly string[]).includes(x);
 
 const RESULT_TEMPLATE = /<command>|<(?:passing|failing) output|<What changed/;
 
@@ -289,6 +314,10 @@ export function parseResult(md: string): { result: TaskResult; body: string; err
   for (const s of ["summary", "evidence"])
     if (!sections.has(s)) errors.push(`missing section ## ${s[0]!.toUpperCase()}${s.slice(1)}`);
   if (!String(d.task ?? "")) errors.push("task is required");
+  // A key without a value is read as an empty map.
+  const blank = typeof d.category === "object" && !Array.isArray(d.category);
+  const category = blank ? "" : String(d.category ?? "").trim();
+  if (category && !isCategory(category)) errors.push(`category must be one of ${CATEGORIES.join(", ")}`);
   if (status === "IMPLEMENTED_NOT_VERIFIED")
     for (const s of ["Summary", "Evidence"]) {
       const text = sectionText(fm.body, s);
@@ -302,8 +331,10 @@ export function parseResult(md: string): { result: TaskResult; body: string; err
       task: String(d.task ?? ""),
       status,
       agent: String(d.agent ?? ""),
-      attempt: d.attempt === undefined ? 1 : Number(d.attempt),
+      attempt: Number.isInteger(d.attempt) ? Number(d.attempt) : null,
       files_changed: list(d.files_changed),
+      listed: Array.isArray(d.files_changed),
+      category: isCategory(category) ? category : null,
     },
     body: fm.body,
     errors,
@@ -322,10 +353,11 @@ function hasWildcard(glob: string): boolean {
   return /[*?[]/.test(glob);
 }
 
-/** One spelling per path: forward slashes, no leading `./`, no trailing `/`; the project itself is "". */
+/** One spelling per path: forward slashes, no `./` or `//`, no trailing `/`; the project itself is "". */
 export function normalisePath(p: string): string {
   const s = p
     .replace(/\\/g, "/")
+    .replace(/\/(?:\.?\/)+/g, "/")
     .replace(/^(?:\.\/+)+/, "")
     .replace(/\/+$/, "");
   return s === "." ? "" : s;
@@ -336,10 +368,13 @@ function covers(owner: string, path: string): boolean {
   return owner === "" || path === owner || path.startsWith(`${owner}/`);
 }
 
-/** Could a glob match something inside `path`, if that is a folder? Files (with an extension) are not. */
-function reachesInto(glob: string, path: string): boolean {
+/**
+ * Could a glob match something inside `path`, if that is a folder? A name with an extension is taken for a file,
+ * unless it's known to be a folder.
+ */
+function reachesInto(glob: string, path: string, folder: boolean): boolean {
   const inside = path.split("/");
-  if (/.\.[^.]+$/.test(inside.at(-1)!)) return false;
+  if (!folder && /.\.[^.]+$/.test(inside.at(-1)!)) return false;
   const g = glob.split("/");
   for (const [i, name] of inside.entries()) {
     if (g[i] === undefined) return false;
@@ -351,24 +386,33 @@ function reachesInto(glob: string, path: string): boolean {
 
 /**
  * Could two globs match a common path? Conservative: says yes when unsure (a false "overlap"
- * only serialises work; a false "no overlap" could let two workers edit one file).
+ * only serialises work; a false "no overlap" could let two workers edit one file). `isFolder` tells which
+ * paths are known to be folders, whatever their name looks like.
  */
-export function globsOverlap(a: string, b: string): boolean {
+export function globsOverlap(
+  a: string,
+  b: string,
+  isFolder: (path: string) => boolean = () => false,
+): boolean {
   const ci = process.platform === "win32";
   const [A, B] = [a, b].map((x) => normalisePath(ci ? x.toLowerCase() : x)) as [string, string];
   if (A === B) return true;
   if (A === "" || B === "") return true;
   if (!hasWildcard(A) && !hasWildcard(B)) return covers(A, B) || covers(B, A);
-  if (!hasWildcard(A)) return globToRegExp(B).test(A) || reachesInto(B, A);
-  if (!hasWildcard(B)) return globToRegExp(A).test(B) || reachesInto(A, B);
+  if (!hasWildcard(A)) return globToRegExp(B).test(A) || reachesInto(B, A, isFolder(A));
+  if (!hasWildcard(B)) return globToRegExp(A).test(B) || reachesInto(A, B, isFolder(B));
   const pa = staticPrefix(A);
   const pb = staticPrefix(B);
   return pa.startsWith(pb) || pb.startsWith(pa);
 }
 
-export function ownershipOverlaps(a: readonly string[], b: readonly string[]): Array<[string, string]> {
+export function ownershipOverlaps(
+  a: readonly string[],
+  b: readonly string[],
+  isFolder?: (path: string) => boolean,
+): Array<[string, string]> {
   const out: Array<[string, string]> = [];
-  for (const x of a) for (const y of b) if (globsOverlap(x, y)) out.push([x, y]);
+  for (const x of a) for (const y of b) if (globsOverlap(x, y, isFolder)) out.push([x, y]);
   return out;
 }
 

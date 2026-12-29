@@ -79,21 +79,25 @@ Levels decide coordination; tracks still decide risk process (`${CLAUDE_PLUGIN_R
    prints the line back; if the index shows a better fit, announce the change.
 3. **Open the playbook** (`${CLAUDE_PLUGIN_ROOT}/playbooks/<name>.md`) and copy its steps into your
    todo list. L3/L4: `cli workspace init --title "<title>"` if needed, then
-   `cli run init --work <id> --level <n> --playbook <name>`.
+   `cli run init --work <id> --level <n> --playbook <name> --request "<the user's words>" --type <type> --reason "<why this route>"`,
+   with `--risk <a,b>` for every risk escalator that applies (such a run needs an audit). A later change of level,
+   track or risk is the same command again with `--reason`.
 4. **Plan and decompose** (L3/L4): the `plan` skill, then `orchestration/decompose.md` (contracts,
    graph, throughput checkpoint).
 5. **Approval gate:** `orchestration/approvals.md`.
 6. **Dispatch:** `orchestration/delegate.md`; parallel only via `orchestration/parallel.md`.
 7. **Execute and track:** collect each result (`cli task collect`); the CLI journals every step.
 8. **Integrate:** `orchestration/integrate.md`.
-9. **Verify:** `orchestration/verify.md` (evidence, `cli check-bar`, verdicts, `cli task set-status --status VERIFIED <ledger>`).
+9. **Verify:** `orchestration/verify.md` (evidence, `cli check-bar`, verdicts, `cli task set-status --status VERIFIED <ledger>`,
+   then `cli run check --work <id> <ledger>`).
 10. **Recover** on any failure: `orchestration/recover.md`.
 11. **Continue** (`continue`, or a resumed run): `cli run show`; pick the next ready unit and run its
     playbook step. If autonomy is ARMED, follow the autonomy loop step in `orchestration/recover.md`.
     If you came from a new session, run `/codeneym:pickup`'s procedure first (inherited claims
     are re-verified).
 12. **Checkpoint and report:** `cli run checkpoint --work <id> --note "<what>" --next "<next>"`,
-    then `orchestration/report.md` and the playbook's Reply.
+    then `orchestration/report.md` and the playbook's Reply. Finished: close it with
+    `cli workspace update --work <id> --phase done <ledger>`.
 
 ## Output contract
 
@@ -102,6 +106,7 @@ ROUTE: L<n> · playbook <name> · track <track> (<reasons>)
 ...work...
 Tasks: T1 VERIFIED · T2 IMPLEMENTED_NOT_VERIFIED · T3 BLOCKED (<why>)
 EVIDENCE: <criterion> → `<command>` → pass (gen <g>)
+Run check: every condition passed | waived, accepted or open: <which>
 Verdict: review approve by codeneym:reviewer (patch <id12>)
 NOT CHECKED: <item> (<reason>)
 Next: <step or decision for the user>
@@ -118,7 +123,7 @@ in a full-track run.
 
 ## Failure and recovery
 
-- **CLI refuses** (overlap, dependency, VERIFIED without evidence): fix the cause; don't work
+- **CLI refuses** (overlap, dependency, approval, VERIFIED without evidence, closing): fix the cause; don't work
   around it.
 - **Agent unavailable:** main thread does the step, labelled "not independent".
 - **Index problems or missing files:** report them and continue at L1/L2 with the visible skills.

@@ -191,6 +191,23 @@ describe("bash-guard positives", () => {
   }
 });
 
+describe("bash-guard: a comment or a heredoc hides nothing", () => {
+  for (const cmd of [
+    "echo start # note \\\nrm -rf /",
+    "echo start # note &&\nrm -rf /",
+    "cat <<EOF\n# $(rm -rf /)\nEOF",
+    "bash <<EOF\necho x # y \\\nrm -rf /\nEOF",
+    "echo `# x`; rm -rf /",
+    "echo a\\\n#; rm -rf /",
+    'cmd /c "echo # & rmdir /s /q C:/"',
+  ])
+    it(JSON.stringify(cmd), () => assert.equal(evaluateCommand(cmd, env())?.decision, "deny"));
+  it("PowerShell: a path that ends in `\\` takes nothing along", () => {
+    const cmd = withSlashes("Get-ChildItem .\\dist\\\nRemove-Item -Recurse -Force C:\\");
+    assert.equal(evaluateCommand(cmd, env())?.decision, "deny");
+  });
+});
+
 describe("bash-guard negatives (no decision)", () => {
   for (const cmd of NONE) {
     it(`no decision: ${cmd}`, () => assert.equal(evaluateCommand(cmd, env()), null));

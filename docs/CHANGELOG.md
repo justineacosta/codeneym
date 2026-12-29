@@ -13,7 +13,19 @@ Format of an entry:
 - <area>: <what changed and why> (documents: <files updated, or "none needed: reason">)
 ```
 
+## 2026-12-29
+
+- hooks, CLI, shell reading: eight faults from a code review fixed (worktree checks, `$'…'` and `[[ ]]`, approval coverage,
+  tasks with many files, heredoc apostrophes, output options, joined words, refused closing) (documents:
+  `04-orchestration.md`, `09-hooks-and-evidence.md`)
+
 ## 2026-12-28
+
+- CLI, hooks, orchestration: VERIFIED and "done" hold for the code as it is: files per check are recorded, stale tasks, `run check`,
+  closing, phases, approvals, audits, worktree and decision rules; unreadable checks show as unknown; fixes to how shell lines are
+  read, which the guard shares; the CLI is five files (documents: `03-architecture.md`, `04-orchestration.md`,
+  `09-hooks-and-evidence.md`, `10-guard.md`, `11-cli-reference.md`, `12-configuration-and-state.md`, `15-troubleshooting.md`,
+  `SECURITY.md`)
 
 - hooks: `commit-gate`, `agent-recorder` and a status line; `change-tracker` reports edits outside an armed run's scope (documents:
   `01-overview.md`, `02-getting-started.md`, `03-architecture.md`, `09-hooks-and-evidence.md`, `SECURITY.md`, the READMEs)

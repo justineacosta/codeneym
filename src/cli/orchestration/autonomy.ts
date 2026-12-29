@@ -2,13 +2,23 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { type CheckRun, checkRuns, runText } from "../../lib/check-run.ts";
 import { areaCommands, loadProjectConfig } from "../../lib/config.ts";
+import { currentFiles, freshness, someFiles } from "../../lib/current.ts";
 import { CnError } from "../../lib/errors.ts";
+import { changeDigest } from "../../lib/fingerprint.ts";
 import { matchesAny } from "../../lib/glob.ts";
 import { appendJournal } from "../../lib/journal.ts";
-import { currentLedger } from "../../lib/ledger.ts";
-import { relativeInside } from "../../lib/paths.ts";
-import { type Autonomy, type RunState, tickAutonomy, updateRun, validateAutonomy } from "../../lib/run.ts";
+import { currentLedger, runsOf } from "../../lib/ledger.ts";
+import { relativeInside, samePlace } from "../../lib/paths.ts";
+import {
+  type Autonomy,
+  GOAL_REACHED,
+  type RunState,
+  tickAutonomy,
+  updateRun,
+  validateAutonomy,
+} from "../../lib/run.ts";
 import { classifyCommand } from "../../lib/verify-classifier.ts";
 import { changedSince, snapshot } from "../../lib/worktree.ts";
 import { type Parsed, req, str } from "../args.ts";
@@ -28,26 +38,60 @@ export function goalNote(p: Parsed, root: string, r: RunState): string {
       .map(([id, t]) => `${id} ${t.status}`);
     if (open.length) throw unproven(`not VERIFIED: ${open.join(", ")}`);
     if (!Object.keys(r.tasks).length) throw unproven("the run has no tasks");
+    if (r.gates) {
+      const files = currentFiles(root, r);
+      const moved = Object.entries(freshness(r, files.now, files.unlisted, files.digests)).flatMap(
+        ([id, f]) =>
+          f.state === "current"
+            ? []
+            : [
+                `${id} (${f.state === "stale" ? `changed: ${someFiles(f.changed)}` : "nobody can say whether its files changed"})`,
+              ],
+      );
+      if (moved.length)
+        throw unproven(
+          `not known to be as VERIFIED: ${moved.join(", ")}. Run the checks and verify again: \`task set-status --status VERIFIED\``,
+        );
+    }
     return "";
   }
   const note = " The goal is self-reported: codeneym has no record of its command.";
   const { config } = loadProjectConfig(root);
-  const { runner, isVerification } = classifyCommand(
-    predicate.run ?? "",
-    config.verify.commands,
-    areaCommands(config),
-  );
-  if (!isVerification || !runner) return note;
+  const cls = classifyCommand(predicate.run ?? "", config.verify.commands, areaCommands(config));
+  if (!cls.isVerification) return note;
+  const goals = checkRuns(root, root, cls);
+  if (goals.some((g) => g.lost))
+    return " The goal is self-reported: codeneym can't tell in which folder its command runs.";
   const dir = optionalDataDir(p);
-  if (!dir) throw unproven(`pass --data-dir and --session, so that the record of "${runner}" can be checked`);
+  const all = goals.map(runText).join(", ");
+  if (!dir) throw unproven(`pass --data-dir and --session, so that the record of "${all}" can be checked`);
   const l = currentLedger(dir, sessionId(p, root));
   if (!l) return note;
-  const last = l.records.findLast(
-    (x) => x.kind === "verify" && x.gen === l.gen && (x.runners ?? [x.runner]).includes(runner),
+  const ran = l.records.flatMap((x) =>
+    x.kind === "verify" && x.gen === l.gen
+      ? runsOf(x).map((run) => ({ run, passed: x.outcome === "pass" }))
+      : [],
   );
-  if (last?.kind !== "verify" || last.outcome !== "pass")
-    throw unproven(`"${runner}" ${last ? "failed" : "hasn't run"} on the current code`);
-  return "";
+  for (const goal of goals) {
+    // What passed in another tree or folder, or for a part of the tests, says nothing about the goal.
+    const inPlace = (r: CheckRun) =>
+      samePlace(r.folder ?? root, goal.folder ?? root) && (r.dir ?? "") === (goal.dir ?? "");
+    const those = ran.filter(
+      ({ run, passed }) => run.runner === goal.runner && (run.lost ? !passed : inPlace(run)),
+    );
+    const exact = those.findLastIndex(({ run }) => (run.args ?? "") === (goal.args ?? ""));
+    const text = runText(goal);
+    if (exact < 0) {
+      const other = those.findLast((x) => x.passed);
+      throw unproven(
+        `"${text}" hasn't run on the current code${other ? `, only "${runText(other.run)}" has` : ""}`,
+      );
+    }
+    if (those.slice(exact).some((x) => !x.passed)) throw unproven(`"${text}" failed on the current code`);
+  }
+  return predicate.expect
+    ? " The goal is self-reported: codeneym doesn't compare what the command printed with `expect`."
+    : "";
 }
 
 export function autonomy(p: Parsed, root: string): Result {
@@ -100,6 +144,7 @@ export function autonomy(p: Parsed, root: string): Result {
       x.autonomy!.armed = true;
       x.autonomy!.armedAt = new Date().toISOString();
       x.autonomy!.stopped = null;
+      delete x.autonomy!.reached;
       x.autonomy!.consecutiveFailures = 0;
     });
     appendJournal(root, id, { actor: "user", event: "autonomy armed", outcome: r.autonomy.contract.goal });
@@ -124,8 +169,11 @@ export function autonomy(p: Parsed, root: string): Result {
     const outside = tree
       ? (changedSince(root, tree) ?? []).filter((f) => !matchesAny(f, contract.scope))
       : [];
+    const files = outcome === "done" && r.base ? changeDigest(root, r.base, null) : null;
     const out = updateRun(root, id, (x) => {
       const stop = tickAutonomy(x.autonomy!, outcome as "pass" | "fail" | "done", new Date(), outside);
+      if (stop === GOAL_REACHED)
+        x.autonomy!.reached = { at: new Date().toISOString(), selfReported: note !== "", files };
       return { stop, state: x.autonomy! };
     });
     appendJournal(root, id, {

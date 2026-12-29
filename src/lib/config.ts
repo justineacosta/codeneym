@@ -416,17 +416,33 @@ export function checkRules(project: ProjectConfig): CheckRules {
   };
 }
 
-/** Effective track minimum for a set of changed paths (the strictest matching rule). */
-export function minimumTrack(
+/** A rule that asks for a stricter track than the run has: `path` is the file or glob that falls under `rule`. */
+export interface TrackGap {
+  path: string;
+  rule: string;
+  track: Track;
+}
+
+/**
+ * The strictest of the project's minimum tracks that these paths fall under, if it is above the current track.
+ * `match` decides whether a path falls under a rule's glob: for the files a task plans to change, `globsOverlap`,
+ * which says yes when unsure; for the names of files that did change, an exact comparison.
+ */
+export function trackGap(
   project: ProjectConfig,
+  current: Track,
   paths: readonly string[],
-  match: (p: string, g: string[]) => boolean,
-): Track | null {
-  let best: Track | null = null;
-  for (const rule of project.tracks.minimum) {
-    if (paths.some((p) => match(p, rule.paths))) {
-      if (best === null || TRACKS.indexOf(rule.track) > TRACKS.indexOf(best)) best = rule.track;
+  match: (path: string, rule: string) => boolean,
+): TrackGap | null {
+  let gap: TrackGap | null = null;
+  for (const { paths: rules, track } of project.tracks.minimum) {
+    if (TRACKS.indexOf(track) <= TRACKS.indexOf(gap?.track ?? current)) continue;
+    for (const path of paths) {
+      const rule = rules.find((g) => match(path, g));
+      if (rule === undefined) continue;
+      gap = { path, rule, track };
+      break;
     }
   }
-  return best;
+  return gap;
 }

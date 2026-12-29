@@ -15,6 +15,7 @@ import { handleEvidence } from "../../src/hooks/evidence-recorder.ts";
 import { handleSessionStart } from "../../src/hooks/session-digest.ts";
 import { statusText } from "../../src/hooks/statusline.ts";
 import { handleStop } from "../../src/hooks/stop-gate.ts";
+import { handleWaiver } from "../../src/hooks/waiver-gate.ts";
 import type { HookInput } from "../../src/lib/hook-io.ts";
 import { readLedger } from "../../src/lib/ledger.ts";
 import { newRun, writeRun } from "../../src/lib/run.ts";
@@ -261,5 +262,204 @@ describe("status line", () => {
       encoding: "utf8",
     });
     assert.equal(r.stdout.trim(), "codeneym: 1 edit unchecked", r.stderr);
+  });
+});
+
+describe("what only the user can say", () => {
+  const CLI = 'node "C:/my plugins/codeneym/dist/cli.mjs"';
+  const gate = (command: string, tool = "Bash") => {
+    const i = input({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: { command } });
+    const out = handleWaiver(i, ctx(i)) as
+      | { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } }
+      | undefined;
+    assert.doesNotMatch(JSON.stringify(out ?? {}), /"allow"/);
+    if (out) assert.equal(out.hookSpecificOutput.permissionDecision, "ask", command);
+    return out?.hookSpecificOutput.permissionDecisionReason;
+  };
+  const APPROVE = /you approved/;
+  const ARM = /autopilot/;
+
+  it("recording an approval or arming autopilot asks the user, whatever the settings are", () => {
+    for (const config of [
+      null,
+      "{}",
+      "not json",
+      JSON.stringify({ version: 1, stopGate: { waivers: "allow" }, orchestration: { autonomy: "off" } }),
+      JSON.stringify({ version: 1, stopGate: { waivers: "ask" } }),
+    ]) {
+      if (config !== null) put(".codeneym/config.json", config);
+      for (const enforcement of ["off", "advise", "enforce"]) {
+        env.CLAUDE_PLUGIN_OPTION_ENFORCEMENT = enforcement;
+        for (const tool of ["Bash", "PowerShell"]) {
+          assert.match(String(gate(`${CLI} run approve --work w --note "yes"`, tool)), APPROVE);
+          assert.match(String(gate(`${CLI} run autonomy arm --work w`, tool)), ARM);
+        }
+      }
+    }
+  });
+  it("finds the command wherever its options stand, and among others", () => {
+    for (const c of [
+      `${CLI} run --work w approve --note yes`,
+      `${CLI} run --work=w --json approve`,
+      `${CLI} --json run --note "ok; fine" approve`,
+      "node C:\\x\\dist\\cli.mjs run approve",
+      "node 'dist/cli.mjs' 'run' \"approve\"",
+      "node --no-warnings dist/cli.mjs run approve",
+      `cd api && FOO=1 ${CLI} run approve --work w; echo done`,
+      `${CLI} run show | cat\n${CLI} run approve`,
+      `(${CLI} run approve --note "yes (all)")`,
+      `X=$(${CLI} run approve --json)`,
+      `echo "$(${CLI} run approve)"`,
+      `${CLI} run checkpoint --note "$(${CLI} run approve)"`,
+      `CLI=dist/cli.mjs; node "$CLI" run approve`,
+      'cli() { node dist/cli.mjs "$@"; }; cli run approve --work w',
+      "for s in show approve; do node dist/cli.mjs run $s; done",
+      `${CLI} run --work $(cat id) approve`,
+      `${CLI} run --work \`cat id\` approve`,
+      `${CLI} run $(echo approve) --work w`,
+      `bash -c 'node dist/cli.mjs run approve'`,
+    ])
+      assert.match(String(gate(c)), APPROVE, c);
+    assert.match(String(gate(`${CLI} run --work w autonomy --json arm`)), ARM);
+  });
+  it("finds it however the path to the CLI is looked up", () => {
+    const find = "node $(ls -d ~/.claude/plugins/cache/codeneym/codeneym/*/dist/cli.mjs | tail -1)";
+    for (const [c, tool] of [
+      [`${find} run approve --work w --note "yes"`],
+      ['node $(find ~/.claude -name cli.mjs -print -quit) run approve --work w --note "yes"'],
+      ['node "$(find ~/.claude -name cli.mjs -print -quit)" run approve --note "yes"'],
+      [
+        "node (Get-ChildItem ~/.claude -Recurse -Filter cli.mjs | Select-Object -First 1).FullName run approve --work w",
+        "PowerShell",
+      ],
+      ['node dist/cli.mjs run --work "$(cat "my id")" approve'],
+      ['node "$CODENEYM" run approve --work w'],
+      ["& $node $cli run approve", "PowerShell"],
+      [`${CLI} run --json "approve"`],
+      [`${CLI} run --note "say \\"yes\\"" approve`],
+      [`${CLI} run --note \\\n  "yes" approve`],
+      ["node dist/cli.mjs >out.txt run approve"],
+    ] as const)
+      assert.match(String(gate(c, tool)), APPROVE, c);
+    for (const c of [
+      "node $(ls ~/.claude/plugins/cache/x/dist/cli.mjs 2>/dev/null) run autonomy arm --work w",
+      "for s in show arm; do node dist/cli.mjs run autonomy $s; done",
+    ])
+      assert.match(String(gate(c)), ARM, c);
+  });
+  it("asks once too often rather than not at all: other lines with the words in this order", () => {
+    for (const c of [
+      `${CLI} run checkpoint --work w --note "run approve" --next approve`,
+      `${CLI} run decline --work w --action approve && echo approve`,
+      `pnpm run build && ${CLI} verdict add --work w --kind review --result approve`,
+    ])
+      assert.match(String(gate(c)), APPROVE, c);
+  });
+  it("the words count only whole, and as parts of no path", () => {
+    for (const c of [
+      `cat .codeneym/run/w/state.json; ${CLI} verdict add --work w --kind review --result approve`,
+      `${CLI} run approved`,
+      `${CLI} run show; cat approve.md`,
+      `${CLI} run autonomy show; ls arm-builds src/arm`,
+      `${CLI} run autonomy disarm --work w --reason='no: don"t arm it'`,
+    ])
+      for (const tool of ["Bash", "PowerShell"]) assert.equal(gate(c, tool), undefined, c);
+  });
+  it("finds it in a command over several lines", () => {
+    assert.match(String(gate(`${CLI} run \\\n  approve \\\n  --work w`)), APPROVE);
+    assert.match(String(gate(`${CLI} run \\\r\n  approve`)), APPROVE);
+    assert.match(String(gate(`${CLI} run \`\n  approve \`\n  --work w`, "PowerShell")), APPROVE);
+    assert.match(String(gate(`${CLI} run autonomy \`\r\n  arm`, "PowerShell")), ARM);
+    assert.match(String(gate(`cd C:\\x\\\n${CLI} run approve`, "PowerShell")), APPROVE);
+    assert.match(String(gate(`$cli = "C:/x/cli.mjs"\nnode $cli run approve`, "PowerShell")), APPROVE);
+    assert.match(String(gate(`${CLI} run --work (Get-Content id) approve`, "PowerShell")), APPROVE);
+  });
+  it("a line it can't read asks if the words are there", () => {
+    for (const c of [
+      `# the user's yes\n${CLI} run approve --work w`,
+      `# the user's yes\n${CLI} run approve --work w # it's fine`,
+      `${CLI} run show # don't\n${CLI} run approve # it's fine`,
+      `${CLI} run approve --note "yes`,
+      `${CLI} run --work $(cat "my id") approve`,
+    ])
+      assert.match(String(gate(c)), APPROVE, c);
+    assert.equal(gate(`${CLI} run show --work "w`), undefined);
+  });
+  it("is silent for everything else", () => {
+    for (const c of [
+      `${CLI} run autonomy show --work w`,
+      `${CLI} run autonomy disarm --work w --reason "don't arm it"`,
+      `${CLI} run autonomy set --work w --file arm.json`,
+      `${CLI} run show`,
+      `${CLI} run checkpoint --work w --note "approve this"`,
+      `${CLI} run checkpoint --work w --note "run approve"`,
+      `${CLI} run checkpoint --work w --note "then: node dist/cli.mjs run approve"`,
+      `${CLI} run checkpoint --work $(cat id) --note "approve this"`,
+      `${CLI} journal add --work w --event "run autonomy arm"`,
+      `${CLI} verdict add --work w --kind review --result approve`,
+      `CLI=dist/cli.mjs; node "$CLI" run checkpoint --note "approve this"`,
+      "node run approve",
+      "npm run approve",
+      "node scripts/run.mjs run approve",
+      "",
+    ])
+      for (const tool of ["Bash", "PowerShell"]) assert.equal(gate(c, tool), undefined, c);
+    assert.equal(handleWaiver(null, ctx(input({}))), undefined);
+    assert.equal(handleWaiver(input({ tool_input: { command: 7 } }), ctx(input({}))), undefined);
+  });
+  it("the question quotes nothing from the command, and names everything it asks about", () => {
+    const both = String(gate(`${CLI} run approve --note "SECRET"; ${CLI} run autonomy arm`));
+    assert.match(both, APPROVE);
+    assert.match(both, ARM);
+    assert.doesNotMatch(both, /SECRET|cli\.mjs/);
+  });
+  it("a waiver still follows the project's setting, also beside an approval", () => {
+    const waive = `${CLI} ledger waive --reason "no harness for this"`;
+    assert.equal(gate(waive), undefined);
+    assert.doesNotMatch(String(gate(`${CLI} run approve; ${waive}`)), /waive/);
+    put(".codeneym/config.json", JSON.stringify({ version: 1, stopGate: { waivers: "ask" } }));
+    assert.match(String(gate(waive)), /waive the checks/);
+    const both = String(gate(`${CLI} run approve; ${waive}`));
+    assert.match(both, APPROVE);
+    assert.match(both, /waive the checks/);
+  });
+  it("a long command is read quickly", () => {
+    const at = Date.now();
+    for (const filler of [
+      "(",
+      "`",
+      "run ",
+      "$(",
+      "$x ",
+      "cli.mjs ",
+      "\\",
+      '"a" ',
+      "-",
+      "--a ",
+      '--a "',
+      "--a '$",
+      "node ",
+      "autonomy ",
+      "run autonomy ",
+      " ",
+      "\\\n",
+    ])
+      gate(`${CLI} run show ${filler.repeat(Math.ceil(200_000 / filler.length))}`);
+    assert.ok(Date.now() - at < 5000, `${Date.now() - at} ms`);
+  });
+  it("Claude Code starts it for the CLI, in both shells", () => {
+    const { hooks } = JSON.parse(readFileSync("plugins/codeneym/hooks/hooks.json", "utf8"));
+    const own = hooks.PreToolUse.flatMap((g: { hooks: Array<{ if: string; args: string[] }> }) =>
+      g.hooks.filter((h) => h.args[0]!.endsWith("/waiver-gate.mjs")).map((h) => h.if),
+    );
+    assert.deepEqual(own, ["Bash(node *)", "PowerShell(node *)"]);
+    const command = `${CLI} run approve --work w`;
+    const r = spawnSync(process.execPath, ["plugins/codeneym/dist/hooks/waiver-gate.mjs"], {
+      input: JSON.stringify(input({ tool_name: "Bash", tool_input: { command } })),
+      encoding: "utf8",
+      env: { ...process.env, ...env },
+    });
+    assert.equal(r.status, 0);
+    assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask");
   });
 });

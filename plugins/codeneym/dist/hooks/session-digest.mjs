@@ -359,11 +359,27 @@ function checkRules(project) {
 }
 
 // src/lib/log.ts
-import { appendFileSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, statSync as statSync2 } from "node:fs";
 import { join as join4 } from "node:path";
 
 // src/lib/paths.ts
+import { realpathSync, statSync } from "node:fs";
 import { dirname as dirname2, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+function toPosix(p) {
+  return p.split(sep).join("/").replace(/\\/g, "/");
+}
+function realPlace(p) {
+  const abs = resolve2(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    const parent = dirname2(abs);
+    return parent === abs ? abs : join3(realPlace(parent), relative(parent, abs));
+  }
+}
+function samePlace(a, b) {
+  return relative(realPlace(a), realPlace(b)) === "";
+}
 function isBrowserOutput(file) {
   return /^\.playwright-mcp\/[\w.-]+\.(?:ya?ml|log|png|jpe?g|webp|pdf|webm)$/i.test(file);
 }
@@ -427,12 +443,21 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
 var ASSIGNMENT_RE = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
 var FLAG_RE = /(--?(?:token|password|passwd|secret|api-key|apikey|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 var URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 var BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;
 function redact(text) {
-  let out = text;
+  let out = text.replace(PRIVATE_KEY_RE, "[REDACTED:private-key]");
   for (const d of SECRET_DETECTORS) out = out.replace(d.re, `[REDACTED:${d.id}]`);
   out = out.replace(ASSIGNMENT_RE, (_m, name) => `${name}=[REDACTED]`);
   out = out.replace(FLAG_RE, (_m, flag) => `${flag}[REDACTED]`);
@@ -454,7 +479,7 @@ function createLogger(dataDir, enabled, component) {
       try {
         mkdirSync(dir, { recursive: true });
         try {
-          if (statSync(file).size > MAX_BYTES) renameSync(file, join4(dir, "codeneym.1.jsonl"));
+          if (statSync2(file).size > MAX_BYTES) renameSync(file, join4(dir, "codeneym.1.jsonl"));
         } catch {
         }
         const line = redact(JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), component, event, ...data }));
@@ -494,11 +519,11 @@ function quoteData(s, max = 80) {
 }
 
 // src/hooks/session-digest.ts
-import { existsSync as existsSync5, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync6, writeFileSync as writeFileSync4 } from "node:fs";
 
 // src/lib/ledger.ts
-import { readdirSync, rmSync as rmSync2, statSync as statSync3 } from "node:fs";
-import { join as join6 } from "node:path";
+import { existsSync as existsSync3, lstatSync as lstatSync2, readdirSync, rmSync as rmSync2, statSync as statSync4 } from "node:fs";
+import { join as join6, relative as relative2 } from "node:path";
 
 // src/lib/fsx.ts
 import {
@@ -508,7 +533,7 @@ import {
   readFileSync as readFileSync2,
   renameSync as renameSync2,
   rmSync,
-  statSync as statSync2,
+  statSync as statSync3,
   writeFileSync
 } from "node:fs";
 import { dirname as dirname3 } from "node:path";
@@ -520,6 +545,20 @@ function readJson(path) {
     return JSON.parse(readFileSync2(path, "utf8"));
   } catch {
     return void 0;
+  }
+}
+function readStored(path, valid) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const value = JSON.parse(readFileSync2(path, "utf8"));
+      return valid(value) ? { state: "ok", value } : { state: "broken" };
+    } catch (err) {
+      const code = err.code;
+      if (code === "ENOENT" || code === "ENOTDIR") return { state: "missing" };
+      if (attempt >= 20 || code !== "EPERM" && code !== "EACCES" && code !== "EBUSY")
+        return { state: "broken" };
+      sleepSync(10);
+    }
   }
 }
 function writeFileAtomic(path, data) {
@@ -564,7 +603,7 @@ function withLock(path, fn, timeoutMs = 4e3) {
       }
       if (code !== "EEXIST") throw err;
       try {
-        if (Date.now() - statSync2(lock).mtimeMs > STALE_LOCK_MS) {
+        if (Date.now() - statSync3(lock).mtimeMs > STALE_LOCK_MS) {
           rmSync(lock, { force: true });
           continue;
         }
@@ -621,7 +660,7 @@ function matchesAny(path, globs) {
 }
 
 // src/lib/tree.ts
-import { lstatSync } from "node:fs";
+import { lstatSync, readlinkSync } from "node:fs";
 import { join as join5 } from "node:path";
 
 // src/lib/git.ts
@@ -650,13 +689,19 @@ var ERROR_CODES = {
   CN_CONFIG_UNREADABLE: "The project config could not be read or parsed.",
   CN_PATH_OUTSIDE: "The path is outside the allowed directory.",
   CN_RUN_NOT_FOUND: "No orchestration run for this work item. Run `run init` first.",
+  CN_STATE_UNREADABLE: "A file of this work item can't be read. It was left as it is.",
   CN_RUN_CHAIN_REPEAT: "That playbook already ran in this run; give --reason to repeat it.",
   CN_RUN_HANDOFF: "The current playbook doesn't lead to that one; give --reason to go there anyway.",
-  CN_RUN_UNFINISHED: "The run still has open tasks; finish or defer them, or give --reason.",
+  CN_RUN_UNFINISHED: "The run isn't finished; settle what is open, or give --reason.",
   CN_TASK_NOT_FOUND: "The task does not exist in this run.",
   CN_TASK_INVALID: "The task contract is invalid.",
   CN_TASK_TRANSITION: "That status change is not allowed.",
   CN_TASK_DEPENDENCIES: "The task's dependencies are not all VERIFIED.",
+  CN_TASK_STALE: "Files of a task that this one builds on changed since it was VERIFIED.",
+  CN_TASK_OWNER_UNKNOWN: "The task names an agent or a skill that codeneym doesn't have.",
+  CN_TASK_TRACK: "The project wants a stricter track for files of this task.",
+  CN_TASK_UNDECIDED: "The task's last attempt left a decision open.",
+  CN_TASK_UNAPPROVED: "On the full track a task starts only once the user approved it.",
   CN_TASK_OVERLAP: "The task's files_owned overlap a task that is in progress.",
   CN_TASK_SERIAL: "Another task is in progress and no throughput checkpoint allows parallel work.",
   CN_TASK_ATTEMPTS: "The task has used all its attempts; it needs the user.",
@@ -664,6 +709,7 @@ var ERROR_CODES = {
   CN_TASK_REVIEW_REQUIRED: "At this level VERIFIED also needs an approving review verdict for the task.",
   CN_TASK_SCOPE: "Files outside the task's files_owned changed.",
   CN_TASK_CYCLE: "The task dependencies contain a cycle.",
+  CN_TASK_NOT_INTEGRATED: "What the worker did in its worktree isn't in the main tree.",
   CN_RESULT_MISSING: "The task's result report does not exist.",
   CN_RESULT_INVALID: "The task's result report is invalid.",
   CN_AUTONOMY_INVALID: "The autonomy contract is invalid.",
@@ -690,6 +736,8 @@ var CnError = class extends Error {
 };
 
 // src/lib/git.ts
+var OWN_FILE = ".codeneym/.gitignore";
+var WITHOUT_OWN = `:(exclude)${OWN_FILE}`;
 function git(cwd, args, o = {}) {
   try {
     return execFileSync("git", args, {
@@ -716,64 +764,104 @@ function git(cwd, args, o = {}) {
 var MAX_FILES = 1e3;
 var MAX_HASHED = 20 * 1024 * 1024;
 var GONE = "-";
+var OTHER = "?";
+var WINDOWS = process.platform === "win32";
 var list = (out) => out.split("\0").filter(Boolean);
+var suffix = (mode) => mode === "100755" ? "x" : mode === "120000" ? "l" : "";
+var content = (value) => value?.replace(/[xl]$/, "");
 function readStatus(cwd) {
   const flags = ["--porcelain=v2", "--branch", "-z", "--no-renames", "--untracked-files=all"];
   let head = null;
-  const files = [];
+  const files = /* @__PURE__ */ new Map();
   for (const e of list(git(cwd, ["--no-optional-locks", "status", ...flags]))) {
     const oid = /^# branch\.oid ([0-9a-f]+)$/.exec(e)?.[1];
     if (oid) head = oid;
-    const path = /^(?:\? |1 (?:\S+ ){7}|u (?:\S+ ){9})([\s\S]+)$/.exec(e)?.[1];
-    if (path) files.push(path);
+    const m = /^\? ()([\s\S]+)$/.exec(e) ?? /^1 (?:\S+ ){4}(\S+) (?:\S+ ){2}([\s\S]+)$/.exec(e) ?? /^u (?:\S+ ){5}(\S+) (?:\S+ ){3}([\s\S]+)$/.exec(e);
+    if (m) files.set(m[2], m[1] || null);
   }
   return { head, files };
+}
+function valuesAt(cwd, files, modes) {
+  const out = {};
+  const regular = [];
+  const bits = [];
+  let filemode;
+  const trusted = () => {
+    filemode ??= !/^false$/m.test(
+      git(cwd, ["config", "--type=bool", "--default=true", "--get", "core.filemode"])
+    );
+    return filemode;
+  };
+  for (const f of files) {
+    const st = lstatSync(join5(cwd, f), { throwIfNoEntry: false });
+    if (!st) out[f] = GONE;
+    else if (st.isSymbolicLink()) {
+      const target = readlinkSync(join5(cwd, f));
+      const input = WINDOWS ? toPosix(target) : target;
+      out[f] = `${git(cwd, ["hash-object", "--stdin"], { input }).trim()}l`;
+    } else if (st.isFile()) {
+      const known = suffix(modes.get(f) ?? void 0);
+      const onDisk = (st.mode & 64) !== 0 ? "x" : "";
+      const differs = !WINDOWS && known !== "l" && onDisk !== known;
+      regular.push(f);
+      bits.push(differs && trusted() ? onDisk : known);
+    } else out[f] = OTHER;
+  }
+  if (regular.length) {
+    const input = `${regular.join("\n")}
+`;
+    const hashes = git(cwd, ["hash-object", "--stdin-paths"], { input }).trim().split("\n");
+    if (hashes.length !== regular.length) throw new Error("git hash-object: unexpected answer");
+    regular.forEach((f, i) => {
+      out[f] = hashes[i] + bits[i];
+    });
+  }
+  return out;
 }
 function treeState(cwd, keep) {
   try {
     const { head, files: all } = readStatus(cwd);
-    const files = all.filter((f) => !f.endsWith("/") && !/[\r\n]/.test(f) && !isBrowserOutput(f) && keep(f));
+    const files = [...all.keys()].filter(
+      (f) => !f.endsWith("/") && !/[\r\n]/.test(f) && !isBrowserOutput(f) && keep(f)
+    );
     if (files.length > MAX_FILES) return null;
     const dirty = {};
-    const toHash = [];
-    for (const f of files) {
+    const small = files.filter((f) => {
       const st = lstatSync(join5(cwd, f), { throwIfNoEntry: false });
-      if (!st) dirty[f] = GONE;
-      else if (st.isFile() && st.size <= MAX_HASHED) toHash.push(f);
-      else if (!st.isDirectory()) dirty[f] = `${st.size}:${st.mtimeMs}`;
-    }
-    if (toHash.length) {
-      const input = `${toHash.join("\n")}
-`;
-      const hashes = git(cwd, ["hash-object", "--stdin-paths"], { input }).trim().split("\n");
-      if (hashes.length !== toHash.length) return null;
-      toHash.forEach((f, i) => {
-        dirty[f] = hashes[i];
-      });
-    }
-    return { head, dirty };
+      if (!st?.isFile() || st.size <= MAX_HASHED) return true;
+      dirty[f] = `${st.size}:${st.mtimeMs}`;
+      return false;
+    });
+    for (const [f, value] of Object.entries(valuesAt(cwd, small, all))) if (value !== OTHER) dirty[f] = value;
+    return { head, dirty, modes: true };
   } catch {
     return null;
   }
 }
+var MAX_ARGS = 2e4;
 function committed(cwd, head, files) {
   const out = new Map(files.map((f) => [f, GONE]));
-  if (!head || files.length === 0) return out;
-  const input = `${files.map((f) => `${head}:${f}`).join("\n")}
-`;
-  const lines = git(cwd, ["cat-file", "--batch-check"], { input }).trim().split("\n");
-  files.forEach((f, i) => {
-    const m = /^([0-9a-f]{40,64}) blob /.exec(lines[i] ?? "");
-    if (m) out.set(f, m[1]);
-  });
+  if (!head) return out;
+  for (let i = 0; i < files.length; ) {
+    const some = [];
+    for (let size = 0; i < files.length && (size === 0 || size + files[i].length < MAX_ARGS); i++) {
+      some.push(files[i]);
+      size += files[i].length + 3;
+    }
+    for (const line of list(git(cwd, ["ls-tree", "-z", "--full-tree", head, "--", ...some]))) {
+      const m = /^(\d{6}) blob ([0-9a-f]{40,64})\t([\s\S]+)$/.exec(line);
+      if (m) out.set(m[3], m[2] + suffix(m[1]));
+    }
+  }
   return out;
 }
-function changedBetween(cwd, a, b, keep) {
+function changedBetween(cwd, a, b, keep, modes = true) {
+  const value = modes && a.modes && b.modes ? (v) => v : content;
   const moved = a.head && b.head && a.head !== b.head ? list(git(cwd, ["diff", "--name-only", "--no-renames", "-z", a.head, b.head])).filter(
     (f) => !/[\r\n]/.test(f) && keep(f)
   ) : [];
   const files = [.../* @__PURE__ */ new Set([...Object.keys(a.dirty), ...Object.keys(b.dirty), ...moved])].filter(
-    (f) => a.head !== b.head || a.dirty[f] !== b.dirty[f]
+    (f) => a.head !== b.head || value(a.dirty[f]) !== value(b.dirty[f])
   );
   const missing = (s) => committed(
     cwd,
@@ -781,7 +869,7 @@ function changedBetween(cwd, a, b, keep) {
     files.filter((f) => !(f in s.dirty))
   );
   const [ca, cb] = [missing(a), missing(b)];
-  return files.filter((f) => (a.dirty[f] ?? ca.get(f)) !== (b.dirty[f] ?? cb.get(f))).sort();
+  return files.filter((f) => value(a.dirty[f] ?? ca.get(f)) !== value(b.dirty[f] ?? cb.get(f))).sort();
 }
 
 // src/lib/ledger.ts
@@ -819,10 +907,54 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   return withLock(path, () => {
     const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
     const result = fn(ledger);
-    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
+    if (ledger.records.length > MAX_RECORDS) {
+      const newest = ledger.records.slice(-MAX_RECORDS);
+      ledger.failures = openFailures([...ledger.failures ?? [], ...ledger.records], ledger.cwd).filter((f) => !newest.includes(f.record) && (!f.run.folder || existsSync3(f.run.folder))).map(({ run, record: { runners: _, ...record } }) => ({
+        ...record,
+        runner: run.runner,
+        runs: [run]
+      }));
+      ledger.records = newest;
+    }
     writeJsonAtomic(path, ledger);
     return result;
   });
+}
+function runsOf(r) {
+  const only = r.static ? { static: r.static } : {};
+  const runs = r.runs ?? (r.runners ?? [r.runner]).map((runner) => ({ runner, ...only }));
+  return runs.map((x) => ({ ...x, ...x.lost ? {} : { folder: x.folder ?? r.folder } }));
+}
+var covers = (pass, fail) => (pass.args ?? "") === (fail.args ?? "") || !pass.reach && !fail.reach || fail.reach === "named";
+function sameCheck(here) {
+  const trees = /* @__PURE__ */ new Map();
+  const place = (r) => {
+    const tree = r.folder || here;
+    if (!trees.has(tree)) trees.set(tree, realPlace(tree));
+    return JSON.stringify([trees.get(tree), r.dir ?? ""]);
+  };
+  return (a, b) => a.runner === b.runner && place(a) === place(b);
+}
+function openFailures(records, here, waives = () => false) {
+  const same = sameCheck(here);
+  const main = realPlace(here);
+  let open = [];
+  for (const record of records) {
+    if (record.kind === "waiver") {
+      if (waives(record)) open = open.map((f) => ({ ...f, waived: true }));
+      continue;
+    }
+    for (const run of runsOf(record)) {
+      if (record.outcome === "pass") {
+        if (!run.lost) open = open.filter((f) => !(same(f.run, run) && covers(run, f.run)));
+      } else {
+        open = open.filter((f) => !(same(f.run, run) && (f.run.args ?? "") === (run.args ?? "")));
+        const inMain = !run.folder || relative2(realPlace(run.folder), main) === "";
+        open.push({ run, record, here: inMain, waived: false });
+      }
+    }
+  }
+  return open;
 }
 function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
   const paths = typeof path === "string" ? [path] : path;
@@ -839,18 +971,20 @@ function recordEdit(l, path, agentType, now = /* @__PURE__ */ new Date()) {
 function lookAtTree(cwd) {
   const { ignore } = loadProjectConfig(cwd).config.evidence;
   const keep = (f) => !matchesAny(f, ignore);
-  return { tree: treeState(cwd, keep), keep };
+  return { tree: treeState(cwd, keep), keep, cwd };
 }
-function observeTree(l, { tree, keep }, now = /* @__PURE__ */ new Date()) {
+function observeTree(l, { tree, keep, cwd }, now = /* @__PURE__ */ new Date()) {
+  if (!samePlace(cwd, l.cwd)) return;
   if (tree && l.tree && l.shell && !l.edited) {
     let changed = [];
     try {
-      changed = changedBetween(l.cwd, l.tree, tree, keep);
+      changed = changedBetween(l.cwd, l.tree, tree, keep, false);
     } catch {
     }
     if (changed.length > 0) recordEdit(l, changed, null, now);
   }
   l.tree = tree;
+  l.treeOf = toPosix(cwd);
   l.shell = false;
   l.edited = false;
 }
@@ -963,7 +1097,7 @@ function pruneLedgers(dataDir, days, now = Date.now()) {
     if (!n.endsWith(".json")) continue;
     const p = join6(sessionsDir(dataDir), n);
     try {
-      if (now - statSync3(p).mtimeMs > days * 864e5) {
+      if (now - statSync4(p).mtimeMs > days * 864e5) {
         rmSync2(p, { force: true });
         removed++;
       }
@@ -974,22 +1108,63 @@ function pruneLedgers(dataDir, days, now = Date.now()) {
 }
 
 // src/lib/run.ts
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 
 // src/lib/task.ts
 var MAX_ATTEMPTS = 3;
 
+// src/lib/workspace.ts
+import { existsSync as existsSync4, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import { join as join7 } from "node:path";
+var WORK_SCHEMA = "codeneym.work/1";
+function isWorkState(v) {
+  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string" && typeof v.artifacts === "object" && typeof v.tasks === "object";
+}
+var storedWork = (projectDir2, id) => readStored(join7(workDir(projectDir2, id), "state.json"), isWorkState);
+function workItems(projectDir2) {
+  try {
+    return readdirSync2(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => ({ id: d.name, stored: storedWork(projectDir2, d.name) }));
+  } catch {
+    return [];
+  }
+}
+function listWork(projectDir2) {
+  return workItems(projectDir2).flatMap(({ stored }) => stored.state === "ok" ? [stored.value] : []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+function activeWork(projectDir2) {
+  return listWork(projectDir2).find((w) => w.status === "active");
+}
+function sessionFile(projectDir2) {
+  return join7(runDir(projectDir2), ".session");
+}
+
 // src/lib/run.ts
 var RUN_SCHEMA = "codeneym.run/1";
 function runPath(projectDir2, workId) {
-  return join7(workDir(projectDir2, workId), "run.json");
+  return join8(workDir(projectDir2, workId), "run.json");
 }
 function isRun(v) {
-  return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
+  const r = v;
+  return typeof r === "object" && r !== null && r.schema === RUN_SCHEMA && typeof r.tasks === "object" && r.tasks !== null && Array.isArray(r.chain) && Array.isArray(r.checkpoints) && Array.isArray(r.verdicts);
 }
 function readRun(projectDir2, workId) {
-  const v = readJson(runPath(projectDir2, workId));
-  return isRun(v) ? v : void 0;
+  const s = readStored(runPath(projectDir2, workId), isRun);
+  return s.state === "ok" ? s.value : void 0;
+}
+function brokenFiles(projectDir2) {
+  return workItems(projectDir2).flatMap(({ id, stored }) => {
+    if (stored.state === "broken") return [`.codeneym/run/${id}/state.json`];
+    if (stored.state === "missing" || stored.value.status !== "active") return [];
+    return readStored(runPath(projectDir2, id), isRun).state === "broken" ? [`.codeneym/run/${id}/run.json`] : [];
+  });
+}
+var needsDecision = (c) => c === "permission" || c === "approval" || c === "security";
+function openDecision(t) {
+  if (t.status !== "NOT_STARTED" && t.status !== "FAILED" && t.status !== "BLOCKED") return null;
+  const last = t.history?.at(-1);
+  if (last?.n !== t.attempt) return t.status === "BLOCKED" ? { outcome: "BLOCKED" } : null;
+  const open = last.outcome === "BLOCKED" || last.outcome === "FAILED" && (needsDecision(last.category) || needsDecision(last.claimed));
+  return open ? last : null;
 }
 function idKey(id) {
   return id.slice(1).split(".").map((n) => Number(n));
@@ -1003,9 +1178,9 @@ function compareIds(a, b) {
   }
   return 0;
 }
-function readyTasks(r) {
+function readyTasks(r, waits = {}) {
   return Object.entries(r.tasks).filter(
-    ([, t]) => (t.status === "NOT_STARTED" || t.status === "FAILED") && !(t.dispatch && t.attempt >= MAX_ATTEMPTS) && t.depends_on.every((d) => r.tasks[d]?.status === "VERIFIED")
+    ([id, t]) => !waits[id]?.length && (t.status === "NOT_STARTED" || t.status === "FAILED") && !(t.dispatch && t.attempt >= MAX_ATTEMPTS) && !(r.gates && openDecision(t)) && t.depends_on.every((d) => r.tasks[d]?.status === "VERIFIED")
   ).map(([id]) => id).sort(compareIds);
 }
 function statusCounts(r) {
@@ -1014,35 +1189,8 @@ function statusCounts(r) {
   return out;
 }
 
-// src/lib/workspace.ts
-import { existsSync as existsSync3, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join8 } from "node:path";
-var WORK_SCHEMA = "codeneym.work/1";
-function isWorkState(v) {
-  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
-}
-function readWork(projectDir2, id) {
-  const v = readJson(join8(workDir(projectDir2, id), "state.json"));
-  return isWorkState(v) ? v : void 0;
-}
-function listWork(projectDir2) {
-  let names = [];
-  try {
-    names = readdirSync2(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => d.name);
-  } catch {
-    return [];
-  }
-  return names.map((n) => readWork(projectDir2, n)).filter((w) => w !== void 0).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
-function activeWork(projectDir2) {
-  return listWork(projectDir2).find((w) => w.status === "active");
-}
-function sessionFile(projectDir2) {
-  return join8(runDir(projectDir2), ".session");
-}
-
 // src/hooks/statusline.ts
-import { existsSync as existsSync4, readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
 import { join as join9 } from "node:path";
 import { pathToFileURL } from "node:url";
 function writeLauncher(dataDir, root) {
@@ -1059,7 +1207,7 @@ try {
   // the plugin was removed
 }
 `;
-  if (!existsSync4(file) || readFileSync4(file, "utf8") !== text) writeFileSync3(file, text, "utf8");
+  if (!existsSync5(file) || readFileSync4(file, "utf8") !== text) writeFileSync3(file, text, "utf8");
 }
 
 // src/hooks/session-digest.ts
@@ -1100,6 +1248,11 @@ function buildDigest(ctx, ledgerSummary) {
   const warnings = [];
   if (cfg.exists && !cfg.ok)
     warnings.push(`project config has ${cfg.errors.length} problem(s); defaults used for invalid parts`);
+  const broken = brokenFiles(ctx.project);
+  if (broken.length)
+    warnings.push(
+      `${broken[0]} can't be read${broken.length > 1 ? ` (+${broken.length - 1})` : ""}; don't replace it`
+    );
   if (!ctx.dataDir) warnings.push("plugin data directory unavailable; evidence is not recorded");
   if (warnings.length > 0)
     lines.push(`- Warnings: ${warnings.join("; ")}. Run /codeneym:doctor for details.`);
@@ -1155,7 +1308,7 @@ function handleSessionStart(input, ctx) {
       } catch {
       }
     }
-    if (existsSync5(codeneymDir(ctx.project)) && existsSync5(`${codeneymDir(ctx.project)}/run`)) {
+    if (existsSync6(codeneymDir(ctx.project)) && existsSync6(`${codeneymDir(ctx.project)}/run`)) {
       try {
         writeFileSync4(sessionFile(ctx.project), `${ctx.sessionId}
 `, "utf8");

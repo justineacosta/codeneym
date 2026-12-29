@@ -34,10 +34,58 @@
           "required": ["head", "dirty"],
           "properties": {
             "head": { "type": ["string", "null"] },
-            "dirty": { "type": "object", "additionalProperties": { "type": "string" } }
+            "dirty": { "type": "object", "additionalProperties": { "type": "string" } },
+            "modes": { "const": true }
           }
         }
       ]
+    },
+    "treeOf": {
+      "type": "string",
+      "description": "The folder `tree` was taken in: the main tree or a worktree."
+    },
+    "tested": {
+      "type": "array",
+      "description": "The latest pass of each check with the same arguments in each folder, with the files it ran on: whole runs of those the config names, and the newest ten others.",
+      "items": {
+        "type": "object",
+        "required": ["runner", "folder", "gen", "tree", "at", "rewrote"],
+        "properties": {
+          "runner": { "type": "string" },
+          "folder": { "type": "string", "description": "The main tree or a worktree." },
+          "dir": { "type": "string", "description": "The folder in it; absent at its top." },
+          "args": { "type": "string", "description": "Everything else on its command, redacted." },
+          "reach": {
+            "enum": ["named", "other"],
+            "description": "Absent when it ran as a whole; `named` when it only named tests."
+          },
+          "static": { "const": true },
+          "gen": { "type": "integer" },
+          "tree": { "type": ["string", "null"], "description": "Key in `trees`; null when unknown." },
+          "at": { "type": "string", "format": "date-time" },
+          "rewrote": {
+            "type": ["array", "null"],
+            "items": { "type": "string" },
+            "description": "Files that changed while it ran; null when that isn't known."
+          }
+        }
+      }
+    },
+    "trees": {
+      "type": "object",
+      "description": "The states that `tested` and waivers name: hashes only.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["head", "dirty"],
+        "properties": {
+          "head": { "type": ["string", "null"] },
+          "dirty": { "type": "object", "additionalProperties": { "type": "string" } },
+          "modes": {
+            "const": true,
+            "description": "The values also say whether a file can be executed or is a symlink."
+          }
+        }
+      }
     },
     "shell": { "type": "boolean", "description": "A shell command that isn't a check ran since then." },
     "shellAt": {
@@ -85,7 +133,37 @@
               "runners": {
                 "type": "array",
                 "items": { "type": "string" },
-                "description": "Every runner a passing `a && b` line covered; absent when it is only `runner`."
+                "description": "Every runner of an `a && b` line; absent when it is only `runner`. One of them failed when the line did."
+              },
+              "runs": {
+                "type": "array",
+                "description": "The same with folders and arguments; absent when `runner` ran as a whole, at the top of `folder`.",
+                "items": {
+                  "type": "object",
+                  "required": ["runner"],
+                  "properties": {
+                    "runner": { "type": "string" },
+                    "static": { "const": true },
+                    "folder": {
+                      "type": "string",
+                      "description": "The tree it ran in, when that isn't the record's `folder`."
+                    },
+                    "dir": { "type": "string", "description": "The folder in that tree; absent at its top." },
+                    "args": {
+                      "type": "string",
+                      "description": "Everything else on its command, redacted; what is over 300 characters is a hash."
+                    },
+                    "reach": {
+                      "enum": ["named", "other"],
+                      "description": "Absent when it ran as a whole; `named` when it only named tests."
+                    },
+                    "lost": { "const": true, "description": "Nobody can tell in which folder it ran." }
+                  }
+                }
+              },
+              "folder": {
+                "type": "string",
+                "description": "Where it ran: the main tree or a worktree. Absent in older records."
               },
               "static": { "const": true, "description": "Only linters, formatters or type checkers ran." },
               "outcome": { "enum": ["pass", "fail"] },
@@ -102,11 +180,36 @@
               "gen": { "type": "integer" },
               "reason": { "type": "string", "minLength": 15 },
               "shown": { "type": "boolean" },
+              "tree": { "type": "string", "description": "The files it was given for: a key in `trees`." },
               "at": { "type": "string", "format": "date-time" }
             }
           }
         ]
       }
+    },
+    "failures": {
+      "type": "array",
+      "items": { "type": "object" },
+      "description": "Failures that are no longer among `records` and that nothing has settled: verify records of one check each."
+    },
+    "unread": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Checks whose result couldn't be read, such as piped ones, and that haven't passed since. Only `run check` looks at them.",
+      "items": {
+        "type": "object",
+        "required": ["cmd", "run", "at"],
+        "properties": {
+          "cmd": { "type": "string", "description": "Redacted command text, at most 300 characters." },
+          "run": { "type": "object", "description": "One check, like an entry of a record's `runs`." },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "unreadDropped": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When an entry of `unread` was last dropped for lack of room. Only a waiver covers that."
     },
     "stopGate": {
       "type": "object",

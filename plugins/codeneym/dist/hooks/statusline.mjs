@@ -383,8 +383,13 @@ function ledgerPath(dataDir, sessionId) {
   return join3(sessionsDir(dataDir), `${sessionId}.json`);
 }
 
+// src/lib/git.ts
+var OWN_FILE = ".codeneym/.gitignore";
+var WITHOUT_OWN = `:(exclude)${OWN_FILE}`;
+
 // src/lib/tree.ts
 var MAX_HASHED = 20 * 1024 * 1024;
+var WINDOWS = process.platform === "win32";
 
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";

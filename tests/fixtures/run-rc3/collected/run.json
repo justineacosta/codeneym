@@ -1,0 +1,60 @@
+{
+  "schema": "codeneym.run/1",
+  "work": "w",
+  "level": 3,
+  "playbook": "feature",
+  "chain": [
+    {
+      "playbook": "feature",
+      "reason": null,
+      "at": "2026-12-28T06:00:01.495Z"
+    }
+  ],
+  "goal": "Older run",
+  "tasks": {
+    "T1": {
+      "status": "IMPLEMENTED_NOT_VERIFIED",
+      "owner": "codeneym:implementer",
+      "depends_on": [],
+      "files_owned": [
+        "src/a.ts"
+      ],
+      "isolation": "none",
+      "attempt": 1,
+      "dispatch": {
+        "gen": 0,
+        "session": "sess-rc3",
+        "at": "2026-12-28T06:00:01.737Z",
+        "level": 3,
+        "tree": {
+          "head": "f311ec89b54d8ad07c1a694c10e5ff6fa9bb91f7",
+          "dirty": {}
+        }
+      },
+      "verified": null,
+      "scopeViolations": [],
+      "updatedAt": "2026-12-28T06:00:02.062Z",
+      "collected": "99be8c0231087123104589eb82225688dfd145dfb60d28c85aa6a2ac6ecd2190",
+      "worktree": null
+    }
+  },
+  "throughput": null,
+  "checkpoints": [],
+  "autonomy": null,
+  "verdicts": [
+    {
+      "kind": "review",
+      "result": "approve",
+      "patchId": "b99b96eb9880fffe5fcc83514c613f0ba62bba06",
+      "taskPatchId": "b99b96eb9880fffe5fcc83514c613f0ba62bba06",
+      "base": "f311ec89b54d8ad07c1a694c10e5ff6fa9bb91f7",
+      "head": null,
+      "task": "T1",
+      "by": "codeneym:reviewer",
+      "at": "2026-12-28T06:00:02.430Z"
+    }
+  ],
+  "declined": [],
+  "createdAt": "2026-12-28T06:00:01.495Z",
+  "updatedAt": "2026-12-28T06:00:02.432Z"
+}

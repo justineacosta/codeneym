@@ -116,6 +116,10 @@ function matchesAny(path, globs) {
   return globs.some((g) => globToRegExp(g).test(path));
 }
 
+// src/lib/ledger.ts
+import { existsSync as existsSync3, lstatSync, readdirSync, rmSync as rmSync2, statSync as statSync3 } from "node:fs";
+import { join as join4, relative as relative2 } from "node:path";
+
 // src/lib/config.ts
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import { join as join2 } from "node:path";
@@ -401,6 +405,20 @@ function readJson(path) {
     return void 0;
   }
 }
+function readStored(path, valid) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const value = JSON.parse(readFileSync2(path, "utf8"));
+      return valid(value) ? { state: "ok", value } : { state: "broken" };
+    } catch (err) {
+      const code = err.code;
+      if (code === "ENOENT" || code === "ENOTDIR") return { state: "missing" };
+      if (attempt >= 20 || code !== "EPERM" && code !== "EACCES" && code !== "EBUSY")
+        return { state: "broken" };
+      sleepSync(10);
+    }
+  }
+}
 function writeFileAtomic(path, data) {
   mkdirSync(dirname2(path), { recursive: true });
   const tmp = `${path}.${process.pid}.${Math.floor(Math.random() * 1e9)}.tmp`;
@@ -462,7 +480,7 @@ function withLock(path, fn, timeoutMs = 4e3) {
 }
 
 // src/lib/paths.ts
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync as statSync2 } from "node:fs";
 import { dirname as dirname3, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
 function toPosix(p) {
   return p.split(sep).join("/").replace(/\\/g, "/");
@@ -509,8 +527,13 @@ function workDir(projectDir2, workId) {
 }
 var WORK_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
+// src/lib/git.ts
+var OWN_FILE = ".codeneym/.gitignore";
+var WITHOUT_OWN = `:(exclude)${OWN_FILE}`;
+
 // src/lib/tree.ts
 var MAX_HASHED = 20 * 1024 * 1024;
+var WINDOWS = process.platform === "win32";
 
 // src/lib/ledger.ts
 var LEDGER_SCHEMA = "codeneym.ledger/1";
@@ -547,10 +570,54 @@ function updateLedger(dataDir, sessionId, cwd, fn) {
   return withLock(path, () => {
     const ledger = readLedger(dataDir, sessionId) ?? newLedger(sessionId, cwd);
     const result = fn(ledger);
-    if (ledger.records.length > MAX_RECORDS) ledger.records = ledger.records.slice(-MAX_RECORDS);
+    if (ledger.records.length > MAX_RECORDS) {
+      const newest = ledger.records.slice(-MAX_RECORDS);
+      ledger.failures = openFailures([...ledger.failures ?? [], ...ledger.records], ledger.cwd).filter((f) => !newest.includes(f.record) && (!f.run.folder || existsSync3(f.run.folder))).map(({ run, record: { runners: _, ...record } }) => ({
+        ...record,
+        runner: run.runner,
+        runs: [run]
+      }));
+      ledger.records = newest;
+    }
     writeJsonAtomic(path, ledger);
     return result;
   });
+}
+function runsOf(r) {
+  const only = r.static ? { static: r.static } : {};
+  const runs = r.runs ?? (r.runners ?? [r.runner]).map((runner) => ({ runner, ...only }));
+  return runs.map((x) => ({ ...x, ...x.lost ? {} : { folder: x.folder ?? r.folder } }));
+}
+var covers = (pass, fail) => (pass.args ?? "") === (fail.args ?? "") || !pass.reach && !fail.reach || fail.reach === "named";
+function sameCheck(here) {
+  const trees = /* @__PURE__ */ new Map();
+  const place = (r) => {
+    const tree = r.folder || here;
+    if (!trees.has(tree)) trees.set(tree, realPlace(tree));
+    return JSON.stringify([trees.get(tree), r.dir ?? ""]);
+  };
+  return (a, b) => a.runner === b.runner && place(a) === place(b);
+}
+function openFailures(records, here, waives = () => false) {
+  const same = sameCheck(here);
+  const main = realPlace(here);
+  let open = [];
+  for (const record of records) {
+    if (record.kind === "waiver") {
+      if (waives(record)) open = open.map((f) => ({ ...f, waived: true }));
+      continue;
+    }
+    for (const run of runsOf(record)) {
+      if (record.outcome === "pass") {
+        if (!run.lost) open = open.filter((f) => !(same(f.run, run) && covers(run, f.run)));
+      } else {
+        open = open.filter((f) => !(same(f.run, run) && (f.run.args ?? "") === (run.args ?? "")));
+        const inMain = !run.folder || relative2(realPlace(run.folder), main) === "";
+        open.push({ run, record, here: inMain, waived: false });
+      }
+    }
+  }
+  return open;
 }
 function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
   const paths = typeof path === "string" ? [path] : path;
@@ -566,41 +633,42 @@ function recordEdit(l, path, agentType2, now = /* @__PURE__ */ new Date()) {
 }
 
 // src/lib/run.ts
-import { join as join4 } from "node:path";
-var RUN_SCHEMA = "codeneym.run/1";
-function runPath(projectDir2, workId) {
-  return join4(workDir(projectDir2, workId), "run.json");
-}
-function isRun(v) {
-  return typeof v === "object" && v !== null && v.schema === RUN_SCHEMA;
-}
-function readRun(projectDir2, workId) {
-  const v = readJson(runPath(projectDir2, workId));
-  return isRun(v) ? v : void 0;
-}
+import { join as join6 } from "node:path";
 
 // src/lib/workspace.ts
-import { existsSync as existsSync3, mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync2, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join5 } from "node:path";
 var WORK_SCHEMA = "codeneym.work/1";
 function isWorkState(v) {
-  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string";
+  return typeof v === "object" && v !== null && v.schema === WORK_SCHEMA && typeof v.id === "string" && typeof v.artifacts === "object" && typeof v.tasks === "object";
 }
-function readWork(projectDir2, id) {
-  const v = readJson(join5(workDir(projectDir2, id), "state.json"));
-  return isWorkState(v) ? v : void 0;
-}
-function listWork(projectDir2) {
-  let names = [];
+var storedWork = (projectDir2, id) => readStored(join5(workDir(projectDir2, id), "state.json"), isWorkState);
+function workItems(projectDir2) {
   try {
-    names = readdirSync(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => d.name);
+    return readdirSync2(runDir(projectDir2), { withFileTypes: true }).filter((d) => d.isDirectory() && WORK_ID_RE.test(d.name)).map((d) => ({ id: d.name, stored: storedWork(projectDir2, d.name) }));
   } catch {
     return [];
   }
-  return names.map((n) => readWork(projectDir2, n)).filter((w) => w !== void 0).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+function listWork(projectDir2) {
+  return workItems(projectDir2).flatMap(({ stored }) => stored.state === "ok" ? [stored.value] : []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 function activeWork(projectDir2) {
   return listWork(projectDir2).find((w) => w.status === "active");
+}
+
+// src/lib/run.ts
+var RUN_SCHEMA = "codeneym.run/1";
+function runPath(projectDir2, workId) {
+  return join6(workDir(projectDir2, workId), "run.json");
+}
+function isRun(v) {
+  const r = v;
+  return typeof r === "object" && r !== null && r.schema === RUN_SCHEMA && typeof r.tasks === "object" && r.tasks !== null && Array.isArray(r.chain) && Array.isArray(r.checkpoints) && Array.isArray(r.verdicts);
+}
+function readRun(projectDir2, workId) {
+  const s = readStored(runPath(projectDir2, workId), isRun);
+  return s.state === "ok" ? s.value : void 0;
 }
 
 // src/hooks/autopilot.ts
@@ -625,8 +693,8 @@ function outsideScope(ctx, file) {
 }
 
 // src/lib/log.ts
-import { appendFileSync, mkdirSync as mkdirSync3, renameSync as renameSync2, statSync as statSync2 } from "node:fs";
-import { join as join6 } from "node:path";
+import { appendFileSync, mkdirSync as mkdirSync3, renameSync as renameSync2, statSync as statSync4 } from "node:fs";
+import { join as join7 } from "node:path";
 
 // src/lib/redact.ts
 var SECRET_DETECTORS = [
@@ -663,12 +731,21 @@ var SECRET_DETECTORS = [
     re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g
   }
 ];
+var KEY_GAP = String.raw`(?:[\s"',>-]|\+(?=[\r\n])|\\[nr])`;
+var PRIVATE_KEY_RE = new RegExp(
+  [
+    "-----BEGIN (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----",
+    `(?:${KEY_GAP}+\\+?(?:(?:Proc-Type|DEK-Info|Version|Comment|Hash): [^\\n\\\\]{0,200}|[A-Za-z0-9+/]{20,}={0,2}))*`,
+    String.raw`(?:(?:${KEY_GAP}+\+?=?[A-Za-z0-9+/]{1,19}={0,2}){0,2}${KEY_GAP}*\+?-----END (?:[A-Z]+ )?PRIVATE KEY(?: BLOCK)?-----)?`
+  ].join(""),
+  "g"
+);
 var ASSIGNMENT_RE = /\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PWD|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi;
 var FLAG_RE = /(--?(?:token|password|passwd|secret|api-key|apikey|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 var URL_CRED_RE = /(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 var BEARER_RE = /(\bBearer\s+)[A-Za-z0-9._~+/-]{8,}=*/g;
 function redact(text) {
-  let out = text;
+  let out = text.replace(PRIVATE_KEY_RE, "[REDACTED:private-key]");
   for (const d of SECRET_DETECTORS) out = out.replace(d.re, `[REDACTED:${d.id}]`);
   out = out.replace(ASSIGNMENT_RE, (_m, name) => `${name}=[REDACTED]`);
   out = out.replace(FLAG_RE, (_m, flag) => `${flag}[REDACTED]`);
@@ -684,13 +761,13 @@ var noop = { log() {
 function createLogger(dataDir, enabled, component) {
   if (!enabled || !dataDir) return noop;
   const dir = logsDir(dataDir);
-  const file = join6(dir, "codeneym.jsonl");
+  const file = join7(dir, "codeneym.jsonl");
   return {
     log(event, data) {
       try {
         mkdirSync3(dir, { recursive: true });
         try {
-          if (statSync2(file).size > MAX_BYTES) renameSync2(file, join6(dir, "codeneym.1.jsonl"));
+          if (statSync4(file).size > MAX_BYTES) renameSync2(file, join7(dir, "codeneym.1.jsonl"));
         } catch {
         }
         const line = redact(JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), component, event, ...data }));

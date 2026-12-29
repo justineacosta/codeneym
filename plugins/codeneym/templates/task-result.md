@@ -5,6 +5,9 @@ status: IMPLEMENTED_NOT_VERIFIED
 agent: codeneym:implementer
 attempt: 1
 files_changed: [<path>, <path>]
+# When BLOCKED or FAILED, say why if you know, with one of: requirement, implementation, verification, review,
+# integration, dependency, capability, permission, approval, security, infrastructure, interrupted, unknown
+# category: permission
 ---
 
 <!-- status is your claim: IMPLEMENTED_NOT_VERIFIED, BLOCKED or FAILED. Only the orchestrator sets VERIFIED. -->
