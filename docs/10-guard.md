@@ -56,7 +56,7 @@ A project can set `guard.destructive`, `guard.protectedBranches` (added to `main
 
 ### How commands are read
 
-The line is split into segments. Comments are skipped, and `\` at the end of a Bash line joins it with the next. `cd`, `pushd` and subshells are followed, so a relative delete is judged from where it
+The line is split into segments. Comments are skipped in Bash commands, not in PowerShell or `cmd` ones, which are read whole. `\` at the end of a Bash line joins it with the next. `cd`, `pushd` and subshells are followed, so a relative delete is judged from where it
 would run. Commands inside `bash -c`, `cmd /c`, `powershell -Command` and `eval` are checked, up to 3 levels. PowerShell
 backslashes are treated as path separators. `sudo`, `timeout 60`, `npx`, `pnpm exec`, `uv run`, `xargs`, `then` and `do` before a
 command don't hide it. The rules from `infrastructure-delete` to `disk-erase` stay silent with `--help` and `--dry-run`. `deny` beats `ask`. If a line can't be tokenized, a few high-confidence

@@ -600,8 +600,8 @@ export function evaluateCommand(
     const here: GuardEnv = { ...env, cwd: folderOf(seg.scope) };
     const inner = innerCommand(words);
     if (inner && nesting < MAX_NESTING) {
-      // `cmd` has no `#` comments.
-      const v = evaluateCommand(inner, here, nesting + 1, prog !== "cmd");
+      // `cmd` has no `#` comments, and PowerShell's aren't Bash's.
+      const v = evaluateCommand(inner, here, nesting + 1, !/^(?:cmd|pwsh|powershell)$/.test(prog));
       if (v) verdicts.push(v);
       if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
         verdicts.push({

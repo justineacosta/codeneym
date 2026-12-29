@@ -404,7 +404,8 @@ describe("a task that another session left IN_PROGRESS", () => {
     s.report("T1", "", wt);
     for (const out of both(s)) {
       const from = /result is waiting: `task collect --id T1 --from "([^"]+)"`/.exec(line(out))?.[1];
-      assert.equal(realpathSync(from ?? ""), realpathSync(wt));
+      // `native`: a CI runner's temp folder has a short name (`RUNNER~1`) that only the system expands.
+      assert.equal(realpathSync.native(from ?? ""), realpathSync.native(wt));
       for (const other of [empty, old]) assert.ok(!line(out).includes(basename(join(other, ".."))));
     }
     // A worker that wrote it here all the same.

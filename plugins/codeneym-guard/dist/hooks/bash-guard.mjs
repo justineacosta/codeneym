@@ -1362,7 +1362,7 @@ function evaluateCommand(command, outer, nesting = 0, comments = true) {
     const here = { ...env, cwd: folderOf(seg.scope) };
     const inner = innerCommand(words);
     if (inner && nesting < MAX_NESTING) {
-      const v = evaluateCommand(inner, here, nesting + 1, prog !== "cmd");
+      const v = evaluateCommand(inner, here, nesting + 1, !/^(?:cmd|pwsh|powershell)$/.test(prog));
       if (v) verdicts.push(v);
       if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
         verdicts.push({
@@ -1525,11 +1525,10 @@ await runHook(
     if (!input || input.tool_name !== "Bash" && input.tool_name !== "PowerShell") return void 0;
     const command = typeof input.tool_input?.command === "string" ? input.tool_input.command : "";
     if (!command) return void 0;
+    const powershell = input.tool_name === "PowerShell";
     return toOutput(
-      evaluateCommand(
-        input.tool_name === "PowerShell" ? withSlashes(command) : command,
-        guardEnvs(input).bash
-      )
+      // `#` is skipped only by Bash's rules: by them, PowerShell's `` a` #b `` would lose the rest of the line.
+      evaluateCommand(powershell ? withSlashes(command) : command, guardEnvs(input).bash, 0, !powershell)
     );
   },
   () => failClosedOutput()

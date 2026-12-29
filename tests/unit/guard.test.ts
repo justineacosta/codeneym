@@ -202,6 +202,11 @@ describe("bash-guard: a comment or a heredoc hides nothing", () => {
     'cmd /c "echo # & rmdir /s /q C:/"',
   ])
     it(JSON.stringify(cmd), () => assert.equal(evaluateCommand(cmd, env())?.decision, "deny"));
+  for (const shell of ["powershell", "pwsh"])
+    it(`a # hides nothing in a command handed to ${shell}`, () => {
+      const cmd = `${shell} -Command 'Write-Output a\` #b; Remove-Item -Recurse -Force ~'`;
+      assert.equal(evaluateCommand(cmd, env())?.decision, "deny");
+    });
   it("PowerShell: a path that ends in `\\` takes nothing along", () => {
     const cmd = withSlashes("Get-ChildItem .\\dist\\\nRemove-Item -Recurse -Force C:\\");
     assert.equal(evaluateCommand(cmd, env())?.decision, "deny");

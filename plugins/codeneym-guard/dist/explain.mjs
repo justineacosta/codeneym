@@ -1292,7 +1292,7 @@ function evaluateCommand(command2, outer, nesting = 0, comments = true) {
     const here = { ...env, cwd: folderOf(seg.scope) };
     const inner = innerCommand(words);
     if (inner && nesting < MAX_NESTING) {
-      const v = evaluateCommand(inner, here, nesting + 1, prog !== "cmd");
+      const v = evaluateCommand(inner, here, nesting + 1, !/^(?:cmd|pwsh|powershell)$/.test(prog));
       if (v) verdicts.push(v);
       if (/^\s*(?:\$\(|`)\s*(?:curl|wget|iwr|irm)\b/i.test(inner))
         verdicts.push({

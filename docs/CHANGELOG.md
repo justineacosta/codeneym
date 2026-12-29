@@ -15,6 +15,10 @@ Format of an entry:
 
 ## 2026-12-29
 
+- guard: `#` is skipped only in Bash commands; skipping it by Bash's rules hid the rest of some PowerShell lines
+  (documents: `10-guard.md`)
+- CI: the test jobs may take 40 minutes, not 20, because the new CLI tests are slow on Windows runners; a worktree test
+  expands short Windows paths (documents: none needed: no document states the limit)
 - hooks, CLI, shell reading: eight faults from a code review fixed (worktree checks, `$'…'` and `[[ ]]`, approval coverage,
   tasks with many files, heredoc apostrophes, output options, joined words, refused closing) (documents:
   `04-orchestration.md`, `09-hooks-and-evidence.md`)

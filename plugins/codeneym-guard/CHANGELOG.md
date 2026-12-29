@@ -17,7 +17,8 @@ database addresses with a password for a host on the internet.
 - New: `node <plugin>/dist/explain.mjs "<command>"` says what the guard would do, without running anything.
 - Fix: `timeout 60`, `then`, `do` and similar words before a command hid it, so `if true; then rm -rf /; fi` wasn't blocked.
 - Fix: `scp -i key.pem …` and `git restore --staged .` no longer ask.
-- Fix: a command split over lines after `|`, `&&` or a `\` is read as one, so a download piped to a shell is seen; comments are skipped.
+- Fix: a command split over lines after `|`, `&&` or a `\` is read as one, so a download piped to a shell is seen; comments are skipped in Bash
+  commands (PowerShell and `cmd` ones are read whole).
 - Fix: `$'…'` quoting and a `#` inside `[[ … ]]` no longer hide the rest of the line, and a word broken by `\` is joined.
 
 ## 0.2.0-rc.2 (pre-release, 2026-12-23)
