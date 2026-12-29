@@ -1,7 +1,7 @@
 # codeneym documentation
 
 Written from the source code and the plugin's own files (skills, agents, playbooks, hooks), for
-`codeneym` 0.4.0-rc.3 and `codeneym-guard` 0.2.0-rc.2.
+`codeneym` 0.4.0-rc.4 and `codeneym-guard` 0.2.0-rc.3.
 
 Where a document and the code differ, the code is right. Earlier documentation is in [the archive](archive/README.md).
 

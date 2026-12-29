@@ -22,7 +22,7 @@ import { toPosix } from "../src/lib/paths.ts";
 
 const SHIPPED = [".claude-plugin", "plugins", "LICENSE", "CHANGELOG.md"];
 const PLUGINS = ["codeneym", "codeneym-guard"];
-const PREVIOUS: Record<string, string> = { codeneym: "0.3.0", "codeneym-guard": "0.1.0" };
+const PREVIOUS: Record<string, string> = { codeneym: "0.4.0-rc.3", "codeneym-guard": "0.2.0-rc.2" };
 const NEVER = /(^|\/)(node_modules|\.git|\.env.*|\.codeneym|package\.json|.*\.ts|.*\.map|.*\.log)$/;
 
 const arg = (n: string) => {
@@ -184,7 +184,10 @@ function lifecycle(): Step[] {
       writeFileSync(settings, JSON.stringify({ ...json(settings), pluginConfigs: options }, null, 2));
       mkdirSync(join(data, ".."), { recursive: true });
       writeFileSync(data, "{}");
-      return expect(versions() === "codeneym 0.3.0, codeneym-guard 0.1.0", versions());
+      return expect(
+        versions() === `codeneym ${PREVIOUS.codeneym}, codeneym-guard ${PREVIOUS["codeneym-guard"]}`,
+        versions(),
+      );
     });
     step("upgrade to the archive", () => {
       rmSync(market, { recursive: true, force: true });

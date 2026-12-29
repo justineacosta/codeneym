@@ -51,9 +51,10 @@ Each plugin has its own version in `plugins/<plugin>/.claude-plugin/plugin.json`
 1.0, a new middle number may change behaviour. Candidates end in `-rc.N`. Tags look like `codeneym--v0.4.0`. A published
 version is never changed: a fix gets a new number.
 
-**Now:** codeneym 0.4.0-rc.3 and codeneym-guard 0.2.0-rc.2 are pre-releases on GitHub, the first published versions. The
+**Now:** codeneym 0.4.0-rc.4 and codeneym-guard 0.2.0-rc.3 are the newest pre-releases on GitHub; 0.4.0-rc.3 and
+0.2.0-rc.2 were the first published versions. rc.4 had no live evaluation. The
 [Stage 4 report](../reports/STAGE_4_REPORT.md#22-final-release-readiness-assessment) describes 0.4.0-rc.1 and what was
-missing for a final release. The changes since then were compared live on 20 development scenarios
+missing for a final release. The changes up to rc.3 were compared live on 20 development scenarios
 ([result](specs/2026-12-23-leaner-codeneym.md#result-of-step-2)). Before the final 0.4.0, the nine gates and a new held-out set
 still have to be run.
 
