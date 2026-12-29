@@ -15,6 +15,8 @@ Format of an entry:
 
 ## 2026-12-29
 
+- release: codeneym 0.4.0-rc.4 and codeneym-guard 0.2.0-rc.3; the package test upgrades from the rc.3 and rc.2 tags
+  (documents: `17-release.md`, `README.md`)
 - guard: `#` is skipped only in Bash commands; skipping it by Bash's rules hid the rest of some PowerShell lines
   (documents: `10-guard.md`)
 - CI: the test jobs may take 40 minutes, not 20, because the new CLI tests are slow on Windows runners; a worktree test

@@ -3,9 +3,7 @@
 What changed in the repository as a whole. Each plugin has its own version and its own changelog with the details:
 [codeneym](plugins/codeneym/CHANGELOG.md) and [codeneym-guard](plugins/codeneym-guard/CHANGELOG.md).
 
-## Unreleased
-
-No plugin version has changed.
+## codeneym 0.4.0-rc.4 and codeneym-guard 0.2.0-rc.3 (pre-release, 2026-12-29)
 
 - **codeneym: stricter evidence, a check before commits, evidence for pull requests**, see its [changelog](plugins/codeneym/CHANGELOG.md).
 - **codeneym-guard: many more rules**, and an option to switch rules off, see its

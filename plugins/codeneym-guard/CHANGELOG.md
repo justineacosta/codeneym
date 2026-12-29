@@ -1,6 +1,6 @@
 # Changelog: codeneym-guard
 
-## Unreleased
+## 0.2.0-rc.3 (pre-release, 2026-12-29)
 
 Asks about many more commands that can't be taken back:
 

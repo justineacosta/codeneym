@@ -1,6 +1,6 @@
 # Changelog: codeneym
 
-## Unreleased
+## 0.4.0-rc.4 (pre-release, 2026-12-29)
 
 **Runs of `/codeneym:orchestrate` hold "done" to the code as it is now.** Runs started before this version keep working;
 there the new rules only warn.

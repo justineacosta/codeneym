@@ -11,7 +11,7 @@ Claude   Done! The total is now rounded correctly and everything works.
 codeneym: 1 code edit since the last passing check. Not verified: run pnpm test, or ask Claude to verify (/codeneym:verify).
 ```
 
-> **Status: pre-release 0.4.0-rc.3** ([what's new](CHANGELOG.md)). Usable, but not final: the full evaluation was last run on
+> **Status: pre-release 0.4.0-rc.4** ([what's new](CHANGELOG.md)). Usable, but not final: the full evaluation was last run on
 > 0.4.0-rc.1 ([Stage 4 report](reports/STAGE_4_REPORT.md)). [What was tested since](docs/17-release.md#versions).
 
 ## What you get
